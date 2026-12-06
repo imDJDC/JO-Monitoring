@@ -1,0 +1,15 @@
+services:
+  - type: web
+    name: jo-monitoring
+    runtime: node
+    plan: free
+    buildCommand: npm install
+    startCommand: npm start
+    autoDeploy: true
+    envVars:
+      - key: DATABASE_URL
+        sync: false
+      - key: DATABASE_SSL
+        value: "true"
+      - key: OPS_PIN
+        sync: false
