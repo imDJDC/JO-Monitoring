@@ -183,14 +183,26 @@
 
         <!-- Monitoring Records -->
         <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-5 sm:p-6 space-y-4">
-          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div class="flex flex-col xl:flex-row xl:items-center justify-between gap-3">
             <div>
               <h2 class="text-base sm:text-lg font-bold text-slate-900">Monitoring Records</h2>
-              <p class="text-xs text-slate-500">Click status or approver dropdowns to update live (Ops PIN required)</p>
+              <p class="text-xs text-slate-500">Download coded records by date, week, or month, or update status/approver live</p>
             </div>
             <div class="flex flex-wrap items-center gap-2">
+              <button type="button" onclick="downloadPeriodCsv('date')"
+                class="px-3 py-2 rounded-xl bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 text-xs font-semibold transition">
+                Download Date
+              </button>
+              <button type="button" onclick="downloadPeriodCsv('week')"
+                class="px-3 py-2 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 text-xs font-semibold transition">
+                Download Week
+              </button>
+              <button type="button" onclick="downloadPeriodCsv('month')"
+                class="px-3 py-2 rounded-xl bg-violet-50 hover:bg-violet-100 text-violet-700 border border-violet-200 text-xs font-semibold transition">
+                Download Month
+              </button>
               <input type="text" id="searchInput" oninput="renderRecordsTable()" placeholder="Search JO#, rider, grocery..."
-                class="rounded-xl border border-slate-300 px-3.5 py-2 text-xs w-52 focus:outline-none focus:ring-2 focus:ring-blue-500" />
+                class="rounded-xl border border-slate-300 px-3.5 py-2 text-xs w-48 focus:outline-none focus:ring-2 focus:ring-blue-500" />
               <select id="statusFilter" onchange="renderRecordsTable()"
                 class="rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-medium focus:outline-none focus:ring-2 focus:ring-blue-500">
                 <option value="ALL">All Status</option>
@@ -205,6 +217,7 @@
             <table class="w-full text-left border-collapse">
               <thead>
                 <tr class="border-b border-slate-200 text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                  <th class="py-3 px-3">Date</th>
                   <th class="py-3 px-3">JO ID</th>
                   <th class="py-3 px-3">Type</th>
                   <th class="py-3 px-3">Grocery</th>
@@ -218,7 +231,7 @@
               </thead>
               <tbody id="recordsTbody" class="divide-y divide-slate-100 text-xs">
                 <tr>
-                  <td colspan="9" class="py-8 text-center text-slate-400">Loading monitoring records...</td>
+                  <td colspan="10" class="py-8 text-center text-slate-400">Loading monitoring records...</td>
                 </tr>
               </tbody>
             </table>
@@ -511,13 +524,25 @@
       return `<span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-amber-50 text-amber-700 border border-amber-200">Not Approved</span>`;
     }
 
+    function getRecordDateStr(row) {
+      const raw = row.delivery_date || row.created_at || "";
+      return String(raw).slice(0, 10);
+    }
+
+    function toLocalIsoDate(dateObj = new Date()) {
+      const y = dateObj.getFullYear();
+      const m = String(dateObj.getMonth() + 1).padStart(2, "0");
+      const d = String(dateObj.getDate()).padStart(2, "0");
+      return `${y}-${m}-${d}`;
+    }
+
     function renderDropsChart(rows) {
       const listEl = document.getElementById("dropsBreakdownList");
       const chipsEl = document.getElementById("dropsSummaryChips");
 
       if (!rows || rows.length === 0) {
         chipsEl.innerHTML = "";
-        listEl.innerHTML = `<div class="text-xs text-slate-400 py-8 text-center">No drop data for this filter yet.</div>`;
+        listEl.innerHTML = `<div class="text-xs text-slate-400 py-8 text-center">No drop records yet. Encode a Job Order to see live stats.</div>`;
         if (dropsChartInstance) {
           dropsChartInstance.destroy();
           dropsChartInstance = null;
@@ -594,6 +619,7 @@
         if (statusFilter !== "ALL" && opsStatus !== statusFilter) return false;
         if (!query) return true;
         const haystack = [
+          getRecordDateStr(row),
           row.jo_number,
           row.form_type,
           row.grocery_name,
@@ -609,7 +635,7 @@
       });
 
       if (filtered.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="9" class="py-8 text-center text-slate-400">No matching job order records found.</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="10" class="py-8 text-center text-slate-400">No matching job order records found.</td></tr>`;
         return;
       }
 
@@ -629,6 +655,7 @@
 
           return `
             <tr class="hover:bg-slate-50/80 transition">
+              <td class="py-3 px-3 text-slate-500 whitespace-nowrap">${escapeHtml(getRecordDateStr(row) || "-")}</td>
               <td class="py-3 px-3 font-bold text-slate-900 whitespace-nowrap">${escapeHtml(row.jo_number)}</td>
               <td class="py-3 px-3 whitespace-nowrap">
                 <span class="px-2 py-0.5 rounded-md text-[10px] font-bold ${
@@ -714,12 +741,9 @@
       }
     }
 
-    function exportCsv() {
-      if (!allRecords.length) {
-        showToast("No records available to export.", true);
-        return;
-      }
+    function buildCsvContent(rows) {
       const headers = [
+        "Date",
         "JO ID",
         "Form Type",
         "Grocery Name",
@@ -732,8 +756,9 @@
         "Remarks",
       ];
       const lines = [headers.join(",")];
-      allRecords.forEach((r) => {
+      rows.forEach((r) => {
         const vals = [
+          getRecordDateStr(r),
           r.jo_number,
           r.form_type,
           r.grocery_name,
@@ -747,11 +772,68 @@
         ].map((v) => `"${String(v ?? "").replace(/"/g, '""')}"`);
         lines.push(vals.join(","));
       });
-      const blob = new Blob([lines.join("\n")], { type: "text/csv;charset=utf-8;" });
+      return lines.join("\n");
+    }
+
+    function triggerCsvDownload(csvText, filename) {
+      const blob = new Blob([csvText], { type: "text/csv;charset=utf-8;" });
       const link = document.createElement("a");
       link.href = URL.createObjectURL(blob);
-      link.download = `jo-monitoring-${currentRange}.csv`;
+      link.download = filename;
       link.click();
+      setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+    }
+
+    function exportCsv() {
+      if (!allRecords.length) {
+        showToast("No records available to export.", true);
+        return;
+      }
+      triggerCsvDownload(buildCsvContent(allRecords), `jo-monitoring-${currentRange}.csv`);
+    }
+
+    async function downloadPeriodCsv(period) {
+      try {
+        const res = await fetch("/api/dashboard?range=all");
+        if (!res.ok) throw new Error("Failed to fetch records for export.");
+        const data = await res.json();
+        const sourceRows = data.records || allRecords || [];
+
+        const now = new Date();
+        const todayStr = toLocalIsoDate(now);
+        const pickedDateStr = document.getElementById("customDateInput")?.value || todayStr;
+
+        let filtered = [];
+        let filename = `jo-monitoring-${todayStr}.csv`;
+
+        if (period === "date") {
+          filtered = sourceRows.filter((r) => getRecordDateStr(r) === pickedDateStr);
+          filename = `jo-monitoring-date-${pickedDateStr}.csv`;
+        } else if (period === "week") {
+          const cutoff = new Date(now);
+          cutoff.setDate(now.getDate() - 7);
+          const cutoffStr = toLocalIsoDate(cutoff);
+          filtered = sourceRows.filter((r) => {
+            const d = getRecordDateStr(r);
+            return d >= cutoffStr && d <= todayStr;
+          });
+          filename = `jo-monitoring-week-${todayStr}.csv`;
+        } else if (period === "month") {
+          const monthPrefix = todayStr.slice(0, 7);
+          filtered = sourceRows.filter((r) => getRecordDateStr(r).startsWith(monthPrefix));
+          filename = `jo-monitoring-month-${monthPrefix}.csv`;
+        }
+
+        if (!filtered.length) {
+          showToast(`No coded records found for the selected ${period}.`, true);
+          return;
+        }
+
+        triggerCsvDownload(buildCsvContent(filtered), filename);
+        showToast(`Downloaded ${filtered.length} record(s) (${filename}).`);
+      } catch (err) {
+        showToast(err.message || "Could not download CSV.", true);
+      }
     }
 
     document.getElementById("addRiderForm").addEventListener("submit", async (e) => {
