@@ -7,356 +7,515 @@
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
   <style>
-    body {
-      font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-    }
-    .num-tabular {
-      font-variant-numeric: tabular-nums;
-    }
+    body { font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    .num-tabular { font-variant-numeric: tabular-nums; }
   </style>
 </head>
-<body class="bg-[#eef3f8] text-slate-800 min-h-screen antialiased selection:bg-blue-600 selection:text-white">
-  <!-- Mobile Top Bar -->
-  <header class="lg:hidden bg-slate-900 text-white sticky top-0 z-30 px-4 py-3 flex items-center justify-between shadow-sm">
-    <div class="flex items-center gap-2.5">
-      <span class="h-2.5 w-2.5 rounded-full bg-emerald-400"></span>
-      <div>
-        <div class="text-sm font-bold tracking-tight leading-tight">Dispatch Control</div>
-        <div id="mobileAccessSub" class="text-[11px] text-slate-400">Live Operations &amp; Encoding</div>
+<body class="bg-[#eef3f8] text-slate-800 min-h-screen antialiased">
+  <div class="min-h-screen flex flex-col">
+    <header class="bg-white border-b border-slate-200 px-4 sm:px-8 py-3.5 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="h-9 w-9 rounded-xl bg-blue-600 text-white font-extrabold text-sm flex items-center justify-center">JO</div>
+        <div>
+          <div class="text-sm font-extrabold text-slate-900">Job Order Monitoring</div>
+          <div class="text-[11px] text-slate-500">Main &amp; Backup Rider Dispatch</div>
+        </div>
       </div>
-    </div>
-    <button type="button" id="mobileMenuBtn" onclick="toggleMobileSidebar()"
-      class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-semibold border border-slate-700 transition">
-      Menu
-    </button>
-  </header>
 
-  <div class="min-h-screen flex">
-    <!-- Sidebar -->
-    <aside id="sidebar"
-      class="fixed lg:static inset-y-0 left-0 z-40 w-72 bg-white border-r border-slate-200/90 flex flex-col justify-between transform -translate-x-full lg:translate-x-0 transition-transform duration-200">
-      <div class="p-5 space-y-6 overflow-y-auto">
-        <!-- Brand Header -->
-        <div class="flex items-center justify-between">
-          <div class="flex items-center gap-3">
-            <div class="h-10 w-10 rounded-2xl bg-gradient-to-br from-blue-600 to-indigo-600 text-white flex items-center justify-center font-extrabold text-sm shadow-sm shadow-blue-600/20">
-              JO
+      <div class="flex items-center gap-2">
+        <button type="button" onclick="setView('dashboard')" id="tabDash"
+          class="px-3.5 py-2 rounded-xl text-xs font-bold bg-blue-600 text-white">Dashboard</button>
+        <button type="button" onclick="setView('main')" id="tabMain"
+          class="px-3.5 py-2 rounded-xl text-xs font-bold bg-slate-100 text-slate-700 hover:bg-slate-200">+ Main Rider JO</button>
+        <button type="button" onclick="setView('backup')" id="tabBackup"
+          class="px-3.5 py-2 rounded-xl text-xs font-bold bg-slate-100 text-slate-700 hover:bg-slate-200">+ Backup Rider JO</button>
+        <button type="button" onclick="exportCsv()"
+          class="px-3.5 py-2 rounded-xl text-xs font-bold bg-emerald-50 text-emerald-700 border border-emerald-200 hover:bg-emerald-100">Export CSV</button>
+      </div>
+    </header>
+
+    <main class="flex-1 p-4 sm:p-8 max-w-7xl w-full mx-auto space-y-6">
+      <div id="toast" class="hidden rounded-2xl px-4 py-3 text-xs font-semibold border"></div>
+
+      <!-- DASHBOARD -->
+      <section id="dashboardSection" class="space-y-6">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <h1 class="text-xl font-extrabold text-slate-900">Dispatch Overview</h1>
+          <div class="flex flex-wrap items-center gap-1.5 bg-white p-1.5 rounded-2xl border border-slate-200">
+            <button type="button" data-range="all" onclick="changeRange('all')" class="range-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-blue-600 text-white">All</button>
+            <button type="button" data-range="today" onclick="changeRange('today')" class="range-btn px-3 py-1.5 rounded-xl text-xs font-semibold text-slate-600 hover:bg-slate-100">Today</button>
+            <button type="button" data-range="week" onclick="changeRange('week')" class="range-btn px-3 py-1.5 rounded-xl text-xs font-semibold text-slate-600 hover:bg-slate-100">7 Days</button>
+            <input type="date" id="customDate" onchange="changeCustomDate(this.value)" class="px-2.5 py-1 rounded-xl border border-slate-200 text-xs" />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          <div class="bg-white rounded-2xl border border-slate-200 p-5">
+            <div class="text-xs font-semibold text-slate-500">Total Job Orders</div>
+            <div id="kpiTotalJo" class="num-tabular text-2xl font-extrabold text-slate-900 mt-1">0</div>
+            <div id="kpiTotalDrops" class="num-tabular text-xs text-sky-600 font-semibold mt-0.5">0 drops</div>
+          </div>
+          <div class="bg-white rounded-2xl border border-slate-200 p-5">
+            <div class="text-xs font-semibold text-slate-500">Ops Approved</div>
+            <div id="kpiApproved" class="num-tabular text-2xl font-extrabold text-emerald-600 mt-1">0</div>
+          </div>
+          <div class="bg-white rounded-2xl border border-slate-200 p-5">
+            <div class="text-xs font-semibold text-slate-500">Pending / Reject / Not Approved</div>
+            <div id="kpiAction" class="num-tabular text-2xl font-extrabold text-amber-600 mt-1">0</div>
+          </div>
+        </div>
+
+        <div class="bg-white rounded-2xl border border-slate-200 p-5 space-y-3">
+          <h2 class="text-base font-bold text-slate-900">Drops per Rider per Grocery</h2>
+          <div class="h-60 bg-slate-50 rounded-xl border border-slate-200/70 p-3">
+            <canvas id="dropsChart"></canvas>
+          </div>
+        </div>
+
+        <div class="bg-white rounded-2xl border border-slate-200 p-5 space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <h2 class="text-base font-bold text-slate-900">Monitoring Records</h2>
+            <div class="flex flex-wrap items-center gap-2">
+              <input type="text" id="searchBox" oninput="renderTable()" placeholder="Search JO#, rider, grocery..."
+                class="rounded-xl border border-slate-300 px-3 py-2 text-xs w-48" />
+              <select id="statusFilter" onchange="renderTable()" class="rounded-xl border border-slate-300 px-3 py-2 text-xs">
+                <option value="ALL">All Status</option>
+                <option value="Pending">Pending</option>
+                <option value="Approved">Approved</option>
+                <option value="Not Approved">Not Approved</option>
+                <option value="Reject">Reject</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="overflow-x-auto rounded-xl border border-slate-200">
+            <table class="w-full text-left border-collapse">
+              <thead>
+                <tr class="bg-slate-50 border-b border-slate-200 text-[11px] font-bold uppercase text-slate-500">
+                  <th class="py-3 px-3">Date</th>
+                  <th class="py-3 px-3">JO ID</th>
+                  <th class="py-3 px-3">Type</th>
+                  <th class="py-3 px-3">Grocery</th>
+                  <th class="py-3 px-3">Rider(s)</th>
+                  <th class="py-3 px-3">Drops</th>
+                  <th class="py-3 px-3">Ops Approval</th>
+                  <th class="py-3 px-3">Audit</th>
+                  <th class="py-3 px-3">Approver</th>
+                  <th class="py-3 px-3">Remarks</th>
+                  <th class="py-3 px-3 text-right">Edit</th>
+                </tr>
+              </thead>
+              <tbody id="recordsBody" class="divide-y divide-slate-100 text-xs bg-white"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- ENCODING FORM -->
+      <section id="formSection" class="hidden max-w-xl mx-auto">
+        <form id="joForm" class="bg-white rounded-2xl border border-slate-200 p-6 space-y-4">
+          <div class="border-b border-slate-100 pb-3">
+            <h2 id="formHeading" class="text-lg font-extrabold text-slate-900">Main Rider Encoding Form</h2>
+            <p class="text-xs text-slate-500">Select Pending, Approved, Not Approved, or Reject and submit.</p>
+          </div>
+
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Job Order ID *</label>
+            <input type="text" id="jo_number" required placeholder="e.g. JO-2026-001"
+              class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm uppercase" />
+          </div>
+
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Grocery Name *</label>
+            <input type="text" id="grocery_name" required placeholder="Enter grocery name"
+              class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm" />
+          </div>
+
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Number of Drops *</label>
+            <input type="number" id="number_of_drops" min="1" step="1" required placeholder="e.g. 4"
+              class="num-tabular w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm" />
+          </div>
+
+          <div id="mainRiderField">
+            <label class="block text-xs font-bold text-slate-700 mb-1">Rider Name *</label>
+            <input type="text" id="rider_name_main" placeholder="Enter rider name"
+              class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm" />
+          </div>
+
+          <div id="backupRiderFields" class="hidden space-y-4">
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">Primary Rider Name *</label>
+              <input type="text" id="primary_rider_name" placeholder="Enter primary rider"
+                class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm" />
             </div>
             <div>
-              <div class="text-sm font-extrabold tracking-tight text-slate-900">Dispatch Control</div>
-              <div id="activeProfileBadge" class="text-[11px] text-emerald-600 font-semibold flex items-center gap-1.5 mt-0.5">
-                <span class="h-1.5 w-1.5 rounded-full bg-emerald-500"></span> System Active
-              </div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">Secondary Rider Name *</label>
+              <input type="text" id="secondary_rider_name" placeholder="Enter secondary rider"
+                class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm" />
             </div>
           </div>
-          <button type="button" onclick="toggleMobileSidebar()" class="lg:hidden text-slate-400 hover:text-slate-700 text-sm font-bold p-1">✕</button>
-        </div>
 
-        <!-- Primary Navigation -->
-        <nav class="space-y-1">
-          <button type="button" id="nav-dashboard" onclick="navigateTo('dashboard')"
-            class="w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-sm font-semibold transition">
-            <span>Dashboard</span>
-            <span class="num-tabular text-[11px] px-2 py-0.5 rounded-full bg-slate-100 text-slate-700 font-bold" id="navCountBadge">0</span>
-          </button>
-          <button type="button" id="nav-main" onclick="navigateTo('main')"
-            class="w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-sm font-semibold transition">
-            <span>Main Rider Encoding Form</span>
-            <span class="text-[10px] font-bold tracking-wider px-2 py-0.5 rounded-md bg-blue-50 text-blue-700">MAIN</span>
-          </button>
-          <button type="button" id="nav-backup" onclick="navigateTo('backup')"
-            class="w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-sm font-semibold transition">
-            <span>Backup Rider Encoding Form</span>
-            <span class="text-[10px] font-bold tracking-wider px-2 py-0.5 rounded-md bg-amber-50 text-amber-700">BACKUP</span>
-          </button>
-        </nav>
-
-        <!-- Quick Share Links -->
-        <div class="bg-slate-50/90 border border-slate-200/80 rounded-2xl p-3.5 space-y-2">
-          <div class="text-[11px] font-bold tracking-wider text-slate-400 uppercase">Quick Share Links</div>
-          <button type="button" onclick="copyDirectLink('main', this)"
-            class="w-full text-left px-3 py-2 rounded-xl bg-white hover:bg-blue-50/70 border border-slate-200 hover:border-blue-300 text-xs font-semibold text-slate-700 flex items-center justify-between transition">
-            <span>Copy Main Rider Link</span>
-            <span class="text-blue-600 font-bold">Copy</span>
-          </button>
-          <button type="button" onclick="copyDirectLink('backup', this)"
-            class="w-full text-left px-3 py-2 rounded-xl bg-white hover:bg-blue-50/70 border border-slate-200 hover:border-blue-300 text-xs font-semibold text-slate-700 flex items-center justify-between transition">
-            <span>Copy Backup Rider Link</span>
-            <span class="text-blue-600 font-bold">Copy</span>
-          </button>
-        </div>
-
-        <!-- Add Rider -->
-        <form id="addRiderForm" class="bg-slate-50/90 border border-slate-200/80 rounded-2xl p-3.5 space-y-2.5">
-          <div class="text-[11px] font-bold tracking-wider text-slate-400 uppercase">Add Rider</div>
-          <input type="text" id="newRiderName" required placeholder="Rider full name"
-            class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-blue-500 transition" />
-          <select id="newRiderType"
-            class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-blue-500 transition">
-            <option value="MAIN">Main Rider</option>
-            <option value="BACKUP">Backup Rider</option>
-          </select>
-          <button type="submit"
-            class="w-full py-2 px-3 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold transition">
-            + Save Rider
-          </button>
-          <div id="riderFeedback" class="text-[11px] font-medium hidden"></div>
-        </form>
-      </div>
-
-      <div class="p-4 border-t border-slate-100 text-[11px] text-slate-400 flex items-center justify-between bg-slate-50/60">
-        <span class="flex items-center gap-1.5">
-          <span class="h-1.5 w-1.5 rounded-full bg-emerald-500"></span> PostgreSQL Synced
-        </span>
-        <button type="button" onclick="loadDashboard()" class="text-blue-600 hover:underline font-semibold">Sync Now</button>
-      </div>
-    </aside>
-
-    <!-- Main Workspace -->
-    <div class="flex-1 flex flex-col min-w-0">
-      <!-- Top Header Bar -->
-      <div class="bg-white border-b border-slate-200/80 px-4 sm:px-6 lg:px-8 py-3 flex flex-wrap items-center justify-between gap-3">
-        <div class="flex items-center gap-3 flex-1 min-w-[220px] max-w-md">
-          <input type="text" id="topQuickSearch" oninput="syncQuickSearch(this.value)" placeholder="Search JO#, rider, grocery, approver..."
-            class="w-full rounded-xl bg-slate-100/90 hover:bg-slate-100 focus:bg-white border border-slate-200/80 px-3.5 py-2 text-xs text-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-500 transition" />
-        </div>
-
-        <div class="flex items-center gap-2">
-          <button type="button" onclick="navigateTo('main')"
-            class="h-8 w-8 rounded-full bg-emerald-500 hover:bg-emerald-600 text-white font-bold text-sm flex items-center justify-center shadow-xs transition"
-            title="New Main Rider Job Order">
-            +
-          </button>
-          <button type="button" id="manageAccessModalBtn" onclick="openAccessModal()"
-            class="px-3.5 py-2 rounded-xl bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200/80 text-xs font-semibold transition">
-            Manage Access
-          </button>
-          <button type="button" id="topExportCsvBtn" onclick="exportCsv()"
-            class="csv-action-btn px-3.5 py-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200/80 text-xs font-semibold transition">
-            Export CSV
-          </button>
-          <button type="button" onclick="loadDashboard()"
-            class="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold transition">
-            Refresh
-          </button>
-        </div>
-      </div>
-
-      <main class="flex-1 p-4 sm:p-6 lg:p-8 max-w-7xl mx-auto w-full space-y-6">
-        <!-- Greeting & Date Filter Strip -->
-        <div class="flex flex-col md:flex-row md:items-center justify-between gap-3">
           <div>
-            <h1 class="text-xl sm:text-2xl font-extrabold tracking-tight text-slate-900">
-              Dispatch Overview <span class="align-middle">🚚</span>
-            </h1>
-            <p class="text-xs sm:text-sm text-slate-500 mt-0.5">
-              Here's what's happening with your job orders, rider drops, and audit sign-offs today.
-            </p>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Ops Approval *</label>
+            <select id="ops_approval" required class="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm">
+              <option value="" disabled selected>Select</option>
+              <option value="Pending">Pending</option>
+              <option value="Approved">Approved</option>
+              <option value="Not Approved">Not Approved</option>
+              <option value="Reject">Reject</option>
+            </select>
           </div>
 
-          <div class="flex flex-wrap items-center gap-2 bg-white rounded-2xl border border-slate-200/80 p-1.5 shadow-2xs">
-            <button type="button" data-range="all" onclick="setRange('all')"
-              class="range-btn px-3 py-1.5 rounded-xl text-xs font-semibold transition">All Records</button>
-            <button type="button" data-range="today" onclick="setRange('today')"
-              class="range-btn px-3 py-1.5 rounded-xl text-xs font-semibold transition">Today</button>
-            <button type="button" data-range="week" onclick="setRange('week')"
-              class="range-btn px-3 py-1.5 rounded-xl text-xs font-semibold transition">Last 7 Days</button>
-            <input type="date" id="customDateInput" onchange="setCustomDate(this.value)"
-              class="px-2.5 py-1 rounded-xl border border-slate-200 text-xs text-slate-700 bg-slate-50/70 focus:outline-none focus:ring-2 focus:ring-blue-500 transition" />
+          <div id="auditField">
+            <label class="block text-xs font-bold text-slate-700 mb-1">Audit Verification *</label>
+            <select id="audit_verification" class="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm">
+              <option value="" disabled selected>Select</option>
+              <option value="Pending">Pending</option>
+              <option value="Approved">Approved</option>
+              <option value="Not Approved">Not Approved</option>
+            </select>
+          </div>
+
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Approver *</label>
+            <select id="approver_name" required class="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm">
+              <option value="" disabled selected>Select</option>
+              <option value="Robina">Robina</option>
+              <option value="Eric">Eric</option>
+              <option value="Pau">Pau</option>
+              <option value="Lorran">Lorran</option>
+              <option value="Mark">Mark</option>
+              <option value="Ren">Ren</option>
+              <option value="Cossaine">Cossaine</option>
+            </select>
+          </div>
+
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Remarks</label>
+            <textarea id="remarks" rows="2" placeholder="Optional remarks..."
+              class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm"></textarea>
+          </div>
+
+          <div class="flex gap-3 pt-1">
+            <button type="submit" id="submitBtn" class="flex-1 bg-blue-600 hover:bg-blue-700 text-white font-bold py-3 rounded-xl text-sm">
+              Submit Job Order
+            </button>
+            <button type="button" onclick="setView('dashboard')" class="px-4 bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold rounded-xl text-sm">
+              Cancel
+            </button>
+          </div>
+        </form>
+      </section>
+    </main>
+  </div>
+
+  <!-- EDIT MODAL -->
+  <div id="editModal" class="hidden fixed inset-0 z-50 bg-slate-900/50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl border border-slate-200 shadow-xl w-full max-w-lg p-6 space-y-4 max-h-[90vh] overflow-y-auto">
+      <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+        <h3 class="text-base font-extrabold text-slate-900">Edit Record</h3>
+        <button type="button" onclick="closeEditModal()" class="text-slate-400 hover:text-slate-700 font-bold">✕</button>
+      </div>
+
+      <form id="editForm" class="space-y-3">
+        <input type="hidden" id="editId" />
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Date</label>
+            <input type="date" id="editDate" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">JO ID</label>
+            <input type="text" id="editJo" required class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs uppercase" />
           </div>
         </div>
 
-        <!-- Restricted Access Banner -->
-        <div id="restrictedAccessBanner" class="hidden rounded-2xl px-4 py-3 text-xs font-semibold bg-amber-50 text-amber-900 border border-amber-200/90 flex items-center justify-between gap-3 shadow-2xs">
-          <span id="restrictedAccessText"></span>
-          <button type="button" onclick="resetToFullManagerView()"
-            class="px-3 py-1 rounded-lg bg-amber-200/70 hover:bg-amber-200 text-amber-950 font-bold shrink-0 transition">
-            Restore Full View
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Grocery</label>
+            <input type="text" id="editGrocery" required class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Drops</label>
+            <input type="number" id="editDrops" min="1" step="1" required class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs" />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Rider Name</label>
+            <input type="text" id="editRider" required class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Secondary Rider</label>
+            <input type="text" id="editSecondaryRider" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs" />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Ops Approval</label>
+            <select id="editOps" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs">
+              <option value="Pending">Pending</option>
+              <option value="Approved">Approved</option>
+              <option value="Not Approved">Not Approved</option>
+              <option value="Reject">Reject</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Audit</label>
+            <select id="editAudit" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs">
+              <option value="">-</option>
+              <option value="Pending">Pending</option>
+              <option value="Approved">Approved</option>
+              <option value="Not Approved">Not Approved</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Approver</label>
+            <select id="editApprover" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs">
+              <option value="">Select</option>
+              <option value="Robina">Robina</option>
+              <option value="Eric">Eric</option>
+              <option value="Pau">Pau</option>
+              <option value="Lorran">Lorran</option>
+              <option value="Mark">Mark</option>
+              <option value="Ren">Ren</option>
+              <option value="Cossaine">Cossaine</option>
+            </select>
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">Remarks</label>
+          <textarea id="editRemarks" rows="2" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs"></textarea>
+        </div>
+
+        <div class="flex items-center justify-between pt-2">
+          <button type="button" onclick="deleteRecord()" class="px-3.5 py-2 rounded-xl bg-rose-50 text-rose-700 border border-rose-200 text-xs font-bold">
+            Delete
           </button>
+          <div class="flex gap-2">
+            <button type="button" onclick="closeEditModal()" class="px-4 py-2 rounded-xl bg-slate-100 text-slate-700 text-xs font-semibold">Cancel</button>
+            <button type="submit" class="px-4 py-2 rounded-xl bg-blue-600 text-white text-xs font-bold">Save Changes</button>
+          </div>
         </div>
+      </form>
+    </div>
+  </div>
 
-        <!-- Global Toast Banner -->
-        <div id="toastBanner" class="hidden rounded-2xl px-4 py-3 text-sm font-medium shadow-sm border"></div>
+  <script>
+    const APPROVERS = ["Robina", "Eric", "Pau", "Lorran", "Mark", "Ren", "Cossaine"];
+    let view = "dashboard";
+    let range = "all";
+    let customDate = "";
+    let records = [];
+    let chart = null;
+    let opsPin = "";
 
-        <!-- ==================== DASHBOARD VIEW ==================== -->
-        <section id="dashboardView" class="space-y-6">
-          <!-- Soft-Tinted KPI Cards -->
-          <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
-            <div class="bg-[#edf6ff] rounded-2xl border border-sky-200/70 p-4 sm:p-5 flex items-center gap-4 shadow-2xs">
-              <div class="h-12 w-12 rounded-2xl bg-sky-500 text-white flex items-center justify-center font-extrabold text-base shrink-0 shadow-xs">
-                JO
-              </div>
-              <div class="min-w-0">
-                <div class="text-xs font-semibold text-slate-600">Total Job Orders</div>
-                <div id="kpiTotalJo" class="num-tabular text-2xl font-extrabold tracking-tight text-slate-900 mt-0.5">0</div>
-                <div id="kpiTotalDrops" class="num-tabular text-[11px] font-semibold text-sky-700 mt-0.5">0 total drops</div>
-              </div>
-            </div>
+    function toast(msg, isErr = false) {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.className = isErr
+        ? "rounded-2xl px-4 py-3 text-xs font-semibold border bg-rose-50 text-rose-700 border-rose-200"
+        : "rounded-2xl px-4 py-3 text-xs font-semibold border bg-emerald-50 text-emerald-700 border-emerald-200";
+      el.classList.remove("hidden");
+      clearTimeout(toast._t);
+      toast._t = setTimeout(() => el.classList.add("hidden"), 4000);
+    }
 
-            <div class="bg-[#ecfdf5] rounded-2xl border border-emerald-200/70 p-4 sm:p-5 flex items-center gap-4 shadow-2xs">
-              <div class="h-12 w-12 rounded-2xl bg-emerald-500 text-white flex items-center justify-center font-extrabold text-base shrink-0 shadow-xs">
-                ✓
-              </div>
-              <div class="min-w-0">
-                <div class="text-xs font-semibold text-slate-600">Ops Approval</div>
-                <div id="kpiOpsApproved" class="num-tabular text-2xl font-extrabold tracking-tight text-slate-900 mt-0.5">0</div>
-                <div class="text-[11px] font-semibold text-emerald-700 mt-0.5">Approved orders</div>
-              </div>
-            </div>
+    function esc(s) {
+      return String(s || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+    }
 
-            <div class="bg-[#fffbeb] rounded-2xl border border-amber-200/70 p-4 sm:p-5 flex items-center gap-4 shadow-2xs">
-              <div class="h-12 w-12 rounded-2xl bg-amber-500 text-white flex items-center justify-center font-extrabold text-base shrink-0 shadow-xs">
-                !
-              </div>
-              <div class="min-w-0">
-                <div class="text-xs font-semibold text-slate-600">Pending / Reject</div>
-                <div id="kpiPendingReject" class="num-tabular text-2xl font-extrabold tracking-tight text-slate-900 mt-0.5">0</div>
-                <div class="text-[11px] font-semibold text-amber-700 mt-0.5">Needs ops action</div>
-              </div>
-            </div>
+    function setView(next) {
+      view = next;
+      const isDash = next === "dashboard";
+      document.getElementById("dashboardSection").classList.toggle("hidden", !isDash);
+      document.getElementById("formSection").classList.toggle("hidden", isDash);
 
-            <div class="bg-[#f5f3ff] rounded-2xl border border-violet-200/70 p-4 sm:p-5 flex items-center gap-4 shadow-2xs">
-              <div class="h-12 w-12 rounded-2xl bg-violet-600 text-white flex items-center justify-center font-extrabold text-base shrink-0 shadow-xs">
-                ⚑
-              </div>
-              <div class="min-w-0">
-                <div class="text-xs font-semibold text-slate-600">Audit Flags</div>
-                <div id="kpiAuditFlags" class="num-tabular text-2xl font-extrabold tracking-tight text-slate-900 mt-0.5">0</div>
-                <div class="text-[11px] font-semibold text-violet-700 mt-0.5">Exceptions to review</div>
-              </div>
-            </div>
-          </div>
+      document.getElementById("tabDash").className = isDash
+        ? "px-3.5 py-2 rounded-xl text-xs font-bold bg-blue-600 text-white"
+        : "px-3.5 py-2 rounded-xl text-xs font-bold bg-slate-100 text-slate-700 hover:bg-slate-200";
+      document.getElementById("tabMain").className = next === "main"
+        ? "px-3.5 py-2 rounded-xl text-xs font-bold bg-blue-600 text-white"
+        : "px-3.5 py-2 rounded-xl text-xs font-bold bg-slate-100 text-slate-700 hover:bg-slate-200";
+      document.getElementById("tabBackup").className = next === "backup"
+        ? "px-3.5 py-2 rounded-xl text-xs font-bold bg-blue-600 text-white"
+        : "px-3.5 py-2 rounded-xl text-xs font-bold bg-slate-100 text-slate-700 hover:bg-slate-200";
 
-          <!-- Drops per Rider per Grocery -->
-          <div class="bg-white rounded-2xl border border-slate-200/80 shadow-2xs p-5 sm:p-6 space-y-4">
-            <div class="flex flex-wrap items-center justify-between gap-2">
-              <div>
-                <h2 class="text-base sm:text-lg font-bold tracking-tight text-slate-900">Drops per Rider per Grocery</h2>
-                <p class="text-xs text-slate-500">Click any rider card to filter Monitoring Records to that rider</p>
-              </div>
-              <div id="dropsSummaryChips" class="flex flex-wrap items-center gap-1.5"></div>
-            </div>
+      if (!isDash) {
+        const isMain = next === "main";
+        document.getElementById("formHeading").textContent = isMain
+          ? "Main Rider Encoding Form"
+          : "Backup Rider Encoding Form";
+        document.getElementById("mainRiderField").classList.toggle("hidden", !isMain);
+        document.getElementById("auditField").classList.toggle("hidden", !isMain);
+        document.getElementById("backupRiderFields").classList.toggle("hidden", isMain);
+        document.getElementById("rider_name_main").required = isMain;
+        document.getElementById("audit_verification").required = isMain;
+        document.getElementById("primary_rider_name").required = !isMain;
+        document.getElementById("secondary_rider_name").required = !isMain;
+      } else {
+        loadDashboard();
+      }
+    }
 
-            <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 items-start">
-              <div class="lg:col-span-2 h-64 rounded-2xl bg-[#f8fafc] border border-slate-200/70 p-3">
-                <canvas id="dropsChart"></canvas>
-              </div>
-              <div id="dropsBreakdownList" class="space-y-2.5 max-h-64 overflow-y-auto pr-1">
-                <div class="rounded-2xl border border-dashed border-slate-200 bg-slate-50/70 text-xs text-slate-400 py-10 px-4 text-center">
-                  No drop records yet. Encode a Job Order to see live rider stats.
-                </div>
-              </div>
-            </div>
-          </div>
+    function changeRange(r) {
+      range = r;
+      customDate = "";
+      document.getElementById("customDate").value = "";
+      document.querySelectorAll(".range-btn").forEach((b) => {
+        b.className = b.dataset.range === r
+          ? "range-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-blue-600 text-white"
+          : "range-btn px-3 py-1.5 rounded-xl text-xs font-semibold text-slate-600 hover:bg-slate-100";
+      });
+      loadDashboard();
+    }
 
-          <!-- Monitoring Records -->
-          <div class="bg-white rounded-2xl border border-slate-200/80 shadow-2xs p-5 sm:p-6 space-y-4">
-            <div class="flex flex-col xl:flex-row xl:items-center justify-between gap-3">
-              <div class="flex flex-wrap items-center gap-2">
-                <div>
-                  <h2 class="text-base sm:text-lg font-bold tracking-tight text-slate-900">Monitoring Records</h2>
-                  <p class="text-xs text-slate-500">Download CSVs, edit any record field in full or inline, and update status/approver with Ops PIN</p>
-                </div>
-                <button type="button" id="clearRiderFilterBtn" onclick="setRiderFilter('')"
-                  class="hidden px-2.5 py-1 rounded-full text-xs font-bold bg-blue-100 text-blue-800 hover:bg-blue-200 transition">
-                  Rider: <span id="activeRiderFilterLabel"></span> ✕
-                </button>
-              </div>
+    function changeCustomDate(val) {
+      if (!val) return;
+      range = "custom";
+      customDate = val;
+      loadDashboard();
+    }
 
-              <div class="flex flex-wrap items-center gap-2">
-                <button type="button" onclick="downloadPeriodCsv('date')"
-                  class="csv-action-btn px-3 py-2 rounded-xl bg-sky-50 hover:bg-sky-100 text-sky-700 border border-sky-200/80 text-xs font-semibold transition">
-                  Download Date
-                </button>
-                <button type="button" onclick="downloadPeriodCsv('week')"
-                  class="csv-action-btn px-3 py-2 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200/80 text-xs font-semibold transition">
-                  Download Week
-                </button>
-                <button type="button" onclick="downloadPeriodCsv('month')"
-                  class="csv-action-btn px-3 py-2 rounded-xl bg-violet-50 hover:bg-violet-100 text-violet-700 border border-violet-200/80 text-xs font-semibold transition">
-                  Download Month
-                </button>
-                <input type="text" id="searchInput" oninput="renderRecordsTable()" placeholder="Search JO#, rider, grocery..."
-                  class="rounded-xl border border-slate-300/90 bg-white px-3.5 py-2 text-xs w-44 focus:outline-none focus:ring-2 focus:ring-blue-500 transition" />
-                <select id="formTypeFilter" onchange="renderRecordsTable()"
-                  class="rounded-xl border border-slate-300/90 bg-white px-3 py-2 text-xs font-medium focus:outline-none focus:ring-2 focus:ring-blue-500 transition">
-                  <option value="ALL">All Forms</option>
-                  <option value="MAIN">MAIN</option>
-                  <option value="BACKUP">BACKUP</option>
-                </select>
-                <select id="approverFilter" onchange="renderRecordsTable()"
-                  class="rounded-xl border border-slate-300/90 bg-white px-3 py-2 text-xs font-medium focus:outline-none focus:ring-2 focus:ring-blue-500 transition">
-                  <option value="ALL">All Approvers</option>
-                  <option value="Robina">Robina</option>
-                  <option value="Eric">Eric</option>
-                  <option value="Pau">Pau</option>
-                  <option value="Lorran">Lorran</option>
-                  <option value="Mark">Mark</option>
-                  <option value="Ren">Ren</option>
-                  <option value="Cossaine">Cossaine</option>
-                </select>
-                <select id="statusFilter" onchange="renderRecordsTable()"
-                  class="rounded-xl border border-slate-300/90 bg-white px-3 py-2 text-xs font-medium focus:outline-none focus:ring-2 focus:ring-blue-500 transition">
-                  <option value="ALL">All Status</option>
-                  <option value="PENDING">Pending</option>
-                  <option value="APPROVED">Approved</option>
-                  <option value="NOT_APPROVED">Not Approved</option>
-                  <option value="REJECT">Reject</option>
-                </select>
-              </div>
-            </div>
+    function renderChart(rows) {
+      if (chart) { chart.destroy(); chart = null; }
+      if (!rows.length) return;
+      const ctx = document.getElementById("dropsChart").getContext("2d");
+      chart = new Chart(ctx, {
+        type: "bar",
+        data: {
+          labels: rows.map((r) => `${r.rider_name} •${r.grocery_name}`),
+          datasets: [{ label: "Drops", data: rows.map((r) => Number(r.total_drops)), backgroundColor: "#0ea5e9", borderRadius: 6 }],
+        },
+        options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true, ticks: { precision: 0 } } } },
+      });
+    }
 
-            <!-- Admin Audit Quick Flag Strip -->
-            <div id="auditFlagBar" class="flex flex-wrap items-center justify-between gap-2 bg-[#f8fafc] border border-slate-200/80 rounded-xl px-3.5 py-2.5 text-xs">
-              <div class="flex flex-wrap items-center gap-2">
-                <span class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Admin Audit:</span>
-                <button type="button" id="toggleAuditFlagBtn" onclick="toggleAuditFlagFilter()"
-                  class="px-2.5 py-1 rounded-lg font-semibold border transition bg-white text-slate-700 border-slate-200 hover:border-amber-300 hover:bg-amber-50/60">
-                  Flagged Items (<span id="auditFlagCount" class="num-tabular font-extrabold">0</span>)
-                </button>
-                <span id="auditFlagBreakdown" class="text-[11px] text-slate-500"></span>
-              </div>
-              <span class="text-[11px] text-slate-400">Flags: duplicate JO ID, drop spikes, or unremarked Pending/Reject/Not Approved</span>
-            </div>
+    function renderTable() {
+      const q = document.getElementById("searchBox").value.trim().toLowerCase();
+      const sf = document.getElementById("statusFilter").value;
+      const tbody = document.getElementById("recordsBody");
 
-            <div class="overflow-x-auto rounded-xl border border-slate-200/70">
-              <table class="w-full text-left border-collapse">
-                <thead>
-                  <tr class="border-b border-slate-200 text-[11px] font-bold uppercase tracking-wider text-slate-500 bg-[#f8fafc]">
-                    <th class="py-3 px-3">Date</th>
-                    <th class="py-3 px-3">JO ID</th>
-                    <th class="py-3 px-3">Type</th>
-                    <th class="py-3 px-3">Grocery</th>
-                    <th class="py-3 px-3">Rider(s)</th>
-                    <th class="py-3 px-3">Drops</th>
-                    <th class="py-3 px-3">Ops Approval</th>
-                    <th class="py-3 px-3">Audit</th>
-                    <th class="py-3 px-3">Approver</th>
-                    <th class="py-3 px-3">Remarks</th>
-                    <th class="py-3 px-3 text-right">Actions</th>
-                  </tr>
-                </thead>
-                <tbody id="recordsTbody" class="divide-y divide-slate-100 text-xs bg-white">
-                  <tr>
-                    <td colspan="11" class="py-8 text-center text-slate-400">No matching job order records found.</td>
-                  </tr>
-                </tbody>
-              </table>
-            </div>
-          </div>
-        </section>
+      const list = records.filter((r) => {
+        const st = r.ops_approval_status || "Pending";
+        if (sf !== "ALL" && st !== sf) return false;
+        if (!q) return true;
+        return [r.jo_number, r.grocery_name, r.rider_name, r.secondary_rider_name, r.ops_approver, r.remarks]
+          .filter(Boolean).join(" ").toLowerCase().includes(q);
+      });
 
-        <!-- ==================== ENCODING FORM VIEW ==================== -->
-        <section id="encodingView" class="hidden max-w-2xl mx-auto space-y-4">
-          <div class="bg-white rounded-2xl border border-slate-200/80 shadow-2xs p-1.5 grid grid-cols-2 gap-1.5">
-            <button type="button" id="switchMainBtn" onclick="navigateTo('main')"
-              class="py-2.5 px-4 rounded-xl text-xs sm:text-sm font-bold transition">
-              Main Rider Encoding Form
-            </button>
-            <button type="button" id="switchBackupBtn" onclick="navigateTo('backup')"
-              class="py-2.5 px-4 rounded-xl text-xs sm:text-sm font-bold transition">
-              Backup Rider Encoding Form
-            </button>
-          </div>
+      if (!list.length) {
+        tbody.innerHTML = `<tr><td colspan="11" class="py-8 text-center text-slate-400">No records found.</td></tr>`;
+        return;
+      }
 
-          <form id="joEncodingForm" class="bg-white
+      tbody.innerHTML = list.map((r) => {
+        const st = r.ops_approval_status || "Pending";
+        const riders = r.secondary_rider_name
+          ? `<div><b>${esc(r.rider_name)}</b></div><div class="text-amber-700">${esc(r.secondary_rider_name)}</div>` : `<b>${esc(r.rider_name)}</b>`;
+        const approverOpts = APPROVERS.map((a) => `<option value="${a}" ${r.ops_approver === a ? "selected" : ""}>${a}</option>`).join("");
+        return `
+          <tr class="hover:bg-slate-50">
+            <td class="num-tabular py-3 px-3 text-slate-500 whitespace-nowrap">${esc(String(r.delivery_date || "").slice(0, 10))}</td>
+            <td class="py-3 px-3 font-bold text-slate-900 whitespace-nowrap">${esc(r.jo_number)}</td>
+            <td class="py-3 px-3 whitespace-nowrap">${esc(r.form_type)}</td>
+            <td class="py-3 px-3">${esc(r.grocery_name)}</td>
+            <td class="py-3 px-3">${riders}</td>
+            <td class="num-tabular py-3 px-3 font-bold">${Number(r.number_of_drops)}</td>
+            <td class="py-3 px-3 whitespace-nowrap">
+              <select onchange="quickPatch(${r.id}, { ops_approval_status: this.value })" class="rounded-lg border border-slate-200 bg-white px-2 py-1 text-xs font-semibold">
+                <option value="Pending" ${st === "Pending" ? "selected" : ""}>Pending</option>
+                <option value="Approved" ${st === "Approved" ? "selected" : ""}>Approved</option>
+                <option value="Not Approved" ${st === "Not Approved" ? "selected" : ""}>Not Approved</option>
+                <option value="Reject" ${st === "Reject" ? "selected" : ""}>Reject</option>
+              </select>
+            </td>
+            <td class="py-3 px-3 whitespace-nowrap">${esc(r.audit_approval || "-")}</td>
+            <td class="py-3 px-3 whitespace-nowrap">
+              <select onchange="quickPatch(${r.id}, { approver_name: this.value })" class="rounded-lg border border-slate-200 bg-white px-2 py-1 text-xs">
+                <option value="">Select</option>
+                ${approverOpts}
+              </select>
+            </td>
+            <td class="py-3 px-3 text-slate-500 max-w-xs truncate">${esc(r.remarks || "-")}</td>
+            <td class="py-3 px-3 text-right whitespace-nowrap">
+              <button type="button" onclick="openEdit(${r.id})" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-blue-50 text-slate-700 hover:text-blue-700 font-semibold">Edit</button>
+            </td>
+          </tr>`;
+      }).join("");
+    }
+
+    function getPin() {
+      const entered = prompt("Enter Ops PIN:", opsPin || "");
+      if (!entered || !entered.trim()) return null;
+      opsPin = entered.trim();
+      return opsPin;
+    }
+
+    async function quickPatch(id, body) {
+      const pin = getPin();
+      if (!pin) return loadDashboard();
+      const res = await fetch(`/api/job-orders/${id}`, { method: "PATCH", headers: { "Content-Type": "application/json", "x-ops-pin": pin }, body: JSON.stringify(body), }); const data = await res.json().catch(() => ({})); if (!res.ok) { opsPin = ""; toast(data.error \vert{}\vert{} "Update failed", true); return loadDashboard(); } toast("Updated."); loadDashboard(); }  function openEdit(id) { const r = records.find((x) => Number(x.id) === Number(id)); if (!r) return; document.getElementById("editId").value = r.id; document.getElementById("editDate").value = String(r.delivery_date \vert{}\vert{} "").slice(0, 10); document.getElementById("editJo").value = r.jo_number \vert{}\vert{} ""; document.getElementById("editGrocery").value = r.grocery_name \vert{}\vert{} ""; document.getElementById("editDrops").value = Number(r.number_of_drops \vert{}\vert{} 1); document.getElementById("editRider").value = r.rider_name \vert{}\vert{} ""; document.getElementById("editSecondaryRider").value = r.secondary_rider_name \vert{}\vert{} ""; document.getElementById("editOps").value = r.ops_approval_status \vert{}\vert{} "Pending"; document.getElementById("editAudit").value = r.audit_approval \vert{}\vert{} ""; document.getElementById("editApprover").value = r.ops_approver \vert{}\vert{} ""; document.getElementById("editRemarks").value = r.remarks \vert{}\vert{} ""; document.getElementById("editModal").classList.remove("hidden"); }  function closeEditModal() { document.getElementById("editModal").classList.add("hidden"); }  document.getElementById("editForm").addEventListener("submit", async (e) => { e.preventDefault(); const pin = getPin(); if (!pin) return; const id = document.getElementById("editId").value; const payload = { delivery_date: document.getElementById("editDate").value \vert{}\vert{} null, jo_number: document.getElementById("editJo").value.trim().toUpperCase(), grocery_name: document.getElementById("editGrocery").value.trim(), number_of_drops: Number(document.getElementById("editDrops").value), rider_name: document.getElementById("editRider").value.trim(), secondary_rider_name: document.getElementById("editSecondaryRider").value.trim() \vert{}\vert{} null, ops_approval_status: document.getElementById("editOps").value, audit_approval: document.getElementById("editAudit").value \vert{}\vert{} null, approver_name: document.getElementById("editApprover").value \vert{}\vert{} null, remarks: document.getElementById("editRemarks").value.trim() \vert{}\vert{} null, }; const res = await fetch(`/api/job-orders/${id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json", "x-ops-pin": pin },
+        body: JSON.stringify(payload),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) { opsPin = ""; return toast(data.error || "Save failed", true); }
+      closeEditModal();
+      toast("Record saved.");
+      loadDashboard();
+    });
+
+    async function deleteRecord() {
+      const pin = getPin();
+      if (!pin) return;
+      const id = document.getElementById("editId").value;
+      const res = await fetch(`/api/job-orders/${id}`, { method: "DELETE", headers: { "x-ops-pin": pin }, }); const data = await res.json().catch(() => ({})); if (!res.ok) { opsPin = ""; return toast(data.error \vert{}\vert{} "Delete failed", true); } closeEditModal(); toast("Record deleted."); loadDashboard(); }  document.getElementById("joForm").addEventListener("submit", async (e) => { e.preventDefault(); const isMain = view === "main"; const payload = { form_type: isMain ? "MAIN" : "BACKUP", jo_number: document.getElementById("jo_number").value.trim().toUpperCase(), grocery_name: document.getElementById("grocery_name").value.trim(), number_of_drops: Number(document.getElementById("number_of_drops").value), rider_name: isMain ? document.getElementById("rider_name_main").value.trim() : document.getElementById("primary_rider_name").value.trim(), primary_rider_name: isMain ? null : document.getElementById("primary_rider_name").value.trim(), secondary_rider_name: isMain ? null : document.getElementById("secondary_rider_name").value.trim(), ops_approval: document.getElementById("ops_approval").value, audit_verification: isMain ? document.getElementById("audit_verification").value : null, approver_name: document.getElementById("approver_name").value, remarks: document.getElementById("remarks").value.trim() \vert{}\vert{} null, }; const btn = document.getElementById("submitBtn"); btn.disabled = true; try { const res = await fetch("/api/job-orders", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload), }); const data = await res.json().catch(() => ({})); if (!res.ok) throw new Error(data.error \vert{}\vert{} "Submit failed"); e.target.reset(); setView("dashboard"); toast(`Saved ${payload.jo_number}.`);
+      } catch (err) {
+        toast(err.message, true);
+      } finally {
+        btn.disabled = false;
+      }
+    });
+
+    function exportCsv() {
+      if (!records.length) return toast("No records to export.", true);
+      const headers = ["Date", "JO ID", "Type", "Grocery", "Primary Rider", "Secondary Rider", "Drops", "Ops Approval", "Audit", "Approver", "Remarks"];
+      const lines = [headers.join(",")];
+      records.forEach((r) => {
+        lines.push([
+          String(r.delivery_date || "").slice(0, 10),
+          r.jo_number,
+          r.form_type,
+          r.grocery_name,
+          r.rider_name,
+          r.secondary_rider_name || "",
+          r.number_of_drops,
+          r.ops_approval_status || "Pending",
+          r.audit_approval || "",
+          r.ops_approver || "",
+          r.remarks || "",
+        ].map((v) => `"${String(v ?? "").replace(/"/g, '""')}"`).join(",")); }); const blob = new Blob([lines.join("\n")], { type: "text/csv;charset=utf-8;" }); const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = `job-orders-${range}.csv`;
+      a.click();
+    }
+
+    async function loadDashboard() {
+      const qs = new URLSearchParams({ range });
+      if (range === "custom" && customDate) qs.set("date", customDate);
+      const res = await fetch(`/api/dashboard?${qs.toString()}`); if (!res.ok) return toast("Failed to load dashboard.", true); const data = await res.json(); document.getElementById("kpiTotalJo").textContent = data.kpis.total_job_orders \vert{}\vert{} 0; document.getElementById("kpiTotalDrops").textContent = `${data.kpis.total_drops || 0} drops`;
+      document.getElementById("kpiApproved").textContent = data.kpis.ops_approved || 0;
+      document.getElementById("kpiAction").textContent = data.kpis.pending_or_reject || 0;
+      records = data.records || [];
+      renderChart(data.dropsPerRiderPerGrocery || []);
+      renderTable();
+    }
+
+    loadDashboard();
+  </script>
+</body>
+</html>
