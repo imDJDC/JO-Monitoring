@@ -31,9 +31,8 @@
   <!-- Mobile Header -->
   <header class="lg:hidden sticky top-0 z-30 bg-[#0d1320]/95 backdrop-blur border-b border-slate-800 px-4 py-2.5 flex items-center justify-between">
     <div class="flex items-center gap-2.5 font-mono text-xs">
-      <span class="h-2 w-2 rounded-full bg-emerald-400 animate-pulse"></span>
+      <span class="h-2 w-2 rounded-full bg-emerald-400"></span>
       <span class="font-bold text-slate-100 tracking-tight">JO_MONITOR</span>
-      <span class="text-slate-500">/ v2.4</span>
     </div>
     <button type="button" onclick="window.toggleSidebar()"
       class="px-2.5 py-1 rounded border border-slate-700 bg-slate-900 text-slate-300 font-mono text-[11px] hover:border-slate-500 cursor-pointer">
@@ -52,41 +51,41 @@
               <span class="h-2 w-2 rounded-full bg-cyan-400"></span>
               JO_DISPATCH
             </div>
-            <div class="font-mono text-[10px] text-slate-500 mt-0.5">main + backup rider telemetry</div>
+            <div class="font-mono text-[10px] text-slate-500 mt-0.5">postgres + dispatch monitor</div>
           </div>
           <button type="button" onclick="window.toggleSidebar()" class="lg:hidden font-mono text-xs text-slate-400 hover:text-slate-200 cursor-pointer">x</button>
         </div>
 
         <div class="space-y-1">
-          <div class="px-2 font-mono text-[10px] uppercase tracking-widest text-slate-500 mb-1.5">Views</div>
+          <div class="px-2 font-mono text-[10px] uppercase tracking-widest text-slate-500 mb-1.5">Navigation</div>
 
           <button type="button" onclick="window.setView('dashboard')" id="navDash"
             class="w-full flex items-center justify-between px-2.5 py-2 rounded border border-cyan-500/40 bg-cyan-500/10 text-cyan-300 font-mono text-xs cursor-pointer">
-            <span>&gt; dashboard</span>
+            <span>&gt; Dashboard</span>
             <span id="navJoCount" class="tabular px-1.5 py-0.5 rounded bg-cyan-500/20 text-cyan-200 text-[10px]">0</span>
           </button>
 
           <button type="button" onclick="window.setView('main')" id="navMain"
             class="w-full flex items-center justify-between px-2.5 py-2 rounded border border-transparent text-slate-400 hover:text-slate-200 hover:bg-slate-800/60 font-mono text-xs cursor-pointer">
-            <span>+ main_rider_jo</span>
+            <span>+ Main Rider JO</span>
             <span class="text-[10px] text-sky-400">[MAIN]</span>
           </button>
 
           <button type="button" onclick="window.setView('backup')" id="navBackup"
             class="w-full flex items-center justify-between px-2.5 py-2 rounded border border-transparent text-slate-400 hover:text-slate-200 hover:bg-slate-800/60 font-mono text-xs cursor-pointer">
-            <span>+ backup_rider_jo</span>
+            <span>+ Backup Rider JO</span>
             <span class="text-[10px] text-amber-400">[BKP]</span>
           </button>
         </div>
 
         <div class="p-2.5 rounded border border-slate-800 bg-[#090d16] font-mono text-[10px] space-y-1">
           <div class="flex items-center justify-between text-slate-400">
-            <span>db_driver</span>
-            <span class="text-emerald-400">pg_pool</span>
+            <span>db_engine</span>
+            <span class="text-emerald-400">postgresql</span>
           </div>
           <div class="flex items-center justify-between text-slate-400">
-            <span>edit_auth</span>
-            <span class="text-cyan-400">open</span>
+            <span>edit_pin</span>
+            <span class="text-cyan-400">disabled</span>
           </div>
           <div class="flex items-center justify-between text-slate-400">
             <span>api_status</span>
@@ -112,7 +111,7 @@
         <div class="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-slate-800">
           <div>
             <h1 class="font-mono text-base font-bold text-slate-100 tracking-tight">~/dispatch-overview</h1>
-            <p class="font-mono text-[11px] text-slate-500">real-time job orders, drop distribution &amp; approval state</p>
+            <p class="font-mono text-[11px] text-slate-500">job orders, drops per rider per grocery &amp; monitoring records</p>
           </div>
 
           <div class="flex flex-wrap items-center gap-2">
@@ -163,7 +162,7 @@
         <div class="bg-[#0d1320] rounded border border-slate-800 p-4 space-y-3">
           <div class="flex items-center justify-between">
             <h2 class="font-mono text-xs font-bold uppercase tracking-wider text-slate-300">drops_per_rider_per_grocery</h2>
-            <span class="font-mono text-[10px] text-slate-500">chart.js // bar</span>
+            <span class="font-mono text-[10px] text-slate-500">bar chart</span>
           </div>
           <div class="h-60 bg-[#090d16] rounded border border-slate-800/90 p-3">
             <canvas id="dropsChart"></canvas>
@@ -206,7 +205,7 @@
                 </tr>
               </thead>
               <tbody id="recordsBody" class="divide-y divide-slate-800/80 font-mono text-xs bg-[#0d1320]">
-                <tr><td colspan="11" class="py-8 text-center text-slate-500">No records found. Use + Main Rider JO or + Backup Rider JO to insert.</td></tr>
+                <tr><td colspan="11" class="py-8 text-center text-slate-500">No records found. Click + Main Rider JO or + Backup Rider JO to add one.</td></tr>
               </tbody>
             </table>
           </div>
@@ -219,53 +218,53 @@
           <div class="border-b border-slate-800 pb-3 flex items-center justify-between">
             <div>
               <h2 id="formHeading" class="font-mono text-sm font-bold text-slate-100">Main Rider JO</h2>
-              <p class="font-mono text-[11px] text-slate-500">POST /api/job-orders</p>
+              <p class="font-mono text-[11px] text-slate-500">Insert a new Job Order into PostgreSQL</p>
             </div>
-            <button type="button" onclick="window.setView('dashboard')" class="font-mono text-xs text-slate-400 hover:text-slate-200 cursor-pointer">[esc / back]</button>
+            <button type="button" onclick="window.setView('dashboard')" class="font-mono text-xs text-slate-400 hover:text-slate-200 cursor-pointer">[back]</button>
           </div>
 
           <div>
-            <label for="jo_number" class="block font-mono text-[11px] text-slate-400 mb-1">jo_number *</label>
+            <label for="jo_number" class="block font-mono text-[11px] text-slate-400 mb-1">Job Order ID *</label>
             <input type="text" id="jo_number" required placeholder="JO-2026-001"
               class="w-full rounded border border-slate-700 bg-[#090d16] px-3 py-2 font-mono text-xs text-slate-100 uppercase focus:outline-none focus:border-cyan-500" />
           </div>
 
           <div>
-            <label for="grocery_name" class="block font-mono text-[11px] text-slate-400 mb-1">grocery_name *</label>
-            <input type="text" id="grocery_name" required placeholder="Grocery store name"
+            <label for="grocery_name" class="block font-mono text-[11px] text-slate-400 mb-1">Grocery Name *</label>
+            <input type="text" id="grocery_name" required placeholder="Enter grocery name"
               class="w-full rounded border border-slate-700 bg-[#090d16] px-3 py-2 font-mono text-xs text-slate-100 focus:outline-none focus:border-cyan-500" />
           </div>
 
           <div>
-            <label for="number_of_drops" class="block font-mono text-[11px] text-slate-400 mb-1">number_of_drops *</label>
+            <label for="number_of_drops" class="block font-mono text-[11px] text-slate-400 mb-1">Number of Drops *</label>
             <input type="number" id="number_of_drops" min="1" step="1" required placeholder="4"
               class="tabular w-full rounded border border-slate-700 bg-[#090d16] px-3 py-2 font-mono text-xs text-slate-100 focus:outline-none focus:border-cyan-500" />
           </div>
 
           <div id="mainRiderField">
-            <label for="rider_name_main" class="block font-mono text-[11px] text-slate-400 mb-1">rider_name *</label>
-            <input type="text" id="rider_name_main" placeholder="Main rider name"
+            <label for="rider_name_main" class="block font-mono text-[11px] text-slate-400 mb-1">Rider Name *</label>
+            <input type="text" id="rider_name_main" placeholder="Enter rider name"
               class="w-full rounded border border-slate-700 bg-[#090d16] px-3 py-2 font-mono text-xs text-slate-100 focus:outline-none focus:border-cyan-500" />
           </div>
 
           <div id="backupRiderFields" class="hidden space-y-4">
             <div>
-              <label for="primary_rider_name" class="block font-mono text-[11px] text-slate-400 mb-1">primary_rider_name *</label>
-              <input type="text" id="primary_rider_name" placeholder="Primary rider name"
+              <label for="primary_rider_name" class="block font-mono text-[11px] text-slate-400 mb-1">Primary Rider Name *</label>
+              <input type="text" id="primary_rider_name" placeholder="Enter primary rider"
                 class="w-full rounded border border-slate-700 bg-[#090d16] px-3 py-2 font-mono text-xs text-slate-100 focus:outline-none focus:border-cyan-500" />
             </div>
             <div>
-              <label for="secondary_rider_name" class="block font-mono text-[11px] text-slate-400 mb-1">secondary_rider_name *</label>
-              <input type="text" id="secondary_rider_name" placeholder="Secondary / backup rider name"
+              <label for="secondary_rider_name" class="block font-mono text-[11px] text-slate-400 mb-1">Secondary Rider Name *</label>
+              <input type="text" id="secondary_rider_name" placeholder="Enter secondary rider"
                 class="w-full rounded border border-slate-700 bg-[#090d16] px-3 py-2 font-mono text-xs text-slate-100 focus:outline-none focus:border-cyan-500" />
             </div>
           </div>
 
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
-              <label for="ops_approval" class="block font-mono text-[11px] text-slate-400 mb-1">ops_approval *</label>
+              <label for="ops_approval" class="block font-mono text-[11px] text-slate-400 mb-1">Ops Approval *</label>
               <select id="ops_approval" required class="w-full rounded border border-slate-700 bg-[#090d16] px-3 py-2 font-mono text-xs text-slate-100">
-                <option value="" disabled selected>select...</option>
+                <option value="" disabled selected>Select</option>
                 <option value="Pending">Pending</option>
                 <option value="Approved">Approved</option>
                 <option value="Not Approved">Not Approved</option>
@@ -274,9 +273,9 @@
             </div>
 
             <div id="auditField">
-              <label for="audit_verification" class="block font-mono text-[11px] text-slate-400 mb-1">audit_verification *</label>
+              <label for="audit_verification" class="block font-mono text-[11px] text-slate-400 mb-1">Audit Verification *</label>
               <select id="audit_verification" class="w-full rounded border border-slate-700 bg-[#090d16] px-3 py-2 font-mono text-xs text-slate-100">
-                <option value="" disabled selected>select...</option>
+                <option value="" disabled selected>Select</option>
                 <option value="Pending">Pending</option>
                 <option value="Approved">Approved</option>
                 <option value="Not Approved">Not Approved</option>
@@ -285,9 +284,9 @@
           </div>
 
           <div>
-            <label for="approver_name" class="block font-mono text-[11px] text-slate-400 mb-1">approver_name *</label>
+            <label for="approver_name" class="block font-mono text-[11px] text-slate-400 mb-1">Approver *</label>
             <select id="approver_name" required class="w-full rounded border border-slate-700 bg-[#090d16] px-3 py-2 font-mono text-xs text-slate-100">
-              <option value="" disabled selected>select approver...</option>
+              <option value="" disabled selected>Select approver</option>
               <option value="Robina">Robina</option>
               <option value="Eric">Eric</option>
               <option value="Pau">Pau</option>
@@ -299,19 +298,19 @@
           </div>
 
           <div>
-            <label for="remarks" class="block font-mono text-[11px] text-slate-400 mb-1">remarks</label>
-            <textarea id="remarks" rows="2" placeholder="Optional notes..."
+            <label for="remarks" class="block font-mono text-[11px] text-slate-400 mb-1">Remarks</label>
+            <textarea id="remarks" rows="2" placeholder="Optional remarks..."
               class="w-full rounded border border-slate-700 bg-[#090d16] px-3 py-2 font-mono text-xs text-slate-100 focus:outline-none focus:border-cyan-500"></textarea>
           </div>
 
           <div class="flex gap-2.5 pt-1">
             <button type="submit" id="submitBtn"
               class="flex-1 rounded border border-cyan-500/50 bg-cyan-500/20 hover:bg-cyan-500/30 text-cyan-200 font-mono text-xs font-bold py-2.5 cursor-pointer">
-              submit_job_order()
+              Submit Job Order
             </button>
             <button type="button" onclick="window.setView('dashboard')"
               class="px-4 rounded border border-slate-700 bg-slate-900 hover:bg-slate-800 text-slate-300 font-mono text-xs cursor-pointer">
-              cancel
+              Cancel
             </button>
           </div>
         </form>
@@ -320,10 +319,10 @@
   </div>
 
   <!-- EDIT MODAL (NO PIN) -->
-  <div id="editModal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-xs flex items-center justify-center p-4">
+  <div id="editModal" class="hidden fixed inset-0 z-50 bg-black/75 flex items-center justify-center p-4">
     <div class="bg-[#0d1320] rounded border border-slate-700 w-full max-w-lg p-5 space-y-4 max-h-[90vh] overflow-y-auto">
       <div class="flex items-center justify-between border-b border-slate-800 pb-2.5">
-        <h3 class="font-mono text-xs font-bold uppercase tracking-wider text-slate-100">PATCH /api/job-orders/:id</h3>
+        <h3 class="font-mono text-xs font-bold uppercase tracking-wider text-slate-100">Edit Job Order</h3>
         <button type="button" onclick="window.closeEditModal()" class="font-mono text-xs text-slate-400 hover:text-slate-200 cursor-pointer">[x]</button>
       </div>
 
@@ -331,40 +330,40 @@
         <input type="hidden" id="editId" />
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div>
-            <label class="block text-[10px] text-slate-400 mb-1">delivery_date</label>
+            <label class="block text-[10px] text-slate-400 mb-1">Date</label>
             <input type="date" id="editDate" class="w-full rounded border border-slate-700 bg-[#090d16] px-2.5 py-1.5 text-slate-200" />
           </div>
           <div>
-            <label class="block text-[10px] text-slate-400 mb-1">jo_number</label>
+            <label class="block text-[10px] text-slate-400 mb-1">JO ID</label>
             <input type="text" id="editJo" required class="w-full rounded border border-slate-700 bg-[#090d16] px-2.5 py-1.5 text-slate-200 uppercase" />
           </div>
         </div>
 
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div>
-            <label class="block text-[10px] text-slate-400 mb-1">grocery_name</label>
+            <label class="block text-[10px] text-slate-400 mb-1">Grocery</label>
             <input type="text" id="editGrocery" required class="w-full rounded border border-slate-700 bg-[#090d16] px-2.5 py-1.5 text-slate-200" />
           </div>
           <div>
-            <label class="block text-[10px] text-slate-400 mb-1">number_of_drops</label>
+            <label class="block text-[10px] text-slate-400 mb-1">Drops</label>
             <input type="number" id="editDrops" min="1" step="1" required class="w-full rounded border border-slate-700 bg-[#090d16] px-2.5 py-1.5 text-slate-200" />
           </div>
         </div>
 
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div>
-            <label class="block text-[10px] text-slate-400 mb-1">rider_name</label>
+            <label class="block text-[10px] text-slate-400 mb-1">Rider Name</label>
             <input type="text" id="editRider" required class="w-full rounded border border-slate-700 bg-[#090d16] px-2.5 py-1.5 text-slate-200" />
           </div>
           <div>
-            <label class="block text-[10px] text-slate-400 mb-1">secondary_rider_name</label>
+            <label class="block text-[10px] text-slate-400 mb-1">Secondary Rider</label>
             <input type="text" id="editSecondaryRider" class="w-full rounded border border-slate-700 bg-[#090d16] px-2.5 py-1.5 text-slate-200" />
           </div>
         </div>
 
         <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
           <div>
-            <label class="block text-[10px] text-slate-400 mb-1">ops_approval_status</label>
+            <label class="block text-[10px] text-slate-400 mb-1">Ops Approval</label>
             <select id="editOps" class="w-full rounded border border-slate-700 bg-[#090d16] px-2 py-1.5 text-slate-200">
               <option value="Pending">Pending</option>
               <option value="Approved">Approved</option>
@@ -373,7 +372,7 @@
             </select>
           </div>
           <div>
-            <label class="block text-[10px] text-slate-400 mb-1">audit_approval</label>
+            <label class="block text-[10px] text-slate-400 mb-1">Audit</label>
             <select id="editAudit" class="w-full rounded border border-slate-700 bg-[#090d16] px-2 py-1.5 text-slate-200">
               <option value="">-</option>
               <option value="Pending">Pending</option>
@@ -382,9 +381,9 @@
             </select>
           </div>
           <div>
-            <label class="block text-[10px] text-slate-400 mb-1">approver_name</label>
+            <label class="block text-[10px] text-slate-400 mb-1">Approver</label>
             <select id="editApprover" class="w-full rounded border border-slate-700 bg-[#090d16] px-2 py-1.5 text-slate-200">
-              <option value="">select</option>
+              <option value="">Select</option>
               <option value="Robina">Robina</option>
               <option value="Eric">Eric</option>
               <option value="Pau">Pau</option>
@@ -397,20 +396,20 @@
         </div>
 
         <div>
-          <label class="block text-[10px] text-slate-400 mb-1">remarks</label>
+          <label class="block text-[10px] text-slate-400 mb-1">Remarks</label>
           <textarea id="editRemarks" rows="2" class="w-full rounded border border-slate-700 bg-[#090d16] px-2.5 py-1.5 text-slate-200"></textarea>
         </div>
 
         <div class="flex items-center justify-between pt-2 border-t border-slate-800">
           <button type="button" onclick="window.deleteRecord()"
             class="px-3 py-1.5 rounded border border-rose-500/40 bg-rose-500/10 hover:bg-rose-500/20 text-rose-300 cursor-pointer">
-            delete()
+            Delete
           </button>
           <div class="flex gap-2">
             <button type="button" onclick="window.closeEditModal()"
-              class="px-3.5 py-1.5 rounded border border-slate-700 bg-slate-900 text-slate-300 cursor-pointer">cancel</button>
+              class="px-3.5 py-1.5 rounded border border-slate-700 bg-slate-900 text-slate-300 cursor-pointer">Cancel</button>
             <button type="submit"
-              class="px-3.5 py-1.5 rounded border border-cyan-500/50 bg-cyan-500/20 hover:bg-cyan-500/30 text-cyan-200 font-bold cursor-pointer">save_changes()</button>
+              class="px-3.5 py-1.5 rounded border border-cyan-500/50 bg-cyan-500/20 hover:bg-cyan-500/30 text-cyan-200 font-bold cursor-pointer">Save Changes</button>
           </div>
         </div>
       </form>
@@ -583,13 +582,13 @@
               <td class="py-2.5 px-3 text-slate-400 whitespace-nowrap">${esc(r.audit_approval || "-")}</td>
               <td class="py-2.5 px-3 whitespace-nowrap">
                 <select onchange="window.quickPatch(${r.id}, { approver_name: this.value })" class="rounded border border-slate-700 bg-[#090d16] px-2 py-1 text-[11px] text-slate-200">
-                  <option value="">select</option>
+                  <option value="">Select</option>
                   ${approverOpts}
                 </select>
               </td>
               <td class="py-2.5 px-3 text-slate-400 max-w-xs truncate">${esc(r.remarks || "-")}</td>
               <td class="py-2.5 px-3 text-right whitespace-nowrap">
-                <button type="button" onclick="window.openEdit(${r.id})" class="px-2.5 py-1 rounded border border-slate-700 bg-slate-900 hover:border-cyan-500/50 hover:text-cyan-300 text-slate-300 text-[11px] cursor-pointer">edit</button>
+                <button type="button" onclick="window.openEdit(${r.id})" class="px-2.5 py-1 rounded border border-slate-700 bg-slate-900 hover:border-cyan-500/50 hover:text-cyan-300 text-slate-300 text-[11px] cursor-pointer">Edit</button>
               </td>
             </tr>`;
         }).join("");
@@ -603,7 +602,7 @@
         });
         const data = await res.json().catch(() => ({}));
         if (!res.ok) { toast(data.error || "Update failed", true); return window.loadDashboard(); }
-        toast("Record patched.");
+        toast("Record updated.");
         window.loadDashboard();
       };
 
@@ -651,7 +650,7 @@
         const data = await res.json().catch(() => ({}));
         if (!res.ok) { return toast(data.error || "Save failed", true); }
         window.closeEditModal();
-        toast("Record updated.");
+        toast("Changes saved.");
         window.loadDashboard();
       });
 
@@ -693,7 +692,7 @@
           if (!res.ok) throw new Error(data.error || "Submit failed");
           e.target.reset();
           window.setView("dashboard");
-          toast(`Inserted ${payload.jo_number}.`);
+          toast(`Saved ${payload.jo_number}.`);
         } catch (err) {
           toast(err.message, true);
         } finally {
