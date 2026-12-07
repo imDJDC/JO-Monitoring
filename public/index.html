@@ -190,14 +190,34 @@
           </div>
         </div>
 
-        <!-- Drops per Rider per Grocery Card -->
-        <div class="bg-white rounded-2xl border border-slate-200/90 p-5 shadow-2xs space-y-3">
-          <div>
-            <h2 class="text-base font-bold text-slate-900">Drops per Rider per Grocery</h2>
-            <p class="text-xs text-slate-500">Breakdown of total drops grouped by rider and grocery store.</p>
+        <!-- Drops Graphs Grid -->
+        <div class="grid grid-cols-1 xl:grid-cols-2 gap-4">
+          <!-- Drops per Rider per Grocery Card -->
+          <div class="bg-white rounded-2xl border border-slate-200/90 p-5 shadow-2xs space-y-3">
+            <div>
+              <h2 class="text-base font-bold text-slate-900">Drops per Rider per Grocery</h2>
+              <p class="text-xs text-slate-500">Breakdown of total drops grouped by rider and grocery store.</p>
+            </div>
+            <div class="h-64 bg-slate-50/70 rounded-xl border border-slate-200/70 p-3 relative">
+              <canvas id="dropsChart"></canvas>
+              <div id="dropsChartEmpty" class="hidden absolute inset-0 flex items-center justify-center text-xs text-slate-400">
+                No rider drop data for this filter.
+              </div>
+            </div>
           </div>
-          <div class="h-64 bg-slate-50/70 rounded-xl border border-slate-200/70 p-3">
-            <canvas id="dropsChart"></canvas>
+
+          <!-- Drops per Backup Rider per Grocery Card -->
+          <div class="bg-white rounded-2xl border border-slate-200/90 p-5 shadow-2xs space-y-3">
+            <div>
+              <h2 class="text-base font-bold text-slate-900">Drops per Backup Rider per Grocery</h2>
+              <p class="text-xs text-slate-500">Breakdown of total drops grouped by backup rider and grocery store.</p>
+            </div>
+            <div class="h-64 bg-slate-50/70 rounded-xl border border-slate-200/70 p-3 relative">
+              <canvas id="backupDropsChart"></canvas>
+              <div id="backupDropsChartEmpty" class="hidden absolute inset-0 flex items-center justify-center text-xs text-slate-400">
+                No backup rider drop data for this filter.
+              </div>
+            </div>
           </div>
         </div>
 
@@ -531,6 +551,7 @@
       let customDate = "";
       let records = [];
       let chart = null;
+      let backupChart = null;
 
       function toast(msg, isErr = false) {
         const el = document.getElementById("toast");
@@ -835,20 +856,27 @@
         window.loadDashboard();
       };
 
-      function renderChart(rows) {
-        if (typeof Chart === "undefined") return;
-        if (chart) { chart.destroy(); chart = null; }
-        if (!rows || !rows.length) return;
-        const canvas = document.getElementById("dropsChart");
-        if (!canvas) return;
-        chart = new Chart(canvas.getContext("2d"), {
+      function renderBarChart(instanceRef, canvasId, emptyId, rows, color) {
+        if (typeof Chart === "undefined") return instanceRef;
+        if (instanceRef) { instanceRef.destroy(); }
+        const emptyEl = document.getElementById(emptyId);
+        const canvas = document.getElementById(canvasId);
+        if (!canvas) return null;
+
+        if (!rows || !rows.length) {
+          if (emptyEl) emptyEl.classList.remove("hidden");
+          return null;
+        }
+        if (emptyEl) emptyEl.classList.add("hidden");
+
+        return new Chart(canvas.getContext("2d"), {
           type: "bar",
           data: {
             labels: rows.map((r) => `${r.rider_name} • ${r.grocery_name}`),
             datasets: [{
               label: "Drops",
               data: rows.map((r) => Number(r.total_drops)),
-              backgroundColor: "#2563eb",
+              backgroundColor: color,
               borderRadius: 6,
             }],
           },
@@ -1073,16 +1101,34 @@
           document.getElementById("kpiAction").textContent = pendingOrReject;
 
           const aggMap = new Map();
+          const backupAggMap = new Map();
+
           records.forEach((r) => {
+            const drops = Number(r.number_of_drops || 0);
             const key = `${r.rider_name}|||${r.grocery_name}`;
             aggMap.set(key, {
               rider_name: r.rider_name,
               grocery_name: r.grocery_name,
-              total_drops: (aggMap.get(key)?.total_drops || 0) + Number(r.number_of_drops || 0),
+              total_drops: (aggMap.get(key)?.total_drops || 0) + drops,
             });
+
+            const backupRider = String(r.secondary_rider_name || "").trim();
+            if (r.form_type === "BACKUP" || backupRider) {
+              const bRider = backupRider || r.rider_name;
+              const bKey = `${bRider}|||${r.grocery_name}`;
+              backupAggMap.set(bKey, {
+                rider_name: bRider,
+                grocery_name: r.grocery_name,
+                total_drops: (backupAggMap.get(bKey)?.total_drops || 0) + drops,
+              });
+            }
           });
 
-          renderChart(Array.from(aggMap.values()).sort((a, b) => b.total_drops - a.total_drops));
+          const allRiderRows = Array.from(aggMap.values()).sort((a, b) => b.total_drops - a.total_drops);
+          const backupRiderRows = Array.from(backupAggMap.values()).sort((a, b) => b.total_drops - a.total_drops);
+
+          chart = renderBarChart(chart, "dropsChart", "dropsChartEmpty", allRiderRows, "#2563eb");
+          backupChart = renderBarChart(backupChart, "backupDropsChart", "backupDropsChartEmpty", backupRiderRows, "#d97706");
           window.renderTable();
         } catch (err) {
           if (statusEl) { statusEl.textContent = "Error"; statusEl.className = "font-bold text-rose-600"; }
