@@ -17,37 +17,37 @@ const pool = new Pool({
 app.use(express.json());
 app.use(express.static(path.join(__dirname, "public")));
 
-async function initDb() {
-  await pool.query(`
-    CREATE TABLE IF NOT EXISTS job_orders (
-      id SERIAL PRIMARY KEY,
-      delivery_date DATE NOT NULL DEFAULT CURRENT_DATE,
-      jo_number TEXT NOT NULL,
-      form_type TEXT NOT NULL DEFAULT 'MAIN',
-      grocery_name TEXT NOT NULL,
-      number_of_drops INTEGER NOT NULL DEFAULT 1,
-      rider_name TEXT NOT NULL,
-      secondary_rider_name TEXT,
-      ops_approval_status TEXT NOT NULL DEFAULT 'Pending',
-      audit_approval TEXT,
-      ops_approver TEXT,
-      remarks TEXT,
-      created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
-    );
-  `);
+let dbReadyPromise = null;
 
-  // Create unique index safely so existing duplicate rows do not crash startup
-  try {
+async function initDb() {
+  if (dbReadyPromise) return dbReadyPromise;
+
+  dbReadyPromise = (async () => {
     await pool.query(`
-      CREATE UNIQUE INDEX IF NOT EXISTS idx_job_orders_jo_number_upper
-        ON job_orders (UPPER(TRIM(jo_number)));
+      CREATE TABLE IF NOT EXISTS job_orders (
+        id SERIAL PRIMARY KEY,
+        delivery_date DATE NOT NULL DEFAULT CURRENT_DATE,
+        jo_number TEXT NOT NULL,
+        form_type TEXT NOT NULL DEFAULT 'MAIN',
+        grocery_name TEXT NOT NULL,
+        number_of_drops INTEGER NOT NULL DEFAULT 1,
+        rider_name TEXT NOT NULL,
+        secondary_rider_name TEXT,
+        ops_approval_status TEXT NOT NULL DEFAULT 'Pending',
+        audit_approval TEXT,
+        ops_approver TEXT,
+        remarks TEXT,
+        created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+      );
     `);
-  } catch (err) {
-    console.warn(
-      "Skipping unique index creation due to existing duplicate JO numbers:",
-      err.message
-    );
-  }
+
+    // Drop unique index if an earlier version created one so backup JOs can repeat
+    await pool.query(`
+      DROP INDEX IF EXISTS idx_job_orders_jo_number_upper;
+    `);
+  })();
+
+  return dbReadyPromise;
 }
 
 function buildDateFilter(range, customDate) {
@@ -66,17 +66,10 @@ function buildDateFilter(range, customDate) {
   return { clause: "", params: [] };
 }
 
-async function isDuplicateJo(joId, excludeId = null) {
-  const query = excludeId
-    ? `SELECT id FROM job_orders WHERE UPPER(TRIM(jo_number)) = UPPER(TRIM($1)) AND id <> $2 LIMIT 1`
-    : `SELECT id FROM job_orders WHERE UPPER(TRIM(jo_number)) = UPPER(TRIM($1)) LIMIT 1`;
-  const params = excludeId ? [joId, excludeId] : [joId];
-  const { rows } = await pool.query(query, params);
-  return rows.length > 0;
-}
-
 app.post("/api/job-orders", async (req, res) => {
   try {
+    await initDb();
+
     const {
       delivery_date,
       form_type,
@@ -115,15 +108,15 @@ app.post("/api/job-orders", async (req, res) => {
         .json({ error: "Please fill in all required Job Order fields." });
     }
 
+    if (normalizedType === "BACKUP" && !secondaryRider) {
+      return res
+        .status(400)
+        .json({ error: "Secondary Rider Name is required for Backup Rider JO." });
+    }
+
     const allowedOps = ["Pending", "Approved", "Not Approved", "Reject"];
     if (!allowedOps.includes(opsStatus)) {
       return res.status(400).json({ error: `Invalid Ops Approval: ${opsStatus}` });
-    }
-
-    if (await isDuplicateJo(joId)) {
-      return res
-        .status(409)
-        .json({ error: `Job Order ID "${joId}" already exists. Duplicate JO is not allowed.` });
     }
 
     const { rows } = await pool.query(
@@ -158,11 +151,6 @@ app.post("/api/job-orders", async (req, res) => {
 
     res.status(201).json(rows[0]);
   } catch (err) {
-    if (err.code === "23505") {
-      return res
-        .status(409)
-        .json({ error: "Job Order ID already exists. Duplicate JO is not allowed." });
-    }
     console.error("POST /api/job-orders error:", err);
     res.status(500).json({ error: err.message });
   }
@@ -170,6 +158,8 @@ app.post("/api/job-orders", async (req, res) => {
 
 app.patch("/api/job-orders/:id", async (req, res) => {
   try {
+    await initDb();
+
     const id = Number(req.params.id);
     if (!Number.isInteger(id) || id <= 0) {
       return res.status(400).json({ error: "Invalid record ID." });
@@ -225,12 +215,6 @@ app.patch("/api/job-orders/:id", async (req, res) => {
 
     if (!nextJo) {
       return res.status(400).json({ error: "Job Order ID is required." });
-    }
-
-    if (await isDuplicateJo(nextJo, id)) {
-      return res
-        .status(409)
-        .json({ error: `Job Order ID "${nextJo}" already exists. Duplicate JO is not allowed.` });
     }
 
     const rawAudit = req.body.audit_approval ?? req.body.audit_verification;
@@ -289,11 +273,6 @@ app.patch("/api/job-orders/:id", async (req, res) => {
 
     res.json(rows[0]);
   } catch (err) {
-    if (err.code === "23505") {
-      return res
-        .status(409)
-        .json({ error: "Job Order ID already exists. Duplicate JO is not allowed." });
-    }
     console.error("PATCH /api/job-orders/:id error:", err);
     res.status(500).json({ error: err.message });
   }
@@ -301,6 +280,8 @@ app.patch("/api/job-orders/:id", async (req, res) => {
 
 app.delete("/api/job-orders/:id", async (req, res) => {
   try {
+    await initDb();
+
     const id = Number(req.params.id);
     if (!Number.isInteger(id) || id <= 0) {
       return res.status(400).json({ error: "Invalid record ID." });
@@ -321,6 +302,8 @@ app.delete("/api/job-orders/:id", async (req, res) => {
 
 app.get("/api/dashboard", async (req, res) => {
   try {
+    await initDb();
+
     const { range = "all", date = "" } = req.query;
     const { clause, params } = buildDateFilter(range, date);
 
