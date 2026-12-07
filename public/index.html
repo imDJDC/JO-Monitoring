@@ -15,19 +15,19 @@
 </head>
 <body class="bg-[#f4f7fb] text-slate-800 min-h-screen antialiased">
   <!-- Top Bar -->
-  <header class="sticky top-0 z-30 h-14 bg-white border-b border-slate-200/90 px-4 lg:px-6 flex items-center justify-between gap-4">
+  <header class="sticky top-0 z-30 h-14 bg-white border-b border-slate-200/90 px-4 lg:px-6 flex items-center justify-between gap-3">
     <div class="flex items-center gap-3">
       <button type="button" onclick="window.toggleSidebar()"
         class="lg:hidden px-2.5 py-1.5 rounded-lg border border-slate-200 bg-slate-50 text-slate-700 text-xs font-semibold cursor-pointer">
         Menu
       </button>
       <div class="flex items-center gap-2.5">
-        <div class="h-8 w-8 rounded-xl bg-blue-600 text-white font-extrabold text-xs flex items-center justify-center shadow-xs">
+        <div class="h-8 w-8 rounded-xl bg-blue-600 text-white font-extrabold text-xs flex items-center justify-center shadow-2xs">
           JO
         </div>
         <div class="leading-tight">
           <div class="text-sm font-extrabold text-slate-900 tracking-tight">Job Order Hub</div>
-          <div class="text-[11px] text-slate-400 hidden sm:block">Dispatch &amp; Rider Monitoring</div>
+          <div id="roleSubtitle" class="text-[11px] text-slate-400 hidden sm:block">Full Access • All Pages</div>
         </div>
       </div>
     </div>
@@ -39,14 +39,23 @@
         class="w-full rounded-xl bg-slate-100/80 border border-slate-200/80 px-3.5 py-1.5 text-xs text-slate-700 placeholder:text-slate-400 focus:outline-none focus:bg-white focus:border-blue-500" />
     </div>
 
-    <!-- Quick Create + Export -->
+    <!-- Right Controls: Access Switcher + Quick Create -->
     <div class="flex items-center gap-2">
-      <button type="button" onclick="window.setView('main')"
-        class="px-3 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold shadow-xs cursor-pointer">
+      <select id="topRoleSelect" onchange="window.setAccessRole(this.value)"
+        title="Choose coworker access level"
+        class="rounded-xl border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-xs font-bold text-slate-700 focus:outline-none focus:border-blue-500 cursor-pointer">
+        <option value="admin">Access: Full Access</option>
+        <option value="encoder">Access: Encoder Only</option>
+        <option value="approver">Access: Approver Only</option>
+        <option value="viewer">Access: Viewer Only</option>
+      </select>
+
+      <button type="button" id="topBtnMain" onclick="window.setView('main')"
+        class="px-3 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold shadow-2xs cursor-pointer">
         + Main Rider JO
       </button>
-      <button type="button" onclick="window.setView('backup')"
-        class="hidden sm:inline-flex px-3 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-xs font-bold shadow-xs cursor-pointer">
+      <button type="button" id="topBtnBackup" onclick="window.setView('backup')"
+        class="hidden sm:inline-flex px-3 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-xs font-bold shadow-2xs cursor-pointer">
         + Backup Rider JO
       </button>
     </div>
@@ -55,14 +64,38 @@
   <div class="min-h-[calc(100vh-3.5rem)] flex">
     <!-- Left Sidebar -->
     <aside id="sidebar"
-      class="fixed lg:static inset-y-0 left-0 z-40 w-60 bg-white border-r border-slate-200/90 flex flex-col justify-between overflow-y-auto transform -translate-x-full lg:translate-x-0 transition-transform duration-150 shrink-0">
+      class="fixed lg:static inset-y-0 left-0 z-40 w-64 bg-white border-r border-slate-200/90 flex flex-col justify-between overflow-y-auto transform -translate-x-full lg:translate-x-0 transition-transform duration-150 shrink-0">
       <div class="p-4 space-y-6">
         <div class="flex items-center justify-between lg:hidden pb-2 border-b border-slate-100">
           <span class="text-xs font-bold text-slate-700">Navigation</span>
           <button type="button" onclick="window.toggleSidebar()" class="text-slate-400 hover:text-slate-700 text-xs font-bold cursor-pointer">✕</button>
         </div>
 
+        <!-- Coworker Access Box -->
+        <div class="p-3 rounded-2xl bg-slate-50 border border-slate-200/80 space-y-2.5">
+          <div class="flex items-center justify-between">
+            <span class="text-[11px] font-bold uppercase tracking-wider text-slate-500">Coworker Access</span>
+            <span id="roleBadge" class="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-blue-100 text-blue-700">FULL</span>
+          </div>
+          <select id="sideRoleSelect" onchange="window.setAccessRole(this.value)"
+            class="w-full rounded-xl border border-slate-200 bg-white px-2.5 py-2 text-xs font-bold text-slate-800">
+            <option value="admin">Full Access (All Pages)</option>
+            <option value="encoder">Encoder Only (JO Forms)</option>
+            <option value="approver">Approver Only (Records &amp; Edit)</option>
+            <option value="viewer">Viewer Only (Read &amp; CSV)</option>
+          </select>
+          <p id="roleDesc" class="text-[11px] text-slate-500 leading-relaxed">
+            Can view dashboard, encode Main/Backup JO, edit or delete records, and export CSVs.
+          </p>
+          <button type="button" onclick="window.copyRoleLink()"
+            class="w-full px-3 py-1.5 rounded-xl border border-blue-200 bg-blue-50 hover:bg-blue-100 text-blue-700 text-[11px] font-bold cursor-pointer">
+            Copy Access Link for Coworker
+          </button>
+        </div>
+
         <nav class="space-y-1">
+          <div class="px-2 text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-1">Pages</div>
+
           <button type="button" onclick="window.setView('dashboard')" id="navDash"
             class="w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-xs font-bold bg-blue-50 text-blue-600 cursor-pointer">
             <span>Dashboard</span>
@@ -82,23 +115,8 @@
           </button>
         </nav>
 
-        <!-- Quick Actions -->
-        <div class="pt-4 border-t border-slate-100 space-y-2">
-          <div class="px-2 text-[11px] font-bold uppercase tracking-wider text-slate-400">Quick Actions</div>
-          <button type="button" onclick="window.setView('main')"
-            class="w-full text-left px-3 py-2 rounded-xl text-xs font-semibold text-slate-700 hover:bg-slate-50 flex items-center justify-between cursor-pointer">
-            <span>Encode Main JO</span>
-            <span class="text-blue-600 font-bold">+</span>
-          </button>
-          <button type="button" onclick="window.setView('backup')"
-            class="w-full text-left px-3 py-2 rounded-xl text-xs font-semibold text-slate-700 hover:bg-slate-50 flex items-center justify-between cursor-pointer">
-            <span>Encode Backup JO</span>
-            <span class="text-amber-600 font-bold">+</span>
-          </button>
-        </div>
-
         <!-- Download CSV by Period -->
-        <div class="pt-4 border-t border-slate-100 space-y-2">
+        <div id="csvSidebarSection" class="pt-4 border-t border-slate-100 space-y-2">
           <div class="px-2 text-[11px] font-bold uppercase tracking-wider text-slate-400">Download CSV</div>
           <div class="grid grid-cols-3 gap-1.5">
             <button type="button" onclick="window.downloadPeriodCsv('today')"
@@ -133,7 +151,6 @@
 
       <!-- DASHBOARD -->
       <section id="dashboardSection" class="space-y-6">
-        <!-- Header & Period Filter + Download Buttons -->
         <div class="flex flex-wrap items-center justify-between gap-3">
           <div>
             <h1 class="text-xl sm:text-2xl font-extrabold text-slate-900 tracking-tight">Dispatch Overview</h1>
@@ -201,12 +218,10 @@
         </div>
 
         <!-- Drops per Rider per Grocery Card -->
-        <div class="bg-white rounded-2xl border border-slate-200/90 p-5 shadow-2xs space-y-3">
-          <div class="flex items-center justify-between">
-            <div>
-              <h2 class="text-base font-bold text-slate-900">Drops per Rider per Grocery</h2>
-              <p class="text-xs text-slate-500">Breakdown of total drops grouped by rider and grocery store.</p>
-            </div>
+        <div id="chartCard" class="bg-white rounded-2xl border border-slate-200/90 p-5 shadow-2xs space-y-3">
+          <div>
+            <h2 class="text-base font-bold text-slate-900">Drops per Rider per Grocery</h2>
+            <p class="text-xs text-slate-500">Breakdown of total drops grouped by rider and grocery store.</p>
           </div>
           <div class="h-64 bg-slate-50/70 rounded-xl border border-slate-200/70 p-3">
             <canvas id="dropsChart"></canvas>
@@ -218,7 +233,7 @@
           <div class="flex flex-wrap items-center justify-between gap-3">
             <div>
               <h2 class="text-base font-bold text-slate-900">Monitoring Records</h2>
-              <p class="text-xs text-slate-500">Click Edit on any row to update fields or delete without a PIN.</p>
+              <p id="tableHint" class="text-xs text-slate-500">Click Edit on any row to update fields or delete without a PIN.</p>
             </div>
 
             <div class="flex flex-wrap items-center gap-2">
@@ -249,7 +264,7 @@
                   <th class="py-3 px-3">Audit</th>
                   <th class="py-3 px-3">Approver</th>
                   <th class="py-3 px-3">Remarks</th>
-                  <th class="py-3 px-3 text-right">Edit</th>
+                  <th id="thEdit" class="py-3 px-3 text-right">Edit</th>
                 </tr>
               </thead>
               <tbody id="recordsBody" class="divide-y divide-slate-100 text-xs bg-white">
@@ -268,8 +283,20 @@
               <h2 id="formHeading" class="text-lg font-extrabold text-slate-900">Main Rider JO</h2>
               <p class="text-xs text-slate-500">Save job order details directly to PostgreSQL.</p>
             </div>
-            <button type="button" onclick="window.setView('dashboard')" class="text-xs font-bold text-slate-500 hover:text-slate-800 cursor-pointer">
+            <button type="button" id="backToDashBtn" onclick="window.setView('dashboard')" class="text-xs font-bold text-slate-500 hover:text-slate-800 cursor-pointer">
               ← Dashboard
+            </button>
+          </div>
+
+          <!-- Switch between Main & Backup inside Form -->
+          <div class="flex gap-2 p-1 rounded-xl bg-slate-100">
+            <button type="button" id="switchFormMain" onclick="window.setView('main')"
+              class="flex-1 py-1.5 rounded-lg text-xs font-bold bg-white text-slate-900 shadow-2xs cursor-pointer">
+              Main Rider JO
+            </button>
+            <button type="button" id="switchFormBackup" onclick="window.setView('backup')"
+              class="flex-1 py-1.5 rounded-lg text-xs font-semibold text-slate-600 hover:text-slate-900 cursor-pointer">
+              Backup Rider JO
             </button>
           </div>
 
@@ -357,7 +384,7 @@
             <button type="submit" id="submitBtn" class="flex-1 bg-blue-600 hover:bg-blue-700 text-white font-bold py-3 rounded-xl text-sm cursor-pointer">
               Submit Job Order
             </button>
-            <button type="button" onclick="window.setView('dashboard')" class="px-4 bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold rounded-xl text-sm cursor-pointer">
+            <button type="button" id="cancelFormBtn" onclick="window.setView('dashboard')" class="px-4 bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold rounded-xl text-sm cursor-pointer">
               Cancel
             </button>
           </div>
@@ -449,7 +476,7 @@
         </div>
 
         <div class="flex items-center justify-between pt-2">
-          <button type="button" onclick="window.deleteRecord()" class="px-3.5 py-2 rounded-xl bg-rose-50 text-rose-700 border border-rose-200 text-xs font-bold cursor-pointer">
+          <button type="button" id="deleteModalBtn" onclick="window.deleteRecord()" class="px-3.5 py-2 rounded-xl bg-rose-50 text-rose-700 border border-rose-200 text-xs font-bold cursor-pointer">
             Delete
           </button>
           <div class="flex gap-2">
@@ -472,7 +499,54 @@
         custom: "Selected date",
       };
 
-      let view = "dashboard";
+      const ROLE_CONFIG = {
+        admin: {
+          badge: "FULL",
+          subtitle: "Full Access • All Pages",
+          desc: "Can view dashboard, encode Main/Backup JO, edit or delete records, and export CSVs.",
+          defaultPage: "dashboard",
+          canEncode: true,
+          canEdit: true,
+          canDelete: true,
+          canExport: true,
+        },
+        encoder: {
+          badge: "ENCODER",
+          subtitle: "Encoder Access • Main & Backup JO",
+          desc: "Opens straight to JO encoding forms to submit Main or Backup rider job orders.",
+          defaultPage: "main",
+          canEncode: true,
+          canEdit: false,
+          canDelete: false,
+          canExport: false,
+        },
+        approver: {
+          badge: "APPROVER",
+          subtitle: "Approver Access • Monitoring & Edit",
+          desc: "Opens to Dashboard & Monitoring Records to approve/reject, assign approvers, and edit rows.",
+          defaultPage: "dashboard",
+          canEncode: false,
+          canEdit: true,
+          canDelete: false,
+          canExport: true,
+        },
+        viewer: {
+          badge: "VIEWER",
+          subtitle: "Viewer Access • Read-Only Dashboard",
+          desc: "Read-only access to KPIs, drops chart, monitoring table, and CSV downloads.",
+          defaultPage: "dashboard",
+          canEncode: false,
+          canEdit: false,
+          canDelete: false,
+          canExport: true,
+        },
+      };
+
+      const urlParams = new URLSearchParams(window.location.search);
+      const initialRole = ROLE_CONFIG[urlParams.get("role")] ? urlParams.get("role") : "admin";
+
+      let accessRole = initialRole;
+      let view = ROLE_CONFIG[initialRole].defaultPage;
       let range = "all";
       let customDate = "";
       let records = [];
@@ -497,6 +571,60 @@
           .replace(/>/g, "&gt;")
           .replace(/"/g, "&quot;");
       }
+
+      function applyRoleUI(navigateToDefault = false) {
+        const cfg = ROLE_CONFIG[accessRole] || ROLE_CONFIG.admin;
+        document.getElementById("topRoleSelect").value = accessRole;
+        document.getElementById("sideRoleSelect").value = accessRole;
+        document.getElementById("roleBadge").textContent = cfg.badge;
+        document.getElementById("roleSubtitle").textContent = cfg.subtitle;
+        document.getElementById("roleDesc").textContent = cfg.desc;
+
+        document.getElementById("topBtnMain").classList.toggle("hidden", !cfg.canEncode);
+        document.getElementById("topBtnBackup").classList.toggle("hidden", !cfg.canEncode || window.innerWidth < 640);
+        document.getElementById("navMain").classList.toggle("hidden", !cfg.canEncode);
+        document.getElementById("navBackup").classList.toggle("hidden", !cfg.canEncode);
+        document.getElementById("csvSidebarSection").classList.toggle("hidden", !cfg.canExport);
+        document.getElementById("thEdit").classList.toggle("hidden", !cfg.canEdit);
+        document.getElementById("deleteModalBtn").classList.toggle("hidden", !cfg.canDelete);
+
+        document.getElementById("tableHint").textContent = cfg.canEdit
+          ? "Click Edit on any row to update fields or delete without a PIN."
+          : "Read-only view for your current access level.";
+
+        if (navigateToDefault) {
+          window.setView(cfg.defaultPage);
+        } else {
+          if (!cfg.canEncode && (view === "main" || view === "backup")) {
+            window.setView("dashboard");
+          } else {
+            window.setView(view);
+          }
+        }
+        window.renderTable();
+      }
+
+      window.setAccessRole = function (nextRole) {
+        if (!ROLE_CONFIG[nextRole]) return;
+        accessRole = nextRole;
+        const nextUrl = new URL(window.location.href);
+        nextUrl.searchParams.set("role", nextRole);
+        window.history.replaceState({}, "", nextUrl.toString());
+        applyRoleUI(true);
+        toast(`Switched access to ${ROLE_CONFIG[nextRole].subtitle}.`);
+      };
+
+      window.copyRoleLink = async function () {
+        const shareUrl = new URL(window.location.href);
+        shareUrl.searchParams.set("role", accessRole);
+        const link = shareUrl.toString();
+        try {
+          await navigator.clipboard.writeText(link);
+          toast(`Copied ${ROLE_CONFIG[accessRole].badge} link to clipboard.`);
+        } catch (_e) {
+          toast(`Link: ${link}`);
+        }
+      };
 
       function filterRowsByPeriod(rows, period) {
         if (!Array.isArray(rows) || !rows.length) return [];
@@ -540,6 +668,9 @@
       }
 
       window.downloadPeriodCsv = async function (period) {
+        if (!ROLE_CONFIG[accessRole]?.canExport) {
+          return toast("CSV download is not enabled for Encoder Only.", true);
+        }
         try {
           let sourceRows = records;
           if (range !== "all" && period !== range) {
@@ -580,6 +711,10 @@
       };
 
       window.setView = function (next) {
+        const cfg = ROLE_CONFIG[accessRole] || ROLE_CONFIG.admin;
+        if ((next === "main" || next === "backup") && !cfg.canEncode) {
+          next = "dashboard";
+        }
         view = next;
         const isDash = next === "dashboard";
         document.getElementById("dashboardSection").classList.toggle("hidden", !isDash);
@@ -598,6 +733,13 @@
         if (!isDash) {
           const isMain = next === "main";
           document.getElementById("formHeading").textContent = isMain ? "Main Rider JO" : "Backup Rider JO";
+          document.getElementById("switchFormMain").className = isMain
+            ? "flex-1 py-1.5 rounded-lg text-xs font-bold bg-white text-slate-900 shadow-2xs cursor-pointer"
+            : "flex-1 py-1.5 rounded-lg text-xs font-semibold text-slate-600 hover:text-slate-900 cursor-pointer";
+          document.getElementById("switchFormBackup").className = !isMain
+            ? "flex-1 py-1.5 rounded-lg text-xs font-bold bg-white text-slate-900 shadow-2xs cursor-pointer"
+            : "flex-1 py-1.5 rounded-lg text-xs font-semibold text-slate-600 hover:text-slate-900 cursor-pointer";
+
           document.getElementById("mainRiderField").classList.toggle("hidden", !isMain);
           document.getElementById("auditField").classList.toggle("hidden", !isMain);
           document.getElementById("backupRiderFields").classList.toggle("hidden", isMain);
@@ -605,6 +747,11 @@
           document.getElementById("audit_verification").required = isMain;
           document.getElementById("primary_rider_name").required = !isMain;
           document.getElementById("secondary_rider_name").required = !isMain;
+
+          const allowBack = accessRole === "admin";
+          document.getElementById("backToDashBtn").classList.toggle("hidden", !allowBack);
+          document.getElementById("cancelFormBtn").classList.toggle("hidden", !allowBack);
+
           setTimeout(() => document.getElementById("jo_number")?.focus(), 25);
         } else {
           window.loadDashboard();
@@ -664,9 +811,11 @@
       }
 
       window.renderTable = function () {
+        const cfg = ROLE_CONFIG[accessRole] || ROLE_CONFIG.admin;
         const q = document.getElementById("searchBox").value.trim().toLowerCase();
         const sf = document.getElementById("statusFilter").value;
         const tbody = document.getElementById("recordsBody");
+        const colSpan = cfg.canEdit ? 11 : 10;
 
         const list = records.filter((r) => {
           const st = r.ops_approval_status || "Pending";
@@ -677,7 +826,7 @@
         });
 
         if (!list.length) {
-          tbody.innerHTML = `<tr><td colspan="11" class="py-8 text-center text-slate-400">No records found.</td></tr>`;
+          tbody.innerHTML = `<tr><td colspan="${colSpan}" class="py-8 text-center text-slate-400">No records found.</td></tr>`;
           return;
         }
 
@@ -687,6 +836,29 @@
             ? `<div><b>${esc(r.rider_name)}</b></div><div class="text-amber-700 text-[11px]">${esc(r.secondary_rider_name)}</div>`
             : `<b>${esc(r.rider_name)}</b>`;
           const approverOpts = APPROVERS.map((a) => `<option value="${a}" ${r.ops_approver === a ? "selected" : ""}>${a}</option>`).join("");
+
+          const opsCell = cfg.canEdit
+            ? `<select onchange="window.quickPatch(${r.id}, { ops_approval_status: this.value })" class="rounded-lg border border-slate-200 bg-white px-2 py-1 text-xs font-semibold">
+                <option value="Pending" ${st === "Pending" ? "selected" : ""}>Pending</option>
+                <option value="Approved" ${st === "Approved" ? "selected" : ""}>Approved</option>
+                <option value="Not Approved" ${st === "Not Approved" ? "selected" : ""}>Not Approved</option>
+                <option value="Reject" ${st === "Reject" ? "selected" : ""}>Reject</option>
+              </select>`
+            : `<span class="font-semibold text-slate-700">${esc(st)}</span>`;
+
+          const approverCell = cfg.canEdit
+            ? `<select onchange="window.quickPatch(${r.id}, { approver_name: this.value })" class="rounded-lg border border-slate-200 bg-white px-2 py-1 text-xs">
+                <option value="">Select</option>
+                ${approverOpts}
+              </select>`
+            : `<span class="text-slate-600">${esc(r.ops_approver || "-")}</span>`;
+
+          const editCell = cfg.canEdit
+            ? `<td class="py-3 px-3 text-right whitespace-nowrap">
+                <button type="button" onclick="window.openEdit(${r.id})" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-blue-50 text-slate-700 hover:text-blue-700 font-semibold cursor-pointer">Edit</button>
+              </td>`
+            : "";
+
           return `
             <tr class="hover:bg-slate-50">
               <td class="tabular py-3 px-3 text-slate-500 whitespace-nowrap">${esc(String(r.delivery_date || "").slice(0, 10))}</td>
@@ -695,30 +867,17 @@
               <td class="py-3 px-3">${esc(r.grocery_name)}</td>
               <td class="py-3 px-3">${riders}</td>
               <td class="tabular py-3 px-3 font-bold">${Number(r.number_of_drops)}</td>
-              <td class="py-3 px-3 whitespace-nowrap">
-                <select onchange="window.quickPatch(${r.id}, { ops_approval_status: this.value })" class="rounded-lg border border-slate-200 bg-white px-2 py-1 text-xs font-semibold">
-                  <option value="Pending" ${st === "Pending" ? "selected" : ""}>Pending</option>
-                  <option value="Approved" ${st === "Approved" ? "selected" : ""}>Approved</option>
-                  <option value="Not Approved" ${st === "Not Approved" ? "selected" : ""}>Not Approved</option>
-                  <option value="Reject" ${st === "Reject" ? "selected" : ""}>Reject</option>
-                </select>
-              </td>
+              <td class="py-3 px-3 whitespace-nowrap">${opsCell}</td>
               <td class="py-3 px-3 whitespace-nowrap">${esc(r.audit_approval || "-")}</td>
-              <td class="py-3 px-3 whitespace-nowrap">
-                <select onchange="window.quickPatch(${r.id}, { approver_name: this.value })" class="rounded-lg border border-slate-200 bg-white px-2 py-1 text-xs">
-                  <option value="">Select</option>
-                  ${approverOpts}
-                </select>
-              </td>
+              <td class="py-3 px-3 whitespace-nowrap">${approverCell}</td>
               <td class="py-3 px-3 text-slate-500 max-w-xs truncate">${esc(r.remarks || "-")}</td>
-              <td class="py-3 px-3 text-right whitespace-nowrap">
-                <button type="button" onclick="window.openEdit(${r.id})" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-blue-50 text-slate-700 hover:text-blue-700 font-semibold cursor-pointer">Edit</button>
-              </td>
+              ${editCell}
             </tr>`;
         }).join("");
       };
 
       window.quickPatch = async function (id, body) {
+        if (!ROLE_CONFIG[accessRole]?.canEdit) return;
         const res = await fetch(`/api/job-orders/${id}`, {
           method: "PATCH",
           headers: { "Content-Type": "application/json" },
@@ -731,6 +890,7 @@
       };
 
       window.openEdit = function (id) {
+        if (!ROLE_CONFIG[accessRole]?.canEdit) return;
         const r = records.find((x) => Number(x.id) === Number(id));
         if (!r) return;
         document.getElementById("editId").value = r.id;
@@ -753,6 +913,7 @@
 
       document.getElementById("editForm").addEventListener("submit", async (e) => {
         e.preventDefault();
+        if (!ROLE_CONFIG[accessRole]?.canEdit) return;
         const id = document.getElementById("editId").value;
         const payload = {
           delivery_date: document.getElementById("editDate").value || null,
@@ -779,6 +940,9 @@
       });
 
       window.deleteRecord = async function () {
+        if (!ROLE_CONFIG[accessRole]?.canDelete) {
+          return toast("Delete is only enabled for Full Access.", true);
+        }
         const id = document.getElementById("editId").value;
         const res = await fetch(`/api/job-orders/${id}`, { method: "DELETE" });
         const data = await res.json().catch(() => ({}));
@@ -790,6 +954,7 @@
 
       document.getElementById("joForm").addEventListener("submit", async (e) => {
         e.preventDefault();
+        if (!ROLE_CONFIG[accessRole]?.canEncode) return;
         const isMain = view === "main";
         const payload = {
           form_type: isMain ? "MAIN" : "BACKUP",
@@ -815,8 +980,12 @@
           const data = await res.json().catch(() => ({}));
           if (!res.ok) throw new Error(data.error || "Submit failed");
           e.target.reset();
-          window.setView("dashboard");
-          toast(`Saved ${payload.jo_number}.`);
+          if (accessRole === "encoder") {
+            toast(`Saved ${payload.jo_number}. Ready for next JO.`);
+          } else {
+            window.setView("dashboard");
+            toast(`Saved ${payload.jo_number}.`);
+          }
         } catch (err) {
           toast(err.message, true);
         } finally {
@@ -870,7 +1039,7 @@
         }
       };
 
-      window.loadDashboard();
+      applyRoleUI(true);
     })();
   </script>
 </body>
