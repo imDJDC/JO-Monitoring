@@ -992,10 +992,15 @@
       document.getElementById("editForm").addEventListener("submit", async (e) => {
         e.preventDefault();
         if (!activePerm.can_edit) return;
-        const id = document.getElementById("editId").value;
+        const id = Number(document.getElementById("editId").value);
+        const nextJo = document.getElementById("editJo").value.trim().toUpperCase();
+        if (records.some((r) => Number(r.id) !== id && String(r.jo_number || "").trim().toUpperCase() === nextJo)) {
+          return toast(`Job Order ID "${nextJo}" already exists. Duplicate JO is not allowed.`, true);
+        }
+
         const payload = {
           delivery_date: document.getElementById("editDate").value || null,
-          jo_number: document.getElementById("editJo").value.trim().toUpperCase(),
+          jo_number: nextJo,
           grocery_name: document.getElementById("editGrocery").value.trim(),
           number_of_drops: Number(document.getElementById("editDrops").value),
           rider_name: document.getElementById("editRider").value.trim(),
@@ -1035,9 +1040,14 @@
         const isMain = view === "main";
         if ((isMain && !activePerm.can_main_jo) || (!isMain && !activePerm.can_backup_jo)) return;
 
+        const joInputVal = document.getElementById("jo_number").value.trim().toUpperCase();
+        if (records.some((r) => String(r.jo_number || "").trim().toUpperCase() === joInputVal)) {
+          return toast(`Job Order ID "${joInputVal}" already exists. Duplicate JO is not allowed.`, true);
+        }
+
         const payload = {
           form_type: isMain ? "MAIN" : "BACKUP",
-          jo_number: document.getElementById("jo_number").value.trim().toUpperCase(),
+          jo_number: joInputVal,
           grocery_name: document.getElementById("grocery_name").value.trim(),
           number_of_drops: Number(document.getElementById("number_of_drops").value),
           rider_name: isMain ? document.getElementById("rider_name_main").value.trim() : document.getElementById("primary_rider_name").value.trim(),
