@@ -12,29 +12,65 @@
   </style>
 </head>
 <body class="bg-[#eef3f8] text-slate-800 min-h-screen antialiased">
-  <div class="min-h-screen flex flex-col">
-    <header class="bg-white border-b border-slate-200 px-4 sm:px-8 py-3.5 flex flex-wrap items-center justify-between gap-3">
-      <div class="flex items-center gap-3">
-        <div class="h-9 w-9 rounded-xl bg-blue-600 text-white font-extrabold text-sm flex items-center justify-center">JO</div>
-        <div>
-          <div class="text-sm font-extrabold text-slate-900">Job Order Monitoring</div>
-          <div class="text-[11px] text-slate-500">Main &amp; Backup Rider Dispatch</div>
+  <!-- Mobile Top Bar -->
+  <header class="lg:hidden bg-slate-900 text-white sticky top-0 z-30 px-4 py-3 flex items-center justify-between shadow-sm">
+    <div class="flex items-center gap-2.5">
+      <div class="h-7 w-7 rounded-lg bg-blue-600 text-white font-extrabold text-xs flex items-center justify-center">JO</div>
+      <div class="text-sm font-bold tracking-tight">Job Order Monitoring</div>
+    </div>
+    <button type="button" onclick="window.toggleSidebar()"
+      class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-semibold border border-slate-700 cursor-pointer">
+      Menu
+    </button>
+  </header>
+
+  <div class="min-h-screen flex">
+    <!-- Left Sidebar -->
+    <aside id="sidebar"
+      class="fixed lg:static inset-y-0 left-0 z-40 w-64 bg-white border-r border-slate-200 flex flex-col justify-between transform -translate-x-full lg:translate-x-0 transition-transform duration-200 shrink-0">
+      <div class="p-5 space-y-6">
+        <div class="flex items-center justify-between">
+          <div class="flex items-center gap-3">
+            <div class="h-9 w-9 rounded-xl bg-blue-600 text-white font-extrabold text-sm flex items-center justify-center">JO</div>
+            <div>
+              <div class="text-sm font-extrabold text-slate-900">Job Order Monitoring</div>
+              <div class="text-[11px] text-slate-500">Main &amp; Backup Dispatch</div>
+            </div>
+          </div>
+          <button type="button" onclick="window.toggleSidebar()" class="lg:hidden text-slate-400 hover:text-slate-700 font-bold text-sm cursor-pointer">✕</button>
         </div>
+
+        <nav class="space-y-1.5">
+          <button type="button" onclick="window.setView('dashboard')" id="navDash"
+            class="w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-xs font-bold bg-blue-600 text-white cursor-pointer">
+            <span>Dashboard</span>
+            <span id="navJoCount" class="num-tabular px-2 py-0.5 rounded-full text-[11px] bg-white/20 text-white">0</span>
+          </button>
+
+          <button type="button" onclick="window.setView('main')" id="navMain"
+            class="w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-xs font-bold text-slate-700 hover:bg-slate-100 cursor-pointer">
+            <span>Main Rider JO</span>
+            <span class="px-2 py-0.5 rounded-md text-[10px] font-extrabold bg-blue-50 text-blue-700">MAIN</span>
+          </button>
+
+          <button type="button" onclick="window.setView('backup')" id="navBackup"
+            class="w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-xs font-bold text-slate-700 hover:bg-slate-100 cursor-pointer">
+            <span>Backup Rider JO</span>
+            <span class="px-2 py-0.5 rounded-md text-[10px] font-extrabold bg-amber-50 text-amber-700">BACKUP</span>
+          </button>
+        </nav>
       </div>
 
-      <div class="flex flex-wrap items-center gap-2">
-        <button type="button" onclick="window.setView('dashboard')" id="tabDash"
-          class="px-3.5 py-2 rounded-xl text-xs font-bold bg-blue-600 text-white cursor-pointer">Dashboard</button>
-        <button type="button" onclick="window.setView('main')" id="tabMain"
-          class="px-3.5 py-2 rounded-xl text-xs font-bold bg-slate-100 text-slate-700 hover:bg-slate-200 cursor-pointer">+ Main Rider JO</button>
-        <button type="button" onclick="window.setView('backup')" id="tabBackup"
-          class="px-3.5 py-2 rounded-xl text-xs font-bold bg-slate-100 text-slate-700 hover:bg-slate-200 cursor-pointer">+ Backup Rider JO</button>
+      <div class="p-4 border-t border-slate-100">
         <button type="button" onclick="window.exportCsv()"
-          class="px-3.5 py-2 rounded-xl text-xs font-bold bg-emerald-50 text-emerald-700 border border-emerald-200 hover:bg-emerald-100 cursor-pointer">Export CSV</button>
+          class="w-full px-3.5 py-2 rounded-xl text-xs font-bold bg-emerald-50 text-emerald-700 border border-emerald-200 hover:bg-emerald-100 cursor-pointer">
+          Export CSV
+        </button>
       </div>
-    </header>
+    </aside>
 
-    <main class="flex-1 p-4 sm:p-8 max-w-7xl w-full mx-auto space-y-6">
+    <!-- Main Content -->
+    <main class="flex-1 p-4 sm:p-8 max-w-7xl w-full mx-auto space-y-6 min-w-0">
       <div id="toast" class="hidden rounded-2xl px-4 py-3 text-xs font-semibold border"></div>
 
       <!-- DASHBOARD -->
@@ -106,7 +142,7 @@
                 </tr>
               </thead>
               <tbody id="recordsBody" class="divide-y divide-slate-100 text-xs bg-white">
-                <tr><td colspan="11" class="py-8 text-center text-slate-400">No records yet. Click "+ Main Rider JO" or "+ Backup Rider JO" above to encode.</td></tr>
+                <tr><td colspan="11" class="py-8 text-center text-slate-400">No records yet. Select "Main Rider JO" or "Backup Rider JO" on the sidebar to encode.</td></tr>
               </tbody>
             </table>
           </div>
@@ -117,7 +153,7 @@
       <section id="formSection" class="hidden max-w-xl mx-auto">
         <form id="joForm" class="bg-white rounded-2xl border border-slate-200 p-6 space-y-4">
           <div class="border-b border-slate-100 pb-3">
-            <h2 id="formHeading" class="text-lg font-extrabold text-slate-900">Main Rider Encoding Form</h2>
+            <h2 id="formHeading" class="text-lg font-extrabold text-slate-900">Main Rider JO</h2>
             <p class="text-xs text-slate-500">Select Pending, Approved, Not Approved, or Reject and submit.</p>
           </div>
 
@@ -315,7 +351,6 @@
       let customDate = "";
       let records = [];
       let chart = null;
-      let opsPin = "";
 
       function toast(msg, isErr = false) {
         const el = document.getElementById("toast");
@@ -337,27 +372,31 @@
           .replace(/"/g, "&quot;");
       }
 
+      window.toggleSidebar = function () {
+        document.getElementById("sidebar")?.classList.toggle("-translate-x-full");
+      };
+
       window.setView = function (next) {
         view = next;
         const isDash = next === "dashboard";
         document.getElementById("dashboardSection").classList.toggle("hidden", !isDash);
         document.getElementById("formSection").classList.toggle("hidden", isDash);
 
-        document.getElementById("tabDash").className = isDash
-          ? "px-3.5 py-2 rounded-xl text-xs font-bold bg-blue-600 text-white cursor-pointer"
-          : "px-3.5 py-2 rounded-xl text-xs font-bold bg-slate-100 text-slate-700 hover:bg-slate-200 cursor-pointer";
-        document.getElementById("tabMain").className = next === "main"
-          ? "px-3.5 py-2 rounded-xl text-xs font-bold bg-blue-600 text-white cursor-pointer"
-          : "px-3.5 py-2 rounded-xl text-xs font-bold bg-slate-100 text-slate-700 hover:bg-slate-200 cursor-pointer";
-        document.getElementById("tabBackup").className = next === "backup"
-          ? "px-3.5 py-2 rounded-xl text-xs font-bold bg-blue-600 text-white cursor-pointer"
-          : "px-3.5 py-2 rounded-xl text-xs font-bold bg-slate-100 text-slate-700 hover:bg-slate-200 cursor-pointer";
+        document.getElementById("navDash").className = isDash
+          ? "w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-xs font-bold bg-blue-600 text-white cursor-pointer"
+          : "w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-xs font-bold text-slate-700 hover:bg-slate-100 cursor-pointer";
+        document.getElementById("navMain").className = next === "main"
+          ? "w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-xs font-bold bg-blue-600 text-white cursor-pointer"
+          : "w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-xs font-bold text-slate-700 hover:bg-slate-100 cursor-pointer";
+        document.getElementById("navBackup").className = next === "backup"
+          ? "w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-xs font-bold bg-blue-600 text-white cursor-pointer"
+          : "w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-xs font-bold text-slate-700 hover:bg-slate-100 cursor-pointer";
 
         if (!isDash) {
           const isMain = next === "main";
           document.getElementById("formHeading").textContent = isMain
-            ? "Main Rider Encoding Form"
-            : "Backup Rider Encoding Form";
+            ? "Main Rider JO"
+            : "Backup Rider JO";
           document.getElementById("mainRiderField").classList.toggle("hidden", !isMain);
           document.getElementById("auditField").classList.toggle("hidden", !isMain);
           document.getElementById("backupRiderFields").classList.toggle("hidden", isMain);
@@ -365,14 +404,14 @@
           document.getElementById("audit_verification").required = isMain;
           document.getElementById("primary_rider_name").required = !isMain;
           document.getElementById("secondary_rider_name").required = !isMain;
-          setTimeout(() => {
-            const firstInput = isMain
-              ? document.getElementById("jo_number")
-              : document.getElementById("jo_number");
-            firstInput?.focus();
-          }, 30);
+          setTimeout(() => document.getElementById("jo_number")?.focus(), 30);
         } else {
           window.loadDashboard();
+        }
+
+        const sb = document.getElementById("sidebar");
+        if (sb && !sb.classList.contains("-translate-x-full") && window.innerWidth < 1024) {
+          sb.classList.add("-translate-x-full");
         }
       };
 
@@ -466,23 +505,14 @@
         }).join("");
       };
 
-      function getPin() {
-        const entered = prompt("Enter Ops PIN:", opsPin || "");
-        if (!entered || !entered.trim()) return null;
-        opsPin = entered.trim();
-        return opsPin;
-      }
-
       window.quickPatch = async function (id, body) {
-        const pin = getPin();
-        if (!pin) return window.loadDashboard();
         const res = await fetch(`/api/job-orders/${id}`, {
           method: "PATCH",
-          headers: { "Content-Type": "application/json", "x-ops-pin": pin },
+          headers: { "Content-Type": "application/json" },
           body: JSON.stringify(body),
         });
         const data = await res.json().catch(() => ({}));
-        if (!res.ok) { opsPin = ""; toast(data.error || "Update failed", true); return window.loadDashboard(); }
+        if (!res.ok) { toast(data.error || "Update failed", true); return window.loadDashboard(); }
         toast("Updated.");
         window.loadDashboard();
       };
@@ -510,8 +540,6 @@
 
       document.getElementById("editForm").addEventListener("submit", async (e) => {
         e.preventDefault();
-        const pin = getPin();
-        if (!pin) return;
         const id = document.getElementById("editId").value;
         const payload = {
           delivery_date: document.getElementById("editDate").value || null,
@@ -527,26 +555,23 @@
         };
         const res = await fetch(`/api/job-orders/${id}`, {
           method: "PATCH",
-          headers: { "Content-Type": "application/json", "x-ops-pin": pin },
+          headers: { "Content-Type": "application/json" },
           body: JSON.stringify(payload),
         });
         const data = await res.json().catch(() => ({}));
-        if (!res.ok) { opsPin = ""; return toast(data.error || "Save failed", true); }
+        if (!res.ok) { return toast(data.error || "Save failed", true); }
         window.closeEditModal();
         toast("Record saved.");
         window.loadDashboard();
       });
 
       window.deleteRecord = async function () {
-        const pin = getPin();
-        if (!pin) return;
         const id = document.getElementById("editId").value;
         const res = await fetch(`/api/job-orders/${id}`, {
           method: "DELETE",
-          headers: { "x-ops-pin": pin },
         });
         const data = await res.json().catch(() => ({}));
-        if (!res.ok) { opsPin = ""; return toast(data.error || "Delete failed", true); }
+        if (!res.ok) { return toast(data.error || "Delete failed", true); }
         window.closeEditModal();
         toast("Record deleted.");
         window.loadDashboard();
@@ -624,7 +649,9 @@
             throw new Error(errData.error || `Dashboard error (${res.status})`);
           }
           const data = await res.json();
-          document.getElementById("kpiTotalJo").textContent = data.kpis?.total_job_orders || 0;
+          const totalJo = data.kpis?.total_job_orders || 0;
+          document.getElementById("kpiTotalJo").textContent = totalJo;
+          document.getElementById("navJoCount").textContent = totalJo;
           document.getElementById("kpiTotalDrops").textContent = `${data.kpis?.total_drops || 0} drops`;
           document.getElementById("kpiApproved").textContent = data.kpis?.ops_approved || 0;
           document.getElementById("kpiAction").textContent = data.kpis?.pending_or_reject || 0;
