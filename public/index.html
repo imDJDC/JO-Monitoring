@@ -180,7 +180,7 @@
 
         <!-- ==================== DASHBOARD VIEW ==================== -->
         <section id="dashboardView" class="space-y-6">
-          <!-- Soft-Tinted KPI Cards (Nexora-inspired) -->
+          <!-- Soft-Tinted KPI Cards -->
           <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
             <div class="bg-[#edf6ff] rounded-2xl border border-sky-200/70 p-4 sm:p-5 flex items-center gap-4 shadow-2xs">
               <div class="h-12 w-12 rounded-2xl bg-sky-500 text-white flex items-center justify-center font-extrabold text-base shrink-0 shadow-xs">
@@ -255,7 +255,7 @@
               <div class="flex flex-wrap items-center gap-2">
                 <div>
                   <h2 class="text-base sm:text-lg font-bold tracking-tight text-slate-900">Monitoring Records</h2>
-                  <p class="text-xs text-slate-500">Download coded records by date, week, or month, or update status/approver with Ops PIN</p>
+                  <p class="text-xs text-slate-500">Download coded records by date, week, or month, or edit/update status &amp; approver with Ops PIN</p>
                 </div>
                 <button type="button" id="clearRiderFilterBtn" onclick="setRiderFilter('')"
                   class="hidden px-2.5 py-1 rounded-full text-xs font-bold bg-blue-100 text-blue-800 hover:bg-blue-200 transition">
@@ -298,6 +298,7 @@
                 <select id="statusFilter" onchange="renderRecordsTable()"
                   class="rounded-xl border border-slate-300/90 bg-white px-3 py-2 text-xs font-medium focus:outline-none focus:ring-2 focus:ring-blue-500 transition">
                   <option value="ALL">All Status</option>
+                  <option value="PENDING">Pending</option>
                   <option value="APPROVED">Approved</option>
                   <option value="NOT_APPROVED">Not Approved</option>
                   <option value="REJECT">Reject</option>
@@ -315,7 +316,7 @@
                 </button>
                 <span id="auditFlagBreakdown" class="text-[11px] text-slate-500"></span>
               </div>
-              <span class="text-[11px] text-slate-400">Flags: duplicate JO ID, drop spikes, or unremarked Reject/Not Approved</span>
+              <span class="text-[11px] text-slate-400">Flags: duplicate JO ID, drop spikes, or unremarked Pending/Reject/Not Approved</span>
             </div>
 
             <div class="overflow-x-auto rounded-xl border border-slate-200/70">
@@ -332,11 +333,12 @@
                     <th class="py-3 px-3">Audit</th>
                     <th class="py-3 px-3">Approver</th>
                     <th class="py-3 px-3">Remarks</th>
+                    <th class="py-3 px-3 text-right">Actions</th>
                   </tr>
                 </thead>
                 <tbody id="recordsTbody" class="divide-y divide-slate-100 text-xs bg-white">
                   <tr>
-                    <td colspan="10" class="py-8 text-center text-slate-400">No matching job order records found.</td>
+                    <td colspan="11" class="py-8 text-center text-slate-400">No matching job order records found.</td>
                   </tr>
                 </tbody>
               </table>
@@ -427,6 +429,7 @@
               <select id="ops_approval" name="ops_approval" required
                 class="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 transition">
                 <option value="" selected disabled>Select</option>
+                <option value="Pending">Pending</option>
                 <option value="Approved">Approved</option>
                 <option value="Not Approved">Not Approved</option>
                 <option value="Reject">Reject</option>
@@ -483,6 +486,111 @@
           </form>
         </section>
       </main>
+    </div>
+  </div>
+
+  <!-- Edit Monitoring Record Modal -->
+  <div id="editRecordModal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-[2px] flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl border border-slate-200 shadow-2xl w-full max-w-lg p-5 sm:p-6 space-y-4 max-h-[90vh] overflow-y-auto">
+      <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+        <div>
+          <h3 class="text-base font-extrabold tracking-tight text-slate-900">Edit Monitoring Record</h3>
+          <p class="text-xs text-slate-500">Update job order details, drops, status, approver, or remarks</p>
+        </div>
+        <button type="button" onclick="closeEditRecordModal()" class="text-slate-400 hover:text-slate-700 font-bold text-sm p-1">✕</button>
+      </div>
+
+      <form id="editRecordForm" class="space-y-3.5">
+        <input type="hidden" id="editRecordId" />
+        <input type="hidden" id="editRecordFormType" />
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label for="editJoNumber" class="block text-xs font-bold text-slate-700 mb-1">JO ID</label>
+            <input type="text" id="editJoNumber" required
+              class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs uppercase font-semibold focus:outline-none focus:ring-2 focus:ring-blue-500" />
+          </div>
+          <div>
+            <label for="editGroceryName" class="block text-xs font-bold text-slate-700 mb-1">Grocery Name</label>
+            <input type="text" id="editGroceryName" required
+              class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-blue-500" />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label for="editRiderName" class="block text-xs font-bold text-slate-700 mb-1">Primary / Main Rider</label>
+            <input type="text" id="editRiderName" list="ridersDatalist" required
+              class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-blue-500" />
+          </div>
+          <div>
+            <label for="editDrops" class="block text-xs font-bold text-slate-700 mb-1">Drops</label>
+            <input type="number" id="editDrops" min="1" step="1" required
+              class="num-tabular w-full rounded-xl border border-slate-300 px-3 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-blue-500" />
+          </div>
+        </div>
+
+        <div id="editSecondaryRiderGroup" class="hidden">
+          <label for="editSecondaryRider" class="block text-xs font-bold text-slate-700 mb-1">Secondary Rider</label>
+          <input type="text" id="editSecondaryRider"
+            class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-blue-500" />
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div>
+            <label for="editOpsApproval" class="block text-xs font-bold text-slate-700 mb-1">Ops Approval</label>
+            <select id="editOpsApproval"
+              class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-blue-500">
+              <option value="PENDING">Pending</option>
+              <option value="APPROVED">Approved</option>
+              <option value="NOT_APPROVED">Not Approved</option>
+              <option value="REJECT">Reject</option>
+            </select>
+          </div>
+
+          <div>
+            <label for="editAuditApproval" class="block text-xs font-bold text-slate-700 mb-1">Audit</label>
+            <select id="editAuditApproval"
+              class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-blue-500">
+              <option value="">-</option>
+              <option value="Approved">Approved</option>
+              <option value="Not Approved">Not Approved</option>
+            </select>
+          </div>
+
+          <div>
+            <label for="editApproverName" class="block text-xs font-bold text-slate-700 mb-1">Approver</label>
+            <select id="editApproverName"
+              class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-blue-500">
+              <option value="">Select</option>
+              <option value="Robina">Robina</option>
+              <option value="Eric">Eric</option>
+              <option value="Pau">Pau</option>
+              <option value="Lorran">Lorran</option>
+              <option value="Mark">Mark</option>
+              <option value="Ren">Ren</option>
+              <option value="Cossaine">Cossaine</option>
+            </select>
+          </div>
+        </div>
+
+        <div>
+          <label for="editRemarks" class="block text-xs font-bold text-slate-700 mb-1">Remarks</label>
+          <textarea id="editRemarks" rows="2" placeholder="Add or edit audit/ops remarks..."
+            class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-blue-500"></textarea>
+        </div>
+
+        <div class="pt-1 flex items-center justify-end gap-2">
+          <button type="button" onclick="closeEditRecordModal()"
+            class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold transition">
+            Cancel
+          </button>
+          <button type="submit" id="saveEditRecordBtn"
+            class="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold transition shadow-2xs">
+            Save Changes
+          </button>
+        </div>
+      </form>
     </div>
   </div>
 
@@ -613,6 +721,37 @@
         .replace(/"/g, "&quot;");
     }
 
+    function extractOpsStatus(row) {
+      const remarks = String(row.remarks || "");
+      if (/Ops Approval:\s*Pending/i.test(remarks)) return "PENDING";
+      if (/Ops Approval:\s*Reject/i.test(remarks)) return "REJECT";
+      if (/Ops Approval:\s*Not Approved/i.test(remarks)) return "NOT_APPROVED";
+      if (/Ops Approval:\s*Approved/i.test(remarks)) return "APPROVED";
+      if (!row.ops_approver && !remarks) return "PENDING";
+      if (row.ops_approver) return "APPROVED";
+      return "PENDING";
+    }
+
+    function statusLabelFromCode(code) {
+      if (code === "APPROVED") return "Approved";
+      if (code === "NOT_APPROVED") return "Not Approved";
+      if (code === "REJECT") return "Reject";
+      return "Pending";
+    }
+
+    function statusBadgeHtml(status) {
+      if (status === "APPROVED") {
+        return `<span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">Approved</span>`;
+      }
+      if (status === "REJECT") {
+        return `<span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-rose-50 text-rose-700 border border-rose-200">Reject</span>`;
+      }
+      if (status === "NOT_APPROVED") {
+        return `<span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-orange-50 text-orange-700 border border-orange-200">Not Approved</span>`;
+      }
+      return `<span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-amber-50 text-amber-700 border border-amber-200">Pending</span>`;
+    }
+
     function computeAuditMeta(records) {
       const joCounts = new Map();
       const dropsList = [];
@@ -650,9 +789,9 @@
 
         const opsStatus = extractOpsStatus(r);
         const rawRemarks = String(r.remarks || "")
-          .replace(/^Ops Approval:\s*(Approved|Not Approved|Reject)\s*\|?\s*/i, "")
+          .replace(/^Ops Approval:\s*(Pending|Approved|Not Approved|Reject)\s*\|?\s*/i, "")
           .trim();
-        if ((opsStatus === "REJECT" || opsStatus === "NOT_APPROVED") && !rawRemarks) {
+        if ((opsStatus === "REJECT" || opsStatus === "NOT_APPROVED" || opsStatus === "PENDING") && !rawRemarks) {
           reasons.push("Missing Remark");
           unremarkedCount += 1;
         }
@@ -1029,25 +1168,6 @@
       renderRecordsTable();
     }
 
-    function extractOpsStatus(row) {
-      const remarks = String(row.remarks || "");
-      if (/Ops Approval:\s*Reject/i.test(remarks)) return "REJECT";
-      if (/Ops Approval:\s*Not Approved/i.test(remarks)) return "NOT_APPROVED";
-      if (/Ops Approval:\s*Approved/i.test(remarks)) return "APPROVED";
-      if (row.ops_approver) return "APPROVED";
-      return "NOT_APPROVED";
-    }
-
-    function statusBadgeHtml(status) {
-      if (status === "APPROVED") {
-        return `<span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">Approved</span>`;
-      }
-      if (status === "REJECT") {
-        return `<span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-rose-50 text-rose-700 border border-rose-200">Reject</span>`;
-      }
-      return `<span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-amber-50 text-amber-700 border border-amber-200">Not Approved</span>`;
-    }
-
     function getRecordDateStr(row) {
       const raw = row.delivery_date || row.created_at || "";
       return String(raw).slice(0, 10);
@@ -1224,7 +1344,7 @@
       });
 
       if (filtered.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="10" class="py-8 text-center text-slate-400">No matching job order records found.</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="11" class="py-8 text-center text-slate-400">No matching job order records found.</td></tr>`;
         return;
       }
 
@@ -1270,6 +1390,7 @@
               <td class="py-3 px-3 whitespace-nowrap">
                 <select ${disabledAttr} onchange="quickUpdateOpsStatus(${row.id}, this.value)"
                   class="rounded-lg border border-slate-200 bg-white px-2 py-1 text-xs font-semibold disabled:opacity-60 focus:outline-none focus:ring-2 focus:ring-blue-500">
+                  <option value="PENDING" ${opsStatus === "PENDING" ? "selected" : ""}>Pending</option>
                   <option value="APPROVED" ${opsStatus === "APPROVED" ? "selected" : ""}>Approved</option>
                   <option value="NOT_APPROVED" ${opsStatus === "NOT_APPROVED" ? "selected" : ""}>Not Approved</option>
                   <option value="REJECT" ${opsStatus === "REJECT" ? "selected" : ""}>Reject</option>
@@ -1285,10 +1406,99 @@
                 </select>
               </td>
               <td class="py-3 px-3 text-slate-500 max-w-xs truncate" title="${escapeHtml(row.remarks || "")}">${escapeHtml(row.remarks || "-")}</td>
+              <td class="py-3 px-3 text-right whitespace-nowrap">
+                <button type="button" ${disabledAttr} onclick="openEditRecordModal(${row.id})"
+                  class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-blue-50 text-slate-700 hover:text-blue-700 border border-slate-200 hover:border-blue-200 text-xs font-semibold disabled:opacity-50 transition">
+                  Edit
+                </button>
+              </td>
             </tr>`;
         })
         .join("");
     }
+
+    function openEditRecordModal(id) {
+      if (!hasPerm("approve")) {
+        showToast("Editing records is not enabled for this profile.", true);
+        return;
+      }
+      const row = allRecords.find((r) => Number(r.id) === Number(id));
+      if (!row) return;
+
+      document.getElementById("editRecordId").value = row.id;
+      document.getElementById("editRecordFormType").value = row.form_type || "MAIN";
+      document.getElementById("editJoNumber").value = row.jo_number || "";
+      document.getElementById("editGroceryName").value = row.grocery_name || "";
+      document.getElementById("editRiderName").value = row.rider_name || "";
+      document.getElementById("editDrops").value = Number(row.number_of_drops || 1);
+
+      const isBackup = row.form_type === "BACKUP";
+      document.getElementById("editSecondaryRiderGroup").classList.toggle("hidden", !isBackup);
+      document.getElementById("editSecondaryRider").value = row.secondary_rider_name || "";
+
+      document.getElementById("editOpsApproval").value = extractOpsStatus(row);
+      document.getElementById("editAuditApproval").value = row.audit_approval || "";
+      document.getElementById("editApproverName").value = row.ops_approver || "";
+      document.getElementById("editRemarks").value = row.remarks || "";
+
+      document.getElementById("editRecordModal").classList.remove("hidden");
+    }
+
+    function closeEditRecordModal() {
+      document.getElementById("editRecordModal").classList.add("hidden");
+    }
+
+    document.getElementById("editRecordForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const pin = promptOpsPin();
+      if (!pin) return;
+
+      const id = document.getElementById("editRecordId").value;
+      const isBackup = document.getElementById("editRecordFormType").value === "BACKUP";
+      const statusCode = document.getElementById("editOpsApproval").value;
+      const statusLabel = statusLabelFromCode(statusCode);
+
+      const payload = {
+        jo_number: document.getElementById("editJoNumber").value.trim().toUpperCase(),
+        grocery_name: document.getElementById("editGroceryName").value.trim(),
+        rider_name: document.getElementById("editRiderName").value.trim(),
+        secondary_rider_name: isBackup
+          ? document.getElementById("editSecondaryRider").value.trim() || null
+          : null,
+        number_of_drops: Number(document.getElementById("editDrops").value),
+        ops_approval_status: statusLabel,
+        audit_approval: document.getElementById("editAuditApproval").value || null,
+        approver_name: document.getElementById("editApproverName").value || null,
+        remarks: document.getElementById("editRemarks").value.trim() || null,
+      };
+
+      const btn = document.getElementById("saveEditRecordBtn");
+      btn.disabled = true;
+      btn.textContent = "Saving...";
+
+      try {
+        const res = await fetch(`/api/job-orders/${id}`, {
+          method: "PATCH",
+          headers: {
+            "Content-Type": "application/json",
+            "x-ops-pin": pin,
+          },
+          body: JSON.stringify(payload),
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(data.error || "Failed to save changes");
+
+        closeEditRecordModal();
+        showToast(`Updated Job Order ${payload.jo_number}.`);
+        loadDashboard();
+      } catch (err) {
+        cachedOpsPin = "";
+        showToast(err.message, true);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "Save Changes";
+      }
+    });
 
     function promptOpsPin() {
       if (!hasPerm("approve")) {
@@ -1308,12 +1518,7 @@
         return;
       }
 
-      const labelMap = {
-        APPROVED: "Approved",
-        NOT_APPROVED: "Not Approved",
-        REJECT: "Reject",
-      };
-      const label = labelMap[nextStatus] || nextStatus;
+      const label = statusLabelFromCode(nextStatus);
 
       try {
         const res = await fetch(`/api/job-orders/${id}`, {
