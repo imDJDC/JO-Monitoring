@@ -17,7 +17,7 @@
         <div class="text-[11px] text-slate-400">Live Operations &amp; Encoding</div>
       </div>
     </div>
-    <button id="mobileMenuBtn" onclick="toggleMobileSidebar()"
+    <button type="button" id="mobileMenuBtn" onclick="toggleMobileSidebar()"
       class="px-3 py-1.5 rounded-lg bg-slate-800 text-xs font-semibold border border-slate-700">
       Menu
     </button>
@@ -36,12 +36,12 @@
             </div>
             <div>
               <div class="text-sm font-extrabold text-slate-900">Dispatch Control</div>
-              <div class="text-[11px] text-emerald-600 font-medium flex items-center gap-1">
+              <div id="modeIndicator" class="text-[11px] text-emerald-600 font-medium flex items-center gap-1">
                 <span class="h-1.5 w-1.5 rounded-full bg-emerald-500"></span> System Active
               </div>
             </div>
           </div>
-          <button onclick="toggleMobileSidebar()" class="lg:hidden text-slate-400 hover:text-slate-700 text-sm font-bold">✕</button>
+          <button type="button" onclick="toggleMobileSidebar()" class="lg:hidden text-slate-400 hover:text-slate-700 text-sm font-bold">✕</button>
         </div>
 
         <!-- Primary Navigation -->
@@ -63,15 +63,32 @@
           </button>
         </nav>
 
-        <!-- Quick Share Links -->
+        <!-- Share Coworker Access Selector -->
         <div class="bg-slate-50 border border-slate-200/90 rounded-2xl p-3.5 space-y-2.5">
+          <div class="text-[11px] font-bold tracking-wider text-slate-400 uppercase">Share Coworker Access</div>
+          <select id="shareRoleSelect" onchange="updateSharePreview()"
+            class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-medium text-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-500">
+            <option value="main">Main Rider Form Only (Encode)</option>
+            <option value="backup">Backup Rider Form Only (Encode)</option>
+            <option value="readonly">Dashboard &amp; Monitoring (View &amp; CSV Only)</option>
+            <option value="approver">Approver Access (Edit Status + PIN)</option>
+          </select>
+          <button type="button" onclick="copySelectedAccess(this)"
+            class="w-full py-2 px-3 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold transition">
+            Copy Selected Share Link
+          </button>
+          <div id="sharePreviewText" class="text-[11px] text-slate-500 break-all leading-relaxed"></div>
+        </div>
+
+        <!-- Quick Share Links -->
+        <div class="bg-slate-50 border border-slate-200/90 rounded-2xl p-3.5 space-y-2">
           <div class="text-[11px] font-bold tracking-wider text-slate-400 uppercase">Quick Share Links</div>
-          <button type="button" onclick="copyShareLink('main', this)"
+          <button type="button" onclick="copyDirectLink('main', this)"
             class="w-full text-left px-3 py-2 rounded-xl bg-white hover:bg-blue-50 border border-slate-200 hover:border-blue-300 text-xs font-semibold text-slate-700 flex items-center justify-between transition">
             <span>Copy Main Rider Link</span>
             <span class="text-blue-600">Copy</span>
           </button>
-          <button type="button" onclick="copyShareLink('backup', this)"
+          <button type="button" onclick="copyDirectLink('backup', this)"
             class="w-full text-left px-3 py-2 rounded-xl bg-white hover:bg-blue-50 border border-slate-200 hover:border-blue-300 text-xs font-semibold text-slate-700 flex items-center justify-between transition">
             <span>Copy Backup Rider Link</span>
             <span class="text-blue-600">Copy</span>
@@ -104,6 +121,11 @@
 
     <!-- Main Workspace -->
     <main class="flex-1 p-4 sm:p-6 lg:p-8 max-w-7xl mx-auto w-full space-y-6">
+      <!-- Read-Only Notice -->
+      <div id="readOnlyBanner" class="hidden rounded-2xl px-4 py-3 text-xs font-semibold bg-amber-50 text-amber-800 border border-amber-200 flex items-center justify-between">
+        <span>View-Only Mode active (`readonly=1`): You can filter records and download CSVs, while status &amp; approver edits are locked.</span>
+      </div>
+
       <!-- Global Toast Banner -->
       <div id="toastBanner" class="hidden rounded-2xl px-4 py-3 text-sm font-medium shadow-sm border"></div>
 
@@ -136,7 +158,7 @@
 
         <!-- KPI Cards -->
         <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
-          <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-5 relative overflow-hidden">
+          <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-5">
             <div class="text-xs font-semibold text-slate-500">Total Job Order</div>
             <div class="mt-2 flex items-baseline justify-between gap-2">
               <div id="kpiTotalJo" class="text-3xl font-extrabold text-slate-900">0</div>
@@ -144,7 +166,7 @@
             </div>
           </div>
 
-          <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-5 relative overflow-hidden">
+          <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-5">
             <div class="text-xs font-semibold text-slate-500">Ops Approval</div>
             <div class="mt-2 flex items-baseline justify-between gap-2">
               <div id="kpiOpsApproved" class="text-3xl font-extrabold text-emerald-600">0</div>
@@ -152,7 +174,7 @@
             </div>
           </div>
 
-          <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-5 relative overflow-hidden">
+          <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-5">
             <div class="text-xs font-semibold text-slate-500">Pending / Reject</div>
             <div class="mt-2 flex items-baseline justify-between gap-2">
               <div id="kpiPendingReject" class="text-3xl font-extrabold text-amber-600">0</div>
@@ -166,12 +188,12 @@
           <div class="flex flex-wrap items-center justify-between gap-2">
             <div>
               <h2 class="text-base sm:text-lg font-bold text-slate-900">Drops per Rider per Grocery</h2>
-              <p class="text-xs text-slate-500">Live delivery drop distribution across riders and groceries</p>
+              <p class="text-xs text-slate-500">Click any rider card to filter Monitoring Records to that rider</p>
             </div>
-            <div id="dropsSummaryChips" class="flex flex-wrap gap-1.5"></div>
+            <div id="dropsSummaryChips" class="flex flex-wrap items-center gap-1.5"></div>
           </div>
 
-          <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 items-center">
+          <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 items-start">
             <div class="lg:col-span-2 h-64">
               <canvas id="dropsChart"></canvas>
             </div>
@@ -184,10 +206,17 @@
         <!-- Monitoring Records -->
         <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-5 sm:p-6 space-y-4">
           <div class="flex flex-col xl:flex-row xl:items-center justify-between gap-3">
-            <div>
-              <h2 class="text-base sm:text-lg font-bold text-slate-900">Monitoring Records</h2>
-              <p class="text-xs text-slate-500">Download coded records by date, week, or month, or update status/approver live</p>
+            <div class="flex flex-wrap items-center gap-2">
+              <div>
+                <h2 class="text-base sm:text-lg font-bold text-slate-900">Monitoring Records</h2>
+                <p class="text-xs text-slate-500">Download coded records by date, week, or month, or update status/approver with Ops PIN</p>
+              </div>
+              <button type="button" id="clearRiderFilterBtn" onclick="setRiderFilter('')"
+                class="hidden px-2.5 py-1 rounded-full text-xs font-bold bg-blue-100 text-blue-800 hover:bg-blue-200 transition">
+                Rider: <span id="activeRiderFilterLabel"></span> ✕
+              </button>
             </div>
+
             <div class="flex flex-wrap items-center gap-2">
               <button type="button" onclick="downloadPeriodCsv('date')"
                 class="px-3 py-2 rounded-xl bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 text-xs font-semibold transition">
@@ -202,7 +231,24 @@
                 Download Month
               </button>
               <input type="text" id="searchInput" oninput="renderRecordsTable()" placeholder="Search JO#, rider, grocery..."
-                class="rounded-xl border border-slate-300 px-3.5 py-2 text-xs w-48 focus:outline-none focus:ring-2 focus:ring-blue-500" />
+                class="rounded-xl border border-slate-300 px-3.5 py-2 text-xs w-44 focus:outline-none focus:ring-2 focus:ring-blue-500" />
+              <select id="formTypeFilter" onchange="renderRecordsTable()"
+                class="rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-medium focus:outline-none focus:ring-2 focus:ring-blue-500">
+                <option value="ALL">All Forms</option>
+                <option value="MAIN">MAIN</option>
+                <option value="BACKUP">BACKUP</option>
+              </select>
+              <select id="approverFilter" onchange="renderRecordsTable()"
+                class="rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-medium focus:outline-none focus:ring-2 focus:ring-blue-500">
+                <option value="ALL">All Approvers</option>
+                <option value="Robina">Robina</option>
+                <option value="Eric">Eric</option>
+                <option value="Pau">Pau</option>
+                <option value="Lorran">Lorran</option>
+                <option value="Mark">Mark</option>
+                <option value="Ren">Ren</option>
+                <option value="Cossaine">Cossaine</option>
+              </select>
               <select id="statusFilter" onchange="renderRecordsTable()"
                 class="rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-medium focus:outline-none focus:ring-2 focus:ring-blue-500">
                 <option value="ALL">All Status</option>
@@ -391,9 +437,14 @@
 
   <script>
     const APPROVERS = ["Robina", "Eric", "Pau", "Lorran", "Mark", "Ren", "Cossaine"];
+    const urlParams = new URLSearchParams(window.location.search);
+    const isReadOnly = urlParams.get("readonly") === "1";
+
     let currentView = "dashboard";
     let currentRange = "all";
     let currentCustomDate = "";
+    let selectedRiderFilter = "";
+    let cachedOpsPin = "";
     let allRecords = [];
     let dropsChartInstance = null;
 
@@ -411,6 +462,57 @@
       el.classList.remove("hidden");
       clearTimeout(showToast._timer);
       showToast._timer = setTimeout(() => el.classList.add("hidden"), 4500);
+    }
+
+    function getSelectedSharePayload() {
+      const role = document.getElementById("shareRoleSelect")?.value || "main";
+      const base = window.location.origin;
+
+      if (role === "backup") {
+        return {
+          url: `${base}/?view=backup`,
+          note: "Backup Rider form only (no status/approver edits).",
+        };
+      }
+      if (role === "readonly") {
+        return {
+          url: `${base}/?view=dashboard&readonly=1`,
+          note: "View-only monitoring & CSV export (status/approver edits locked).",
+        };
+      }
+      if (role === "approver") {
+        return {
+          url: `${base}/?view=dashboard`,
+          note: "Full monitoring access. Share your Ops PIN separately with approvers.",
+        };
+      }
+      return {
+        url: `${base}/?view=main`,
+        note: "Main Rider form only (no status/approver edits).",
+      };
+    }
+
+    function updateSharePreview() {
+      const { url, note } = getSelectedSharePayload();
+      const el = document.getElementById("sharePreviewText");
+      if (el) el.textContent = `${url} — ${note}`;
+    }
+
+    function copySelectedAccess(btnEl) {
+      const { url } = getSelectedSharePayload();
+      navigator.clipboard?.writeText(url).catch(() => {});
+      updateSharePreview();
+      const prev = btnEl.textContent;
+      btnEl.textContent = "Copied Share Link ✓";
+      setTimeout(() => (btnEl.textContent = prev), 1800);
+    }
+
+    function copyDirectLink(mode, btnEl) {
+      const url = `${window.location.origin}/?view=${mode}`;
+      navigator.clipboard?.writeText(url).catch(() => {});
+      const original = btnEl.innerHTML;
+      btnEl.innerHTML = `<span>Copied Link!</span><span class="text-emerald-600">✓</span>`;
+      setTimeout(() => (btnEl.innerHTML = original), 1800);
     }
 
     function navigateTo(view) {
@@ -472,14 +574,6 @@
         : "py-2.5 px-4 rounded-xl text-xs sm:text-sm font-bold text-slate-600 hover:bg-slate-100 transition";
     }
 
-    function copyShareLink(mode, btnEl) {
-      const url = `${window.location.origin}/?view=${mode}`;
-      navigator.clipboard?.writeText(url).catch(() => {});
-      const original = btnEl.innerHTML;
-      btnEl.innerHTML = `<span>Copied Link!</span><span class="text-emerald-600">✓</span>`;
-      setTimeout(() => (btnEl.innerHTML = original), 1800);
-    }
-
     function updateRangeButtons() {
       document.querySelectorAll(".range-btn").forEach((btn) => {
         const active = btn.dataset.range === currentRange;
@@ -503,6 +597,20 @@
       currentCustomDate = dateVal;
       updateRangeButtons();
       loadDashboard();
+    }
+
+    function setRiderFilter(riderName) {
+      selectedRiderFilter = riderName || "";
+      const pill = document.getElementById("clearRiderFilterBtn");
+      const label = document.getElementById("activeRiderFilterLabel");
+      if (selectedRiderFilter) {
+        label.textContent = selectedRiderFilter;
+        pill.classList.remove("hidden");
+      } else {
+        pill.classList.add("hidden");
+      }
+      renderDropsBreakdown(allRecords);
+      renderRecordsTable();
     }
 
     function extractOpsStatus(row) {
@@ -536,13 +644,90 @@
       return `${y}-${m}-${d}`;
     }
 
-    function renderDropsChart(rows) {
+    function escapeHtml(str) {
+      return String(str || "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function renderDropsBreakdown(records) {
       const listEl = document.getElementById("dropsBreakdownList");
       const chipsEl = document.getElementById("dropsSummaryChips");
 
-      if (!rows || rows.length === 0) {
+      if (!records || records.length === 0) {
         chipsEl.innerHTML = "";
         listEl.innerHTML = `<div class="text-xs text-slate-400 py-8 text-center">No drop records yet. Encode a Job Order to see live stats.</div>`;
+        return;
+      }
+
+      const riderMap = new Map();
+      records.forEach((r) => {
+        const name = r.rider_name || "Unassigned";
+        if (!riderMap.has(name)) {
+          riderMap.set(name, {
+            riderName: name,
+            totalDrops: 0,
+            totalJOs: 0,
+            mainCount: 0,
+            backupCount: 0,
+            groceries: new Map(),
+          });
+        }
+        const entry = riderMap.get(name);
+        const drops = Number(r.number_of_drops || 0);
+        entry.totalDrops += drops;
+        entry.totalJOs += 1;
+        if (r.form_type === "BACKUP") entry.backupCount += 1;
+        else entry.mainCount += 1;
+
+        const gName = r.grocery_name || "Unspecified";
+        entry.groceries.set(gName, (entry.groceries.get(gName) || 0) + drops);
+      });
+
+      const riders = Array.from(riderMap.values()).sort((a, b) => b.totalDrops - a.totalDrops);
+      const grandDrops = riders.reduce((sum, item) => sum + item.totalDrops, 0);
+
+      chipsEl.innerHTML = `
+        <span class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-blue-50 text-blue-700">${riders.length} Active Riders</span>
+        <span class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-slate-100 text-slate-700">${grandDrops} Total Drops</span>
+      `;
+
+      listEl.innerHTML = riders
+        .map((item) => {
+          const isSelected = selectedRiderFilter === item.riderName;
+          const pct = grandDrops ? Math.round((item.totalDrops / grandDrops) * 100) : 0;
+          const groceryTags = Array.from(item.groceries.entries())
+            .map(([g, d]) => `<span class="px-2 py-0.5 rounded-md bg-white border border-slate-200 text-[10px] font-medium text-slate-600">${escapeHtml(g)}: <b>${d}</b></span>`)
+            .join("");
+
+          return `
+            <button type="button" onclick="setRiderFilter('${escapeHtml(item.riderName.replace(/'/g, "\\'"))}')"
+              class="w-full text-left p-3 rounded-xl border transition space-y-1.5 ${
+                isSelected
+                  ? "bg-blue-50/90 border-blue-400 ring-2 ring-blue-200"
+                  : "bg-slate-50 hover:bg-slate-100/80 border-slate-200/80"
+              }">
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-xs font-bold text-slate-900 truncate">${escapeHtml(item.riderName)}</span>
+                <span class="text-xs font-extrabold text-blue-600 shrink-0">${item.totalDrops} drops</span>
+              </div>
+              <div class="flex items-center justify-between text-[10px] text-slate-500 font-medium">
+                <span>${item.totalJOs} JO (${item.mainCount} Main • ${item.backupCount} Backup)</span>
+                <span>${pct}% share</span>
+              </div>
+              <div class="w-full bg-slate-200 h-1.5 rounded-full overflow-hidden">
+                <div class="bg-blue-600 h-1.5 rounded-full" style="width: ${pct}%"></div>
+              </div>
+              <div class="flex flex-wrap gap-1 pt-0.5">${groceryTags}</div>
+            </button>`;
+        })
+        .join("");
+    }
+
+    function renderDropsChart(rows) {
+      if (!rows || rows.length === 0) {
         if (dropsChartInstance) {
           dropsChartInstance.destroy();
           dropsChartInstance = null;
@@ -552,26 +737,6 @@
 
       const labels = rows.map((r) => `${r.rider_name} • ${r.grocery_name}`);
       const values = rows.map((r) => Number(r.total_drops));
-      const grandDrops = values.reduce((a, b) => a + b, 0);
-
-      chipsEl.innerHTML = `<span class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-blue-50 text-blue-700">${rows.length} Rider–Grocery Pairs</span>
-        <span class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-slate-100 text-slate-700">${grandDrops} Total Drops</span>`;
-
-      listEl.innerHTML = rows
-        .map((r) => {
-          const pct = grandDrops ? Math.round((Number(r.total_drops) / grandDrops) * 100) : 0;
-          return `
-            <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200/70 space-y-1">
-              <div class="flex items-center justify-between text-xs font-semibold text-slate-800">
-                <span class="truncate pr-2">${escapeHtml(r.rider_name)} <span class="text-slate-400">(${escapeHtml(r.grocery_name)})</span></span>
-                <span class="text-blue-600 font-bold shrink-0">${r.total_drops} drops</span>
-              </div>
-              <div class="w-full bg-slate-200 h-1.5 rounded-full overflow-hidden">
-                <div class="bg-blue-600 h-1.5 rounded-full" style="width: ${pct}%"></div>
-              </div>
-            </div>`;
-        })
-        .join("");
 
       const ctx = document.getElementById("dropsChart").getContext("2d");
       if (dropsChartInstance) dropsChartInstance.destroy();
@@ -601,22 +766,25 @@
       });
     }
 
-    function escapeHtml(str) {
-      return String(str || "")
-        .replace(/&/g, "&amp;")
-        .replace(/</g, "&lt;")
-        .replace(/>/g, "&gt;")
-        .replace(/"/g, "&quot;");
-    }
-
     function renderRecordsTable() {
       const tbody = document.getElementById("recordsTbody");
       const query = document.getElementById("searchInput").value.trim().toLowerCase();
       const statusFilter = document.getElementById("statusFilter").value;
+      const formTypeFilter = document.getElementById("formTypeFilter").value;
+      const approverFilter = document.getElementById("approverFilter").value;
 
       const filtered = allRecords.filter((row) => {
+        if (selectedRiderFilter) {
+          const matchesPrimary = row.rider_name === selectedRiderFilter;
+          const matchesSecondary = row.secondary_rider_name === selectedRiderFilter;
+          if (!matchesPrimary && !matchesSecondary) return false;
+        }
+        if (formTypeFilter !== "ALL" && row.form_type !== formTypeFilter) return false;
+        if (approverFilter !== "ALL" && row.ops_approver !== approverFilter) return false;
+
         const opsStatus = extractOpsStatus(row);
         if (statusFilter !== "ALL" && opsStatus !== statusFilter) return false;
+
         if (!query) return true;
         const haystack = [
           getRecordDateStr(row),
@@ -638,6 +806,8 @@
         tbody.innerHTML = `<tr><td colspan="10" class="py-8 text-center text-slate-400">No matching job order records found.</td></tr>`;
         return;
       }
+
+      const disabledAttr = isReadOnly ? "disabled" : "";
 
       tbody.innerHTML = filtered
         .map((row) => {
@@ -665,11 +835,19 @@
               <td class="py-3 px-3 font-medium text-slate-700">${escapeHtml(row.grocery_name)}</td>
               <td class="py-3 px-3">${ridersDisplay}</td>
               <td class="py-3 px-3 font-bold text-slate-900">${Number(row.number_of_drops)}</td>
-              <td class="py-3 px-3 whitespace-nowrap">${statusBadgeHtml(opsStatus)}</td>
+              <td class="py-3 px-3 whitespace-nowrap">
+                <select ${disabledAttr} onchange="quickUpdateOpsStatus(${row.id}, this.value)"
+                  class="rounded-lg border border-slate-200 bg-white px-2 py-1 text-xs font-semibold disabled:opacity-60 focus:outline-none focus:ring-2 focus:ring-blue-500">
+                  <option value="APPROVED" ${opsStatus === "APPROVED" ? "selected" : ""}>Approved</option>
+                  <option value="NOT_APPROVED" ${opsStatus === "NOT_APPROVED" ? "selected" : ""}>Not Approved</option>
+                  <option value="REJECT" ${opsStatus === "REJECT" ? "selected" : ""}>Reject</option>
+                </select>
+                <div class="mt-1">${statusBadgeHtml(opsStatus)}</div>
+              </td>
               <td class="py-3 px-3 whitespace-nowrap text-slate-600 font-medium">${escapeHtml(row.audit_approval || "-")}</td>
               <td class="py-3 px-3 whitespace-nowrap">
-                <select onchange="quickUpdateApprover(${row.id}, this.value)"
-                  class="rounded-lg border border-slate-200 bg-white px-2 py-1 text-xs font-medium text-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-500">
+                <select ${disabledAttr} onchange="quickUpdateApprover(${row.id}, this.value)"
+                  class="rounded-lg border border-slate-200 bg-white px-2 py-1 text-xs font-medium text-slate-700 disabled:opacity-60 focus:outline-none focus:ring-2 focus:ring-blue-500">
                   <option value="">Select</option>
                   ${approverOptions}
                 </select>
@@ -680,10 +858,55 @@
         .join("");
     }
 
+    function promptOpsPin() {
+      if (isReadOnly) return null;
+      const entered = prompt("Enter Ops PIN to authorize this update:", cachedOpsPin || "");
+      if (entered === null || !entered.trim()) return null;
+      cachedOpsPin = entered.trim();
+      return cachedOpsPin;
+    }
+
+    async function quickUpdateOpsStatus(id, nextStatus) {
+      const pin = promptOpsPin();
+      if (!pin) {
+        renderRecordsTable();
+        return;
+      }
+
+      const labelMap = {
+        APPROVED: "Approved",
+        NOT_APPROVED: "Not Approved",
+        REJECT: "Reject",
+      };
+      const label = labelMap[nextStatus] || nextStatus;
+
+      try {
+        const res = await fetch(`/api/job-orders/${id}`, {
+          method: "PATCH",
+          headers: {
+            "Content-Type": "application/json",
+            "x-ops-pin": pin,
+          },
+          body: JSON.stringify({ ops_approval_status: label }),
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(data.error || "Failed to update Ops Approval");
+        showToast(`Ops Approval updated to ${label}.`);
+        loadDashboard();
+      } catch (err) {
+        cachedOpsPin = "";
+        showToast(err.message, true);
+        renderRecordsTable();
+      }
+    }
+
     async function quickUpdateApprover(id, approverName) {
       if (!approverName) return;
-      const pin = prompt("Enter Ops PIN to update approver:");
-      if (!pin) return;
+      const pin = promptOpsPin();
+      if (!pin) {
+        renderRecordsTable();
+        return;
+      }
 
       try {
         const res = await fetch(`/api/job-orders/${id}`, {
@@ -699,7 +922,9 @@
         showToast(`Approver updated to ${approverName}.`);
         loadDashboard();
       } catch (err) {
+        cachedOpsPin = "";
         showToast(err.message, true);
+        renderRecordsTable();
       }
     }
 
@@ -733,8 +958,9 @@
         document.getElementById("kpiOpsApproved").textContent = Number(kpis.ops_approved || 0);
         document.getElementById("kpiPendingReject").textContent = Number(kpis.pending_or_reject || 0);
 
-        renderDropsChart(data.dropsPerRiderPerGrocery || []);
         allRecords = data.records || [];
+        renderDropsChart(data.dropsPerRiderPerGrocery || []);
+        renderDropsBreakdown(allRecords);
         renderRecordsTable();
       } catch (err) {
         showToast(err.message || "Could not refresh dashboard.", true);
@@ -903,8 +1129,13 @@
       }
     });
 
+    if (isReadOnly) {
+      document.getElementById("readOnlyBanner").classList.remove("hidden");
+    }
+    updateSharePreview();
     loadRidersDatalist();
-    const startParam = new URLSearchParams(window.location.search).get("view");
+
+    const startParam = urlParams.get("view");
     if (startParam === "main" || startParam === "backup") {
       navigateTo(startParam);
     } else {
