@@ -8,9 +8,24 @@ const app = express();
 const PORT = process.env.PORT || 3000;
 const OPS_PIN = process.env.OPS_PIN || "1234";
 
+const ALLOWED_OPS_APPROVALS = ["Approved", "Not Approved", "Reject"];
+const ALLOWED_AUDIT_VERIFICATIONS = ["Approved", "Not Approved"];
+const ALLOWED_APPROVERS = [
+  "Robina",
+  "Eric",
+  "Pau",
+  "Lorran",
+  "Mark",
+  "Ren",
+  "Cossaine",
+];
+
 const pool = new Pool({
   connectionString: process.env.DATABASE_URL,
-  ssl: process.env.DATABASE_SSL === "true" ? { rejectUnauthorized: false } : false,
+  ssl:
+    process.env.DATABASE_SSL === "true"
+      ? { rejectUnauthorized: false }
+      : false,
 });
 
 app.use(cors());
@@ -18,12 +33,49 @@ app.use(express.json());
 app.use(express.static(path.join(__dirname, "public")));
 
 function normalizeLabel(str) {
-  return str
+  return String(str)
     .trim()
     .replace(/\s+/g, " ")
     .split(" ")
     .map((word) => word.charAt(0).toUpperCase() + word.slice(1).toLowerCase())
     .join(" ");
+}
+
+async function resolveRiderId({ rider_id, rider_name, rider_type }) {
+  if (rider_id) {
+    const byId = await pool.query("SELECT id FROM riders WHERE id = $1", [
+      Number(rider_id),
+    ]);
+    if (byId.rowCount > 0) {
+      return byId.rows[0].id;
+    }
+  }
+
+  if (!rider_name || !String(rider_name).trim()) {
+    return null;
+  }
+
+  const cleanName = normalizeLabel(rider_name);
+  const existing = await pool.query(
+    "SELECT id FROM riders WHERE LOWER(full_name) = LOWER($1) LIMIT 1",
+    [cleanName]
+  );
+
+  if (existing.rowCount > 0) {
+    return existing.rows[0].id;
+  }
+
+  const typeToSave = rider_type === "BACKUP" ? "BACKUP" : "MAIN";
+  const inserted = await pool.query(
+    `INSERT INTO riders (full_name, rider_type, is_active)
+     VALUES ($1, $2, TRUE)
+     ON CONFLICT (full_name) DO UPDATE
+       SET is_active = TRUE
+     RETURNING id`,
+    [cleanName, typeToSave]
+  );
+
+  return inserted.rows[0].id;
 }
 
 app.get("/api/riders", async (req, res) => {
@@ -41,8 +93,14 @@ app.get("/api/riders", async (req, res) => {
 app.post("/api/riders", async (req, res) => {
   try {
     const { full_name, rider_type } = req.body;
-    if (!full_name || !full_name.trim() || !["MAIN", "BACKUP"].includes(rider_type)) {
-      return res.status(400).json({ error: "Valid rider name and type are required" });
+    if (
+      !full_name ||
+      !full_name.trim() ||
+      !["MAIN", "BACKUP"].includes(rider_type)
+    ) {
+      return res
+        .status(400)
+        .json({ error: "Valid rider name and type are required" });
     }
     const cleanName = normalizeLabel(full_name);
     const result = await pool.query(
@@ -66,10 +124,15 @@ app.post("/api/job-orders", async (req, res) => {
       jo_number,
       grocery_name,
       rider_id,
+      rider_name,
+      primary_rider_name,
       secondary_rider_name,
       number_of_drops,
+      ops_approval,
       ops_approver,
       audit_approval,
+      audit_verification,
+      approver_name,
       remarks,
     } = req.body;
 
@@ -77,35 +140,93 @@ app.post("/api/job-orders", async (req, res) => {
       return res.status(400).json({ error: "Invalid form type" });
     }
     if (!jo_number || !jo_number.trim()) {
-      return res.status(400).json({ error: "JO Number is required" });
+      return res.status(400).json({ error: "Job Order ID is required" });
     }
     if (!grocery_name || !grocery_name.trim()) {
       return res.status(400).json({ error: "Grocery Name is required" });
     }
-    if (!rider_id) {
-      return res.status(400).json({ error: "Rider's Name is required" });
-    }
+
     const drops = Number(number_of_drops);
     if (!Number.isInteger(drops) || drops < 1) {
-      return res.status(400).json({ error: "Number of drops must be at least 1" });
+      return res
+        .status(400)
+        .json({ error: "Number of Delivery Drops must be at least 1" });
     }
-    if (form_type === "BACKUP" && (!secondary_rider_name || !secondary_rider_name.trim())) {
-      return res.status(400).json({ error: "Secondary Rider is required for Backup Rider form" });
+
+    const effectiveRiderName =
+      form_type === "BACKUP"
+        ? primary_rider_name || rider_name
+        : rider_name;
+
+    if (form_type === "MAIN" && !rider_id && (!rider_name || !rider_name.trim())) {
+      return res.status(400).json({ error: "Riders Name is required" });
+    }
+
+    if (
+      form_type === "BACKUP" &&
+      !rider_id &&
+      (!effectiveRiderName || !effectiveRiderName.trim())
+    ) {
+      return res.status(400).json({ error: "Primary Rider Name is required" });
+    }
+
+    if (
+      form_type === "BACKUP" &&
+      (!secondary_rider_name || !secondary_rider_name.trim())
+    ) {
+      return res
+        .status(400)
+        .json({ error: "Secondary Rider Name is required for Backup Rider form" });
+    }
+
+    const rawOpsStatus = ops_approval;
+    if (!rawOpsStatus || !ALLOWED_OPS_APPROVALS.includes(rawOpsStatus)) {
+      return res.status(400).json({
+        error: "Ops Approval must be Approved, Not Approved, or Reject",
+      });
+    }
+
+    const rawApprover = approver_name || ops_approver;
+    if (!rawApprover || !ALLOWED_APPROVERS.includes(rawApprover.trim())) {
+      return res.status(400).json({ error: "Please select a valid Approver" });
+    }
+
+    const rawAudit = audit_verification || audit_approval;
+    if (form_type === "MAIN") {
+      if (!rawAudit || !ALLOWED_AUDIT_VERIFICATIONS.includes(rawAudit)) {
+        return res
+          .status(400)
+          .json({ error: "Audit Verification must be Approved or Not Approved" });
+      }
+    }
+
+    const resolvedRiderId = await resolveRiderId({
+      rider_id,
+      rider_name: effectiveRiderName,
+      rider_type: form_type,
+    });
+
+    if (!resolvedRiderId) {
+      return res.status(400).json({ error: "Unable to resolve rider record" });
     }
 
     const cleanJo = jo_number.trim().toUpperCase();
     const cleanGrocery = normalizeLabel(grocery_name);
     const cleanSecondary =
       form_type === "BACKUP" ? normalizeLabel(secondary_rider_name) : null;
-    const cleanOpsApprover =
-      ops_approver && ops_approver !== "Select Option" ? ops_approver.trim() : null;
+    const cleanApprover = rawApprover.trim();
 
-    let cleanAuditApproval = "NOT_APPLICABLE";
-    if (form_type === "MAIN") {
-      if (audit_approval === "Approved") cleanAuditApproval = "APPROVED";
-      else if (audit_approval === "Not Approved") cleanAuditApproval = "NOT_APPROVED";
-      else cleanAuditApproval = "PENDING";
+    // Map Ops Approval into the existing ops_approver / status columns cleanly
+    // while preserving the exact selected approval state.
+    const cleanAuditApproval =
+      form_type === "MAIN" ? rawAudit.toUpperCase() : "NOT_APPLICABLE";
+
+    const combinedRemarksParts = [];
+    combinedRemarksParts.push(`Ops Approval: ${rawOpsStatus}`);
+    if (remarks && remarks.trim()) {
+      combinedRemarksParts.push(remarks.trim());
     }
+    const cleanRemarks = combinedRemarksParts.join(" | ");
 
     const result = await pool.query(
       `INSERT INTO job_orders (
@@ -117,19 +238,23 @@ app.post("/api/job-orders", async (req, res) => {
         form_type,
         cleanJo,
         cleanGrocery,
-        Number(rider_id),
+        resolvedRiderId,
         cleanSecondary,
         drops,
-        cleanOpsApprover,
+        cleanApprover,
         cleanAuditApproval,
-        remarks ? remarks.trim() : null,
+        cleanRemarks,
       ]
     );
 
-    res.status(201).json(result.rows[0]);
+    res.status(201).json({
+      ...result.rows[0],
+      ops_approval: rawOpsStatus,
+      approver_name: cleanApprover,
+    });
   } catch (err) {
     if (err.code === "23505") {
-      return res.status(409).json({ error: "JO Number already exists" });
+      return res.status(409).json({ error: "Job Order ID already exists" });
     }
     console.error(err);
     res.status(500).json({ error: "Failed to submit Job Order" });
@@ -144,19 +269,31 @@ app.patch("/api/job-orders/:id", async (req, res) => {
     }
 
     const { id } = req.params;
-    const { ops_approver, audit_approval } = req.body;
+    const { ops_approver, approver_name, audit_approval, audit_verification } =
+      req.body;
+
+    const nextApprover = approver_name ?? ops_approver;
+    const nextAudit = audit_verification ?? audit_approval;
 
     let sql;
     let params;
 
-    if (ops_approver !== undefined) {
+    if (nextApprover !== undefined) {
       const cleanOps =
-        ops_approver && ops_approver !== "Select Option" ? ops_approver.trim() : null;
+        nextApprover && nextApprover !== "Select" && nextApprover !== "Select Option"
+          ? String(nextApprover).trim()
+          : null;
       sql = "UPDATE job_orders SET ops_approver = $1 WHERE id = $2 RETURNING *";
       params = [cleanOps, Number(id)];
-    } else if (audit_approval !== undefined) {
+    } else if (nextAudit !== undefined) {
+      const normalizedAudit =
+        nextAudit === "Approved" || nextAudit === "APPROVED"
+          ? "APPROVED"
+          : nextAudit === "Not Approved" || nextAudit === "NOT_APPROVED"
+          ? "NOT_APPROVED"
+          : String(nextAudit);
       sql = "UPDATE job_orders SET audit_approval = $1 WHERE id = $2 RETURNING *";
-      params = [audit_approval, Number(id)];
+      params = [normalizedAudit, Number(id)];
     } else {
       return res.status(400).json({ error: "No valid field to update" });
     }
@@ -190,11 +327,16 @@ app.get("/api/dashboard", async (req, res) => {
     const kpiRes = await pool.query(
       `SELECT
         COUNT(*)::int AS total_job_orders,
-        COUNT(*) FILTER (WHERE jo.ops_approver IS NOT NULL)::int AS ops_approved,
+        COUNT(*) FILTER (
+          WHERE jo.ops_approver IS NOT NULL
+            AND COALESCE(jo.remarks, '') NOT ILIKE '%Ops Approval: Not Approved%'
+            AND COALESCE(jo.remarks, '') NOT ILIKE '%Ops Approval: Reject%'
+        )::int AS ops_approved,
         COUNT(*) FILTER (
           WHERE jo.audit_approval = 'NOT_APPROVED'
              OR jo.ops_approver IS NULL
-             OR (jo.form_type = 'MAIN' AND jo.audit_approval = 'PENDING')
+             OR COALESCE(jo.remarks, '') ILIKE '%Ops Approval: Not Approved%'
+             OR COALESCE(jo.remarks, '') ILIKE '%Ops Approval: Reject%'
         )::int AS pending_or_reject,
         COALESCE(SUM(jo.number_of_drops), 0)::int AS total_drops
       FROM job_orders jo
