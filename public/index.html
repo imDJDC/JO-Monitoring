@@ -15,18 +15,18 @@
     }
   </style>
 </head>
-<body class="bg-gradient-to-br from-slate-100 via-slate-100 to-blue-50/40 text-slate-800 min-h-screen antialiased">
+<body class="bg-[#f4f6fa] text-slate-800 min-h-screen antialiased selection:bg-blue-600 selection:text-white">
   <!-- Mobile Top Bar -->
-  <header class="lg:hidden bg-slate-900/95 backdrop-blur text-white sticky top-0 z-30 px-4 py-3 flex items-center justify-between shadow-md border-b border-slate-800">
+  <header class="lg:hidden bg-slate-950 text-white sticky top-0 z-30 px-4 py-3 flex items-center justify-between shadow-md border-b border-slate-800/80">
     <div class="flex items-center gap-2.5">
-      <span class="h-2.5 w-2.5 rounded-full bg-emerald-400 animate-pulse"></span>
+      <span class="h-2.5 w-2.5 rounded-full bg-emerald-400 shadow-[0_0_8px_rgba(52,211,153,0.8)]"></span>
       <div>
         <div class="text-sm font-bold tracking-tight leading-tight">JO Dispatch Monitor</div>
         <div id="mobileAccessSub" class="text-[11px] text-slate-400">Live Operations &amp; Encoding</div>
       </div>
     </div>
     <button type="button" id="mobileMenuBtn" onclick="toggleMobileSidebar()"
-      class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-semibold border border-slate-700 transition">
+      class="px-3 py-1.5 rounded-xl bg-slate-800/90 hover:bg-slate-700 text-xs font-semibold border border-slate-700/80 transition">
       Menu
     </button>
   </header>
@@ -34,12 +34,12 @@
   <div class="min-h-screen flex">
     <!-- Sidebar -->
     <aside id="sidebar"
-      class="fixed lg:static inset-y-0 left-0 z-40 w-72 bg-white/95 backdrop-blur border-r border-slate-200/90 flex flex-col justify-between transform -translate-x-full lg:translate-x-0 transition-transform duration-200 shadow-sm lg:shadow-none">
+      class="fixed lg:static inset-y-0 left-0 z-40 w-72 bg-white border-r border-slate-200/80 flex flex-col justify-between transform -translate-x-full lg:translate-x-0 transition-transform duration-200">
       <div class="p-5 space-y-6 overflow-y-auto">
         <!-- Brand Header -->
         <div class="flex items-center justify-between">
           <div class="flex items-center gap-3">
-            <div class="h-10 w-10 rounded-2xl bg-gradient-to-br from-blue-600 to-indigo-600 text-white flex items-center justify-center font-extrabold text-sm shadow-md shadow-blue-600/20">
+            <div class="h-10 w-10 rounded-2xl bg-gradient-to-br from-blue-600 via-blue-600 to-indigo-700 text-white flex items-center justify-center font-extrabold text-sm shadow-md shadow-blue-600/25">
               JO
             </div>
             <div>
@@ -62,49 +62,49 @@
           <button type="button" id="nav-main" onclick="navigateTo('main')"
             class="w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-sm font-semibold transition">
             <span>Main Rider Encoding Form</span>
-            <span class="text-[10px] font-bold tracking-wider px-2 py-0.5 rounded-md bg-blue-50 text-blue-700">MAIN</span>
+            <span class="text-[10px] font-bold tracking-wider px-2 py-0.5 rounded-md bg-blue-50 text-blue-700 border border-blue-200/60">MAIN</span>
           </button>
           <button type="button" id="nav-backup" onclick="navigateTo('backup')"
             class="w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-sm font-semibold transition">
             <span>Backup Rider Encoding Form</span>
-            <span class="text-[10px] font-bold tracking-wider px-2 py-0.5 rounded-md bg-amber-50 text-amber-700">BACKUP</span>
+            <span class="text-[10px] font-bold tracking-wider px-2 py-0.5 rounded-md bg-amber-50 text-amber-700 border border-amber-200/60">BACKUP</span>
           </button>
         </nav>
 
         <!-- Quick Share Links -->
-        <div class="bg-slate-50/90 border border-slate-200/80 rounded-2xl p-3.5 space-y-2">
+        <div class="bg-gradient-to-b from-slate-50 to-slate-50/50 border border-slate-200/80 rounded-2xl p-3.5 space-y-2">
           <div class="text-[11px] font-bold tracking-wider text-slate-400 uppercase">Quick Share Links</div>
           <button type="button" onclick="copyDirectLink('main', this)"
-            class="w-full text-left px-3 py-2 rounded-xl bg-white hover:bg-blue-50/70 border border-slate-200 hover:border-blue-300 text-xs font-semibold text-slate-700 flex items-center justify-between transition shadow-2xs">
+            class="w-full text-left px-3 py-2.5 rounded-xl bg-white hover:bg-blue-50/70 border border-slate-200/90 hover:border-blue-300 text-xs font-semibold text-slate-700 flex items-center justify-between transition shadow-2xs">
             <span>Copy Main Rider Link</span>
             <span class="text-blue-600 font-bold">Copy</span>
           </button>
           <button type="button" onclick="copyDirectLink('backup', this)"
-            class="w-full text-left px-3 py-2 rounded-xl bg-white hover:bg-blue-50/70 border border-slate-200 hover:border-blue-300 text-xs font-semibold text-slate-700 flex items-center justify-between transition shadow-2xs">
+            class="w-full text-left px-3 py-2.5 rounded-xl bg-white hover:bg-blue-50/70 border border-slate-200/90 hover:border-blue-300 text-xs font-semibold text-slate-700 flex items-center justify-between transition shadow-2xs">
             <span>Copy Backup Rider Link</span>
             <span class="text-blue-600 font-bold">Copy</span>
           </button>
         </div>
 
         <!-- Add Rider -->
-        <form id="addRiderForm" class="bg-slate-50/90 border border-slate-200/80 rounded-2xl p-3.5 space-y-2.5">
+        <form id="addRiderForm" class="bg-gradient-to-b from-slate-50 to-slate-50/50 border border-slate-200/80 rounded-2xl p-3.5 space-y-2.5">
           <div class="text-[11px] font-bold tracking-wider text-slate-400 uppercase">Add Rider</div>
           <input type="text" id="newRiderName" required placeholder="Rider full name"
-            class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-blue-500 transition" />
+            class="w-full rounded-xl border border-slate-300/90 bg-white px-3 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-blue-500 transition" />
           <select id="newRiderType"
-            class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-blue-500 transition">
+            class="w-full rounded-xl border border-slate-300/90 bg-white px-3 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-blue-500 transition">
             <option value="MAIN">Main Rider</option>
             <option value="BACKUP">Backup Rider</option>
           </select>
           <button type="submit"
-            class="w-full py-2 px-3 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold transition shadow-2xs">
+            class="w-full py-2 px-3 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold transition shadow-xs">
             + Save Rider
           </button>
           <div id="riderFeedback" class="text-[11px] font-medium hidden"></div>
         </form>
       </div>
 
-      <div class="p-4 border-t border-slate-100 text-[11px] text-slate-400 flex items-center justify-between bg-slate-50/50">
+      <div class="p-4 border-t border-slate-100 text-[11px] text-slate-400 flex items-center justify-between bg-slate-50/60">
         <span class="flex items-center gap-1.5">
           <span class="h-1.5 w-1.5 rounded-full bg-emerald-500"></span> PostgreSQL Synced
         </span>
@@ -114,6 +114,23 @@
 
     <!-- Main Workspace -->
     <main class="flex-1 p-4 sm:p-6 lg:p-8 max-w-7xl mx-auto w-full space-y-6">
+      <!-- Top Welcome & Shift Strip -->
+      <div class="bg-gradient-to-r from-slate-900 via-slate-900 to-blue-950 text-white rounded-2xl px-5 py-4 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div>
+          <div class="text-[11px] font-bold uppercase tracking-wider text-blue-300">Dispatch &amp; Audit Console</div>
+          <h1 class="text-lg sm:text-xl font-extrabold tracking-tight mt-0.5">Job Order &amp; Rider Monitoring</h1>
+        </div>
+        <div class="flex items-center gap-2.5 text-xs">
+          <span class="px-3 py-1.5 rounded-xl bg-white/10 border border-white/10 text-slate-200 font-medium">
+            Live Sync Ready
+          </span>
+          <button type="button" onclick="navigateTo('main')"
+            class="px-3.5 py-1.5 rounded-xl bg-blue-500 hover:bg-blue-400 text-white font-bold shadow-sm transition">
+            + New JO
+          </button>
+        </div>
+      </div>
+
       <!-- Restricted Access Banner -->
       <div id="restrictedAccessBanner" class="hidden rounded-2xl px-4 py-3 text-xs font-semibold bg-amber-50 text-amber-900 border border-amber-200/90 flex items-center justify-between gap-3 shadow-2xs">
         <span id="restrictedAccessText"></span>
@@ -129,7 +146,7 @@
       <!-- ==================== DASHBOARD VIEW ==================== -->
       <section id="dashboardView" class="space-y-6">
         <!-- Filter & Action Bar -->
-        <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-3.5 flex flex-wrap items-center justify-between gap-3">
+        <div class="bg-white rounded-2xl border border-slate-200/80 shadow-xs p-3.5 flex flex-wrap items-center justify-between gap-3">
           <div class="flex flex-wrap items-center gap-2">
             <button type="button" data-range="all" onclick="setRange('all')"
               class="range-btn px-3.5 py-2 rounded-xl text-xs font-semibold transition">All Records</button>
@@ -138,16 +155,16 @@
             <button type="button" data-range="week" onclick="setRange('week')"
               class="range-btn px-3.5 py-2 rounded-xl text-xs font-semibold transition">Last 7 Days</button>
             <input type="date" id="customDateInput" onchange="setCustomDate(this.value)"
-              class="px-3 py-1.5 rounded-xl border border-slate-300 text-xs text-slate-700 bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 transition" />
+              class="px-3 py-1.5 rounded-xl border border-slate-300/90 text-xs text-slate-700 bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 transition" />
           </div>
 
           <div class="flex flex-wrap items-center gap-2">
             <button type="button" id="manageAccessModalBtn" onclick="openAccessModal()"
-              class="px-3.5 py-2 rounded-xl bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 text-xs font-semibold transition">
+              class="px-3.5 py-2 rounded-xl bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200/80 text-xs font-semibold transition">
               Manage Access
             </button>
             <button type="button" id="topExportCsvBtn" onclick="exportCsv()"
-              class="csv-action-btn px-3.5 py-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 text-xs font-semibold transition">
+              class="csv-action-btn px-3.5 py-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200/80 text-xs font-semibold transition">
               Export CSV
             </button>
             <button type="button" onclick="loadDashboard()"
@@ -159,25 +176,25 @@
 
         <!-- KPI Cards -->
         <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
-          <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-5 hover:border-slate-300 transition">
+          <div class="bg-white rounded-2xl border border-slate-200/80 border-t-4 border-t-blue-600 shadow-xs p-5 hover:shadow-sm transition">
             <div class="text-xs font-semibold text-slate-500">Total Job Order</div>
-            <div class="mt-2 flex items-baseline justify-between gap-2">
+            <div class="mt-2.5 flex items-baseline justify-between gap-2">
               <div id="kpiTotalJo" class="num-tabular text-3xl font-extrabold tracking-tight text-slate-900">0</div>
               <div id="kpiTotalDrops" class="num-tabular text-xs font-semibold text-slate-600 bg-slate-100 px-2.5 py-1 rounded-full">0 total drops</div>
             </div>
           </div>
 
-          <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-5 hover:border-emerald-200 transition">
+          <div class="bg-white rounded-2xl border border-slate-200/80 border-t-4 border-t-emerald-500 shadow-xs p-5 hover:shadow-sm transition">
             <div class="text-xs font-semibold text-slate-500">Ops Approval</div>
-            <div class="mt-2 flex items-baseline justify-between gap-2">
+            <div class="mt-2.5 flex items-baseline justify-between gap-2">
               <div id="kpiOpsApproved" class="num-tabular text-3xl font-extrabold tracking-tight text-emerald-600">0</div>
               <span class="text-[11px] font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200/70 px-2.5 py-1 rounded-full">Approved</span>
             </div>
           </div>
 
-          <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-5 hover:border-amber-200 transition">
+          <div class="bg-white rounded-2xl border border-slate-200/80 border-t-4 border-t-amber-500 shadow-xs p-5 hover:shadow-sm transition">
             <div class="text-xs font-semibold text-slate-500">Pending / Reject</div>
-            <div class="mt-2 flex items-baseline justify-between gap-2">
+            <div class="mt-2.5 flex items-baseline justify-between gap-2">
               <div id="kpiPendingReject" class="num-tabular text-3xl font-extrabold tracking-tight text-amber-600">0</div>
               <span class="text-[11px] font-semibold text-amber-700 bg-amber-50 border border-amber-200/70 px-2.5 py-1 rounded-full">Needs Action</span>
             </div>
@@ -185,7 +202,7 @@
         </div>
 
         <!-- Drops per Rider per Grocery -->
-        <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-5 sm:p-6 space-y-4">
+        <div class="bg-white rounded-2xl border border-slate-200/80 shadow-xs p-5 sm:p-6 space-y-4">
           <div class="flex flex-wrap items-center justify-between gap-2">
             <div>
               <h2 class="text-base sm:text-lg font-bold tracking-tight text-slate-900">Drops per Rider per Grocery</h2>
@@ -195,17 +212,19 @@
           </div>
 
           <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 items-start">
-            <div class="lg:col-span-2 h-64">
+            <div class="lg:col-span-2 h-64 rounded-xl bg-slate-50/50 border border-slate-100 p-3">
               <canvas id="dropsChart"></canvas>
             </div>
             <div id="dropsBreakdownList" class="space-y-2 max-h-64 overflow-y-auto pr-1">
-              <div class="text-xs text-slate-400 py-8 text-center">No drop records yet. Encode a Job Order to see live stats.</div>
+              <div class="rounded-xl border border-dashed border-slate-200 bg-slate-50/60 text-xs text-slate-400 py-10 px-4 text-center">
+                No drop records yet. Encode a Job Order to see live rider stats.
+              </div>
             </div>
           </div>
         </div>
 
         <!-- Monitoring Records -->
-        <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-5 sm:p-6 space-y-4">
+        <div class="bg-white rounded-2xl border border-slate-200/80 shadow-xs p-5 sm:p-6 space-y-4">
           <div class="flex flex-col xl:flex-row xl:items-center justify-between gap-3">
             <div class="flex flex-wrap items-center gap-2">
               <div>
@@ -220,27 +239,27 @@
 
             <div class="flex flex-wrap items-center gap-2">
               <button type="button" onclick="downloadPeriodCsv('date')"
-                class="csv-action-btn px-3 py-2 rounded-xl bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 text-xs font-semibold transition">
+                class="csv-action-btn px-3 py-2 rounded-xl bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200/80 text-xs font-semibold transition">
                 Download Date
               </button>
               <button type="button" onclick="downloadPeriodCsv('week')"
-                class="csv-action-btn px-3 py-2 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 text-xs font-semibold transition">
+                class="csv-action-btn px-3 py-2 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200/80 text-xs font-semibold transition">
                 Download Week
               </button>
               <button type="button" onclick="downloadPeriodCsv('month')"
-                class="csv-action-btn px-3 py-2 rounded-xl bg-violet-50 hover:bg-violet-100 text-violet-700 border border-violet-200 text-xs font-semibold transition">
+                class="csv-action-btn px-3 py-2 rounded-xl bg-violet-50 hover:bg-violet-100 text-violet-700 border border-violet-200/80 text-xs font-semibold transition">
                 Download Month
               </button>
               <input type="text" id="searchInput" oninput="renderRecordsTable()" placeholder="Search JO#, rider, grocery..."
-                class="rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-xs w-44 focus:outline-none focus:ring-2 focus:ring-blue-500 transition" />
+                class="rounded-xl border border-slate-300/90 bg-white px-3.5 py-2 text-xs w-44 focus:outline-none focus:ring-2 focus:ring-blue-500 transition" />
               <select id="formTypeFilter" onchange="renderRecordsTable()"
-                class="rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-medium focus:outline-none focus:ring-2 focus:ring-blue-500 transition">
+                class="rounded-xl border border-slate-300/90 bg-white px-3 py-2 text-xs font-medium focus:outline-none focus:ring-2 focus:ring-blue-500 transition">
                 <option value="ALL">All Forms</option>
                 <option value="MAIN">MAIN</option>
                 <option value="BACKUP">BACKUP</option>
               </select>
               <select id="approverFilter" onchange="renderRecordsTable()"
-                class="rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-medium focus:outline-none focus:ring-2 focus:ring-blue-500 transition">
+                class="rounded-xl border border-slate-300/90 bg-white px-3 py-2 text-xs font-medium focus:outline-none focus:ring-2 focus:ring-blue-500 transition">
                 <option value="ALL">All Approvers</option>
                 <option value="Robina">Robina</option>
                 <option value="Eric">Eric</option>
@@ -251,7 +270,7 @@
                 <option value="Cossaine">Cossaine</option>
               </select>
               <select id="statusFilter" onchange="renderRecordsTable()"
-                class="rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-medium focus:outline-none focus:ring-2 focus:ring-blue-500 transition">
+                class="rounded-xl border border-slate-300/90 bg-white px-3 py-2 text-xs font-medium focus:outline-none focus:ring-2 focus:ring-blue-500 transition">
                 <option value="ALL">All Status</option>
                 <option value="APPROVED">Approved</option>
                 <option value="NOT_APPROVED">Not Approved</option>
@@ -273,10 +292,10 @@
             <span class="text-[11px] text-slate-400">Flags: duplicate JO ID, drop spikes, or unremarked Reject/Not Approved</span>
           </div>
 
-          <div class="overflow-x-auto">
+          <div class="overflow-x-auto rounded-xl border border-slate-100">
             <table class="w-full text-left border-collapse">
               <thead>
-                <tr class="border-b border-slate-200 text-[11px] font-bold uppercase tracking-wider text-slate-500 bg-slate-50/60">
+                <tr class="border-b border-slate-200 text-[11px] font-bold uppercase tracking-wider text-slate-500 bg-slate-50/80">
                   <th class="py-3 px-3">Date</th>
                   <th class="py-3 px-3">JO ID</th>
                   <th class="py-3 px-3">Type</th>
@@ -289,9 +308,9 @@
                   <th class="py-3 px-3">Remarks</th>
                 </tr>
               </thead>
-              <tbody id="recordsTbody" class="divide-y divide-slate-100 text-xs">
+              <tbody id="recordsTbody" class="divide-y divide-slate-100 text-xs bg-white">
                 <tr>
-                  <td colspan="10" class="py-8 text-center text-slate-400">Loading monitoring records...</td>
+                  <td colspan="10" class="py-8 text-center text-slate-400">No matching job order records found.</td>
                 </tr>
               </tbody>
             </table>
@@ -301,7 +320,7 @@
 
       <!-- ==================== ENCODING FORM VIEW ==================== -->
       <section id="encodingView" class="hidden max-w-2xl mx-auto space-y-4">
-        <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-1.5 grid grid-cols-2 gap-1.5">
+        <div class="bg-white rounded-2xl border border-slate-200/80 shadow-xs p-1.5 grid grid-cols-2 gap-1.5">
           <button type="button" id="switchMainBtn" onclick="navigateTo('main')"
             class="py-2.5 px-4 rounded-xl text-xs sm:text-sm font-bold transition">
             Main Rider Encoding Form
@@ -312,7 +331,7 @@
           </button>
         </div>
 
-        <form id="joEncodingForm" class="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-5 sm:p-6 space-y-4">
+        <form id="joEncodingForm" class="bg-white rounded-2xl border border-slate-200/80 shadow-xs p-5 sm:p-6 space-y-4">
           <div class="border-b border-slate-100 pb-3 flex items-center justify-between gap-2">
             <div>
               <h2 id="formTitle" class="text-lg font-extrabold tracking-tight text-slate-900">Main Rider Encoding Form</h2>
@@ -323,7 +342,6 @@
             <span id="formBadge" class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-blue-50 text-blue-700">MAIN</span>
           </div>
 
-          <!-- Job Order ID -->
           <div>
             <label for="jo_number" class="block text-xs font-bold text-slate-700 mb-1">
               Job Order ID <span class="text-red-500">*</span>
@@ -332,7 +350,6 @@
               class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm uppercase focus:outline-none focus:ring-2 focus:ring-blue-500 transition" />
           </div>
 
-          <!-- Grocery Name (Plain text input) -->
           <div>
             <label for="grocery_name" class="block text-xs font-bold text-slate-700 mb-1">
               Grocery Name <span class="text-red-500">*</span>
@@ -341,7 +358,6 @@
               class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 transition" />
           </div>
 
-          <!-- Number of Delivery Drops -->
           <div>
             <label for="number_of_drops" class="block text-xs font-bold text-slate-700 mb-1">
               Number of Delivery Drops <span class="text-red-500">*</span>
@@ -350,7 +366,6 @@
               class="num-tabular w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 transition" />
           </div>
 
-          <!-- MAIN RIDER: Riders Name -->
           <div id="mainRiderGroup">
             <label for="rider_name_main" class="block text-xs font-bold text-slate-700 mb-1">
               Riders Name <span class="text-red-500">*</span>
@@ -359,7 +374,6 @@
               class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 transition" />
           </div>
 
-          <!-- BACKUP RIDER: Primary & Secondary Rider Name -->
           <div id="backupRiderGroup" class="hidden space-y-4">
             <div>
               <label for="primary_rider_name" class="block text-xs font-bold text-slate-700 mb-1">
@@ -380,7 +394,6 @@
 
           <datalist id="ridersDatalist"></datalist>
 
-          <!-- Ops Approval -->
           <div>
             <label for="ops_approval" class="block text-xs font-bold text-slate-700 mb-1">
               Ops Approval <span class="text-red-500">*</span>
@@ -394,7 +407,6 @@
             </select>
           </div>
 
-          <!-- Audit Verification (Main Rider Form only) -->
           <div id="auditVerificationGroup">
             <label for="audit_verification" class="block text-xs font-bold text-slate-700 mb-1">
               Audit Verification <span class="text-red-500">*</span>
@@ -407,7 +419,6 @@
             </select>
           </div>
 
-          <!-- Name of Approver -->
           <div>
             <label for="approver_name" class="block text-xs font-bold text-slate-700 mb-1">
               Name of Approver <span class="text-red-500">*</span>
@@ -425,7 +436,6 @@
             </select>
           </div>
 
-          <!-- Remarks -->
           <div>
             <label for="remarks" class="block text-xs font-bold text-slate-700 mb-1">
               Remarks
@@ -1021,7 +1031,7 @@
 
       if (!records || records.length === 0) {
         chipsEl.innerHTML = "";
-        listEl.innerHTML = `<div class="text-xs text-slate-400 py-8 text-center">No drop records yet. Encode a Job Order to see live stats.</div>`;
+        listEl.innerHTML = `<div class="rounded-xl border border-dashed border-slate-200 bg-slate-50/60 text-xs text-slate-400 py-10 px-4 text-center">No drop records yet. Encode a Job Order to see live rider stats.</div>`;
         return;
       }
 
