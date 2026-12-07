@@ -41,6 +41,7 @@ async function initDb() {
       );
     `);
 
+    // Allow backup riders to log the same JO ID
     await pool.query(`
       DROP INDEX IF EXISTS idx_job_orders_jo_number_upper;
     `);
