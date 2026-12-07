@@ -6,19 +6,27 @@
   <title>JO &amp; Rider Dispatch Monitoring</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <style>
+    body {
+      font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+    .num-tabular {
+      font-variant-numeric: tabular-nums;
+    }
+  </style>
 </head>
-<body class="bg-slate-100 text-slate-800 min-h-screen">
+<body class="bg-gradient-to-br from-slate-100 via-slate-100 to-blue-50/40 text-slate-800 min-h-screen antialiased">
   <!-- Mobile Top Bar -->
-  <header class="lg:hidden bg-slate-900 text-white sticky top-0 z-30 px-4 py-3 flex items-center justify-between shadow">
+  <header class="lg:hidden bg-slate-900/95 backdrop-blur text-white sticky top-0 z-30 px-4 py-3 flex items-center justify-between shadow-md border-b border-slate-800">
     <div class="flex items-center gap-2.5">
       <span class="h-2.5 w-2.5 rounded-full bg-emerald-400 animate-pulse"></span>
       <div>
-        <div class="text-sm font-bold leading-tight">JO Dispatch Monitor</div>
+        <div class="text-sm font-bold tracking-tight leading-tight">JO Dispatch Monitor</div>
         <div id="mobileAccessSub" class="text-[11px] text-slate-400">Live Operations &amp; Encoding</div>
       </div>
     </div>
     <button type="button" id="mobileMenuBtn" onclick="toggleMobileSidebar()"
-      class="px-3 py-1.5 rounded-lg bg-slate-800 text-xs font-semibold border border-slate-700">
+      class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-semibold border border-slate-700 transition">
       Menu
     </button>
   </header>
@@ -26,78 +34,80 @@
   <div class="min-h-screen flex">
     <!-- Sidebar -->
     <aside id="sidebar"
-      class="fixed lg:static inset-y-0 left-0 z-40 w-72 bg-white border-r border-slate-200 flex flex-col justify-between transform -translate-x-full lg:translate-x-0 transition-transform duration-200">
+      class="fixed lg:static inset-y-0 left-0 z-40 w-72 bg-white/95 backdrop-blur border-r border-slate-200/90 flex flex-col justify-between transform -translate-x-full lg:translate-x-0 transition-transform duration-200 shadow-sm lg:shadow-none">
       <div class="p-5 space-y-6 overflow-y-auto">
         <!-- Brand Header -->
         <div class="flex items-center justify-between">
-          <div class="flex items-center gap-2.5">
-            <div class="h-9 w-9 rounded-xl bg-blue-600 text-white flex items-center justify-center font-bold text-sm shadow-sm">
+          <div class="flex items-center gap-3">
+            <div class="h-10 w-10 rounded-2xl bg-gradient-to-br from-blue-600 to-indigo-600 text-white flex items-center justify-center font-extrabold text-sm shadow-md shadow-blue-600/20">
               JO
             </div>
             <div>
-              <div class="text-sm font-extrabold text-slate-900">Dispatch Control</div>
-              <div id="activeProfileBadge" class="text-[11px] text-emerald-600 font-medium flex items-center gap-1">
+              <div class="text-sm font-extrabold tracking-tight text-slate-900">Dispatch Control</div>
+              <div id="activeProfileBadge" class="text-[11px] text-emerald-600 font-semibold flex items-center gap-1.5 mt-0.5">
                 <span class="h-1.5 w-1.5 rounded-full bg-emerald-500"></span> System Active
               </div>
             </div>
           </div>
-          <button type="button" onclick="toggleMobileSidebar()" class="lg:hidden text-slate-400 hover:text-slate-700 text-sm font-bold">✕</button>
+          <button type="button" onclick="toggleMobileSidebar()" class="lg:hidden text-slate-400 hover:text-slate-700 text-sm font-bold p-1">✕</button>
         </div>
 
         <!-- Primary Navigation -->
-        <nav class="space-y-1">
+        <nav class="space-y-1.5">
           <button type="button" id="nav-dashboard" onclick="navigateTo('dashboard')"
             class="w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-sm font-semibold transition">
             <span>Dashboard</span>
-            <span class="text-[11px] px-2 py-0.5 rounded-full bg-slate-100 text-slate-600" id="navCountBadge">0</span>
+            <span class="num-tabular text-[11px] px-2 py-0.5 rounded-full bg-slate-100 text-slate-700 font-bold" id="navCountBadge">0</span>
           </button>
           <button type="button" id="nav-main" onclick="navigateTo('main')"
             class="w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-sm font-semibold transition">
             <span>Main Rider Encoding Form</span>
-            <span class="text-[11px] font-medium opacity-80">MAIN</span>
+            <span class="text-[10px] font-bold tracking-wider px-2 py-0.5 rounded-md bg-blue-50 text-blue-700">MAIN</span>
           </button>
           <button type="button" id="nav-backup" onclick="navigateTo('backup')"
             class="w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-sm font-semibold transition">
             <span>Backup Rider Encoding Form</span>
-            <span class="text-[11px] font-medium opacity-80">BACKUP</span>
+            <span class="text-[10px] font-bold tracking-wider px-2 py-0.5 rounded-md bg-amber-50 text-amber-700">BACKUP</span>
           </button>
         </nav>
 
         <!-- Quick Share Links -->
-        <div class="bg-slate-50 border border-slate-200/90 rounded-2xl p-3.5 space-y-2">
+        <div class="bg-slate-50/90 border border-slate-200/80 rounded-2xl p-3.5 space-y-2">
           <div class="text-[11px] font-bold tracking-wider text-slate-400 uppercase">Quick Share Links</div>
           <button type="button" onclick="copyDirectLink('main', this)"
-            class="w-full text-left px-3 py-2 rounded-xl bg-white hover:bg-blue-50 border border-slate-200 hover:border-blue-300 text-xs font-semibold text-slate-700 flex items-center justify-between transition">
+            class="w-full text-left px-3 py-2 rounded-xl bg-white hover:bg-blue-50/70 border border-slate-200 hover:border-blue-300 text-xs font-semibold text-slate-700 flex items-center justify-between transition shadow-2xs">
             <span>Copy Main Rider Link</span>
-            <span class="text-blue-600">Copy</span>
+            <span class="text-blue-600 font-bold">Copy</span>
           </button>
           <button type="button" onclick="copyDirectLink('backup', this)"
-            class="w-full text-left px-3 py-2 rounded-xl bg-white hover:bg-blue-50 border border-slate-200 hover:border-blue-300 text-xs font-semibold text-slate-700 flex items-center justify-between transition">
+            class="w-full text-left px-3 py-2 rounded-xl bg-white hover:bg-blue-50/70 border border-slate-200 hover:border-blue-300 text-xs font-semibold text-slate-700 flex items-center justify-between transition shadow-2xs">
             <span>Copy Backup Rider Link</span>
-            <span class="text-blue-600">Copy</span>
+            <span class="text-blue-600 font-bold">Copy</span>
           </button>
         </div>
 
         <!-- Add Rider -->
-        <form id="addRiderForm" class="bg-slate-50 border border-slate-200/90 rounded-2xl p-3.5 space-y-2.5">
+        <form id="addRiderForm" class="bg-slate-50/90 border border-slate-200/80 rounded-2xl p-3.5 space-y-2.5">
           <div class="text-[11px] font-bold tracking-wider text-slate-400 uppercase">Add Rider</div>
           <input type="text" id="newRiderName" required placeholder="Rider full name"
-            class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-blue-500" />
+            class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-blue-500 transition" />
           <select id="newRiderType"
-            class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-blue-500">
+            class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-blue-500 transition">
             <option value="MAIN">Main Rider</option>
             <option value="BACKUP">Backup Rider</option>
           </select>
           <button type="submit"
-            class="w-full py-2 px-3 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold transition">
+            class="w-full py-2 px-3 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold transition shadow-2xs">
             + Save Rider
           </button>
           <div id="riderFeedback" class="text-[11px] font-medium hidden"></div>
         </form>
       </div>
 
-      <div class="p-4 border-t border-slate-100 text-[11px] text-slate-400 flex items-center justify-between">
-        <span>PostgreSQL Synced</span>
+      <div class="p-4 border-t border-slate-100 text-[11px] text-slate-400 flex items-center justify-between bg-slate-50/50">
+        <span class="flex items-center gap-1.5">
+          <span class="h-1.5 w-1.5 rounded-full bg-emerald-500"></span> PostgreSQL Synced
+        </span>
         <button type="button" onclick="loadDashboard()" class="text-blue-600 hover:underline font-semibold">Sync Now</button>
       </div>
     </aside>
@@ -105,10 +115,10 @@
     <!-- Main Workspace -->
     <main class="flex-1 p-4 sm:p-6 lg:p-8 max-w-7xl mx-auto w-full space-y-6">
       <!-- Restricted Access Banner -->
-      <div id="restrictedAccessBanner" class="hidden rounded-2xl px-4 py-3 text-xs font-semibold bg-amber-50 text-amber-800 border border-amber-200 flex items-center justify-between gap-2">
+      <div id="restrictedAccessBanner" class="hidden rounded-2xl px-4 py-3 text-xs font-semibold bg-amber-50 text-amber-900 border border-amber-200/90 flex items-center justify-between gap-3 shadow-2xs">
         <span id="restrictedAccessText"></span>
         <button type="button" onclick="resetToFullManagerView()"
-          class="px-2.5 py-1 rounded-lg bg-amber-100 hover:bg-amber-200 text-amber-900 font-bold shrink-0">
+          class="px-3 py-1 rounded-lg bg-amber-200/70 hover:bg-amber-200 text-amber-950 font-bold shrink-0 transition">
           Restore Full View
         </button>
       </div>
@@ -128,10 +138,10 @@
             <button type="button" data-range="week" onclick="setRange('week')"
               class="range-btn px-3.5 py-2 rounded-xl text-xs font-semibold transition">Last 7 Days</button>
             <input type="date" id="customDateInput" onchange="setCustomDate(this.value)"
-              class="px-3 py-1.5 rounded-xl border border-slate-300 text-xs text-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-500" />
+              class="px-3 py-1.5 rounded-xl border border-slate-300 text-xs text-slate-700 bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 transition" />
           </div>
 
-          <div class="flex items-center gap-2">
+          <div class="flex flex-wrap items-center gap-2">
             <button type="button" id="manageAccessModalBtn" onclick="openAccessModal()"
               class="px-3.5 py-2 rounded-xl bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 text-xs font-semibold transition">
               Manage Access
@@ -149,27 +159,27 @@
 
         <!-- KPI Cards -->
         <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
-          <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-5">
+          <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-5 hover:border-slate-300 transition">
             <div class="text-xs font-semibold text-slate-500">Total Job Order</div>
             <div class="mt-2 flex items-baseline justify-between gap-2">
-              <div id="kpiTotalJo" class="text-3xl font-extrabold text-slate-900">0</div>
-              <div id="kpiTotalDrops" class="text-xs font-semibold text-slate-500 bg-slate-100 px-2.5 py-1 rounded-full">0 total drops</div>
+              <div id="kpiTotalJo" class="num-tabular text-3xl font-extrabold tracking-tight text-slate-900">0</div>
+              <div id="kpiTotalDrops" class="num-tabular text-xs font-semibold text-slate-600 bg-slate-100 px-2.5 py-1 rounded-full">0 total drops</div>
             </div>
           </div>
 
-          <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-5">
+          <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-5 hover:border-emerald-200 transition">
             <div class="text-xs font-semibold text-slate-500">Ops Approval</div>
             <div class="mt-2 flex items-baseline justify-between gap-2">
-              <div id="kpiOpsApproved" class="text-3xl font-extrabold text-emerald-600">0</div>
-              <span class="text-[11px] font-semibold text-emerald-700 bg-emerald-50 px-2.5 py-1 rounded-full">Approved</span>
+              <div id="kpiOpsApproved" class="num-tabular text-3xl font-extrabold tracking-tight text-emerald-600">0</div>
+              <span class="text-[11px] font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200/70 px-2.5 py-1 rounded-full">Approved</span>
             </div>
           </div>
 
-          <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-5">
+          <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-5 hover:border-amber-200 transition">
             <div class="text-xs font-semibold text-slate-500">Pending / Reject</div>
             <div class="mt-2 flex items-baseline justify-between gap-2">
-              <div id="kpiPendingReject" class="text-3xl font-extrabold text-amber-600">0</div>
-              <span class="text-[11px] font-semibold text-amber-700 bg-amber-50 px-2.5 py-1 rounded-full">Needs Action</span>
+              <div id="kpiPendingReject" class="num-tabular text-3xl font-extrabold tracking-tight text-amber-600">0</div>
+              <span class="text-[11px] font-semibold text-amber-700 bg-amber-50 border border-amber-200/70 px-2.5 py-1 rounded-full">Needs Action</span>
             </div>
           </div>
         </div>
@@ -178,7 +188,7 @@
         <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-5 sm:p-6 space-y-4">
           <div class="flex flex-wrap items-center justify-between gap-2">
             <div>
-              <h2 class="text-base sm:text-lg font-bold text-slate-900">Drops per Rider per Grocery</h2>
+              <h2 class="text-base sm:text-lg font-bold tracking-tight text-slate-900">Drops per Rider per Grocery</h2>
               <p class="text-xs text-slate-500">Click any rider card to filter Monitoring Records to that rider</p>
             </div>
             <div id="dropsSummaryChips" class="flex flex-wrap items-center gap-1.5"></div>
@@ -199,7 +209,7 @@
           <div class="flex flex-col xl:flex-row xl:items-center justify-between gap-3">
             <div class="flex flex-wrap items-center gap-2">
               <div>
-                <h2 class="text-base sm:text-lg font-bold text-slate-900">Monitoring Records</h2>
+                <h2 class="text-base sm:text-lg font-bold tracking-tight text-slate-900">Monitoring Records</h2>
                 <p class="text-xs text-slate-500">Download coded records by date, week, or month, or update status/approver with Ops PIN</p>
               </div>
               <button type="button" id="clearRiderFilterBtn" onclick="setRiderFilter('')"
@@ -222,15 +232,15 @@
                 Download Month
               </button>
               <input type="text" id="searchInput" oninput="renderRecordsTable()" placeholder="Search JO#, rider, grocery..."
-                class="rounded-xl border border-slate-300 px-3.5 py-2 text-xs w-44 focus:outline-none focus:ring-2 focus:ring-blue-500" />
+                class="rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-xs w-44 focus:outline-none focus:ring-2 focus:ring-blue-500 transition" />
               <select id="formTypeFilter" onchange="renderRecordsTable()"
-                class="rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-medium focus:outline-none focus:ring-2 focus:ring-blue-500">
+                class="rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-medium focus:outline-none focus:ring-2 focus:ring-blue-500 transition">
                 <option value="ALL">All Forms</option>
                 <option value="MAIN">MAIN</option>
                 <option value="BACKUP">BACKUP</option>
               </select>
               <select id="approverFilter" onchange="renderRecordsTable()"
-                class="rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-medium focus:outline-none focus:ring-2 focus:ring-blue-500">
+                class="rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-medium focus:outline-none focus:ring-2 focus:ring-blue-500 transition">
                 <option value="ALL">All Approvers</option>
                 <option value="Robina">Robina</option>
                 <option value="Eric">Eric</option>
@@ -241,7 +251,7 @@
                 <option value="Cossaine">Cossaine</option>
               </select>
               <select id="statusFilter" onchange="renderRecordsTable()"
-                class="rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-medium focus:outline-none focus:ring-2 focus:ring-blue-500">
+                class="rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-medium focus:outline-none focus:ring-2 focus:ring-blue-500 transition">
                 <option value="ALL">All Status</option>
                 <option value="APPROVED">Approved</option>
                 <option value="NOT_APPROVED">Not Approved</option>
@@ -250,10 +260,23 @@
             </div>
           </div>
 
+          <!-- Admin Audit Quick Flag Strip -->
+          <div id="auditFlagBar" class="flex flex-wrap items-center justify-between gap-2 bg-slate-50/90 border border-slate-200/80 rounded-xl px-3.5 py-2.5 text-xs">
+            <div class="flex flex-wrap items-center gap-2">
+              <span class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Admin Audit:</span>
+              <button type="button" id="toggleAuditFlagBtn" onclick="toggleAuditFlagFilter()"
+                class="px-2.5 py-1 rounded-lg font-semibold border transition bg-white text-slate-700 border-slate-200 hover:border-amber-300 hover:bg-amber-50/60">
+                Flagged Items (<span id="auditFlagCount" class="num-tabular font-extrabold">0</span>)
+              </button>
+              <span id="auditFlagBreakdown" class="text-[11px] text-slate-500"></span>
+            </div>
+            <span class="text-[11px] text-slate-400">Flags: duplicate JO ID, drop spikes, or unremarked Reject/Not Approved</span>
+          </div>
+
           <div class="overflow-x-auto">
             <table class="w-full text-left border-collapse">
               <thead>
-                <tr class="border-b border-slate-200 text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                <tr class="border-b border-slate-200 text-[11px] font-bold uppercase tracking-wider text-slate-500 bg-slate-50/60">
                   <th class="py-3 px-3">Date</th>
                   <th class="py-3 px-3">JO ID</th>
                   <th class="py-3 px-3">Type</th>
@@ -292,7 +315,7 @@
         <form id="joEncodingForm" class="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-5 sm:p-6 space-y-4">
           <div class="border-b border-slate-100 pb-3 flex items-center justify-between gap-2">
             <div>
-              <h2 id="formTitle" class="text-lg font-extrabold text-slate-900">Main Rider Encoding Form</h2>
+              <h2 id="formTitle" class="text-lg font-extrabold tracking-tight text-slate-900">Main Rider Encoding Form</h2>
               <p id="formSubtitle" class="text-xs text-slate-500 mt-0.5">
                 Encode Main Rider job order details, approval status, and audit verification.
               </p>
@@ -306,7 +329,7 @@
               Job Order ID <span class="text-red-500">*</span>
             </label>
             <input type="text" id="jo_number" name="jo_number" required placeholder="e.g. JO-2026-001"
-              class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm uppercase focus:outline-none focus:ring-2 focus:ring-blue-500" />
+              class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm uppercase focus:outline-none focus:ring-2 focus:ring-blue-500 transition" />
           </div>
 
           <!-- Grocery Name (Plain text input) -->
@@ -315,7 +338,7 @@
               Grocery Name <span class="text-red-500">*</span>
             </label>
             <input type="text" id="grocery_name" name="grocery_name" required placeholder="Enter grocery / store name"
-              class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" />
+              class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 transition" />
           </div>
 
           <!-- Number of Delivery Drops -->
@@ -324,7 +347,7 @@
               Number of Delivery Drops <span class="text-red-500">*</span>
             </label>
             <input type="number" id="number_of_drops" name="number_of_drops" min="1" step="1" required placeholder="e.g. 5"
-              class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" />
+              class="num-tabular w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 transition" />
           </div>
 
           <!-- MAIN RIDER: Riders Name -->
@@ -333,7 +356,7 @@
               Riders Name <span class="text-red-500">*</span>
             </label>
             <input type="text" id="rider_name_main" name="rider_name_main" list="ridersDatalist" placeholder="Enter main rider's name"
-              class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" />
+              class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 transition" />
           </div>
 
           <!-- BACKUP RIDER: Primary & Secondary Rider Name -->
@@ -343,7 +366,7 @@
                 Primary Rider Name <span class="text-red-500">*</span>
               </label>
               <input type="text" id="primary_rider_name" name="primary_rider_name" list="ridersDatalist" placeholder="Enter primary rider's name"
-                class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" />
+                class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 transition" />
             </div>
 
             <div>
@@ -351,7 +374,7 @@
                 Secondary Rider Name <span class="text-red-500">*</span>
               </label>
               <input type="text" id="secondary_rider_name" name="secondary_rider_name" placeholder="Enter secondary rider's name"
-                class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" />
+                class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 transition" />
             </div>
           </div>
 
@@ -363,7 +386,7 @@
               Ops Approval <span class="text-red-500">*</span>
             </label>
             <select id="ops_approval" name="ops_approval" required
-              class="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+              class="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 transition">
               <option value="" selected disabled>Select</option>
               <option value="Approved">Approved</option>
               <option value="Not Approved">Not Approved</option>
@@ -377,7 +400,7 @@
               Audit Verification <span class="text-red-500">*</span>
             </label>
             <select id="audit_verification" name="audit_verification"
-              class="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+              class="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 transition">
               <option value="" selected disabled>Select</option>
               <option value="Approved">Approved</option>
               <option value="Not Approved">Not Approved</option>
@@ -390,7 +413,7 @@
               Name of Approver <span class="text-red-500">*</span>
             </label>
             <select id="approver_name" name="approver_name" required
-              class="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+              class="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 transition">
               <option value="" selected disabled>Select</option>
               <option value="Robina">Robina</option>
               <option value="Eric">Eric</option>
@@ -408,7 +431,7 @@
               Remarks
             </label>
             <textarea id="remarks" name="remarks" rows="3" placeholder="Optional notes or remarks..."
-              class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"></textarea>
+              class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 transition"></textarea>
           </div>
 
           <div class="pt-2 flex flex-col sm:flex-row gap-3">
@@ -427,14 +450,14 @@
   </div>
 
   <!-- Manager Access Modal (No coworker sign-in required) -->
-  <div id="managerAccessModal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-[1px] flex items-center justify-center p-4">
-    <div class="bg-white rounded-2xl border border-slate-200 shadow-xl w-full max-w-md p-5 sm:p-6 space-y-4">
+  <div id="managerAccessModal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-[2px] flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl border border-slate-200 shadow-2xl w-full max-w-md p-5 sm:p-6 space-y-4">
       <div class="flex items-center justify-between border-b border-slate-100 pb-3">
         <div>
-          <h3 class="text-base font-extrabold text-slate-900">Manager Access Control</h3>
+          <h3 class="text-base font-extrabold tracking-tight text-slate-900">Manager Access Control</h3>
           <p class="text-xs text-slate-500">Choose which parts each coworker can access (no coworker sign-in needed)</p>
         </div>
-        <button type="button" onclick="closeAccessModal()" class="text-slate-400 hover:text-slate-700 font-bold text-sm">✕</button>
+        <button type="button" onclick="closeAccessModal()" class="text-slate-400 hover:text-slate-700 font-bold text-sm p-1">✕</button>
       </div>
 
       <div class="flex items-center justify-between bg-slate-50 rounded-xl px-3.5 py-2.5 border border-slate-200/80">
@@ -448,7 +471,7 @@
       <div class="space-y-1.5">
         <label for="grantCoworkerName" class="block text-xs font-bold text-slate-700">Coworker Name</label>
         <input type="text" id="grantCoworkerName" placeholder="e.g. Marco or Ana"
-          class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-blue-500" />
+          class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-blue-500 transition" />
       </div>
 
       <div class="space-y-2">
@@ -479,11 +502,11 @@
 
       <div class="grid grid-cols-2 gap-2.5 pt-1">
         <button type="button" onclick="saveCoworkerAccess()"
-          class="py-2.5 px-3 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold transition">
+          class="py-2.5 px-3 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold transition shadow-2xs">
           Save Access
         </button>
         <button type="button" onclick="applyCoworkerToCurrentSession()"
-          class="py-2.5 px-3 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold transition">
+          class="py-2.5 px-3 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold transition shadow-2xs">
           Apply Here
         </button>
       </div>
@@ -504,6 +527,7 @@
     let currentRange = "all";
     let currentCustomDate = "";
     let selectedRiderFilter = "";
+    let auditFlagOnly = false;
     let cachedOpsPin = "";
 
     let activeProfile = {
@@ -544,6 +568,73 @@
         .replace(/"/g, "&quot;");
     }
 
+    function computeAuditMeta(records) {
+      const joCounts = new Map();
+      const dropsList = [];
+
+      (records || []).forEach((r) => {
+        const joKey = String(r.jo_number || "").trim().toUpperCase();
+        if (joKey) joCounts.set(joKey, (joCounts.get(joKey) || 0) + 1);
+        dropsList.push(Number(r.number_of_drops || 0));
+      });
+
+      const avgDrops =
+        dropsList.length > 0
+          ? dropsList.reduce((a, b) => a + b, 0) / dropsList.length
+          : 0;
+      const spikeThreshold = Math.max(15, Math.ceil(avgDrops * 2.2));
+
+      const flagsById = new Map();
+      let dupCount = 0;
+      let spikeCount = 0;
+      let unremarkedCount = 0;
+
+      (records || []).forEach((r) => {
+        const reasons = [];
+        const joKey = String(r.jo_number || "").trim().toUpperCase();
+        if (joKey && (joCounts.get(joKey) || 0) > 1) {
+          reasons.push("Duplicate JO");
+          dupCount += 1;
+        }
+
+        const drops = Number(r.number_of_drops || 0);
+        if (dropsList.length >= 3 && drops >= spikeThreshold) {
+          reasons.push(`High Drops (${drops})`);
+          spikeCount += 1;
+        }
+
+        const opsStatus = extractOpsStatus(r);
+        const rawRemarks = String(r.remarks || "")
+          .replace(/^Ops Approval:\s*(Approved|Not Approved|Reject)\s*\|?\s*/i, "")
+          .trim();
+        if ((opsStatus === "REJECT" || opsStatus === "NOT_APPROVED") && !rawRemarks) {
+          reasons.push("Missing Remark");
+          unremarkedCount += 1;
+        }
+
+        if (reasons.length > 0) {
+          flagsById.set(r.id, reasons);
+        }
+      });
+
+      return {
+        flagsById,
+        totalFlagged: flagsById.size,
+        dupCount,
+        spikeCount,
+        unremarkedCount,
+      };
+    }
+
+    function toggleAuditFlagFilter() {
+      auditFlagOnly = !auditFlagOnly;
+      const btn = document.getElementById("toggleAuditFlagBtn");
+      btn.className = auditFlagOnly
+        ? "px-2.5 py-1 rounded-lg font-bold border transition bg-amber-100 text-amber-900 border-amber-300"
+        : "px-2.5 py-1 rounded-lg font-semibold border transition bg-white text-slate-700 border-slate-200 hover:border-amber-300 hover:bg-amber-50/60";
+      renderRecordsTable();
+    }
+
     function applyPermissionUi() {
       const canDash = hasPerm("dashboard");
       const canMain = hasPerm("main");
@@ -570,14 +661,14 @@
       if (activeProfile.isRestricted) {
         const permsLabel = activeProfile.permissions.join(", ") || "none";
         badge.innerHTML = `<span class="h-1.5 w-1.5 rounded-full bg-amber-500"></span> ${escapeHtml(activeProfile.coworker_name || "Limited")}`;
-        badge.className = "text-[11px] text-amber-700 font-semibold flex items-center gap-1";
+        badge.className = "text-[11px] text-amber-700 font-semibold flex items-center gap-1.5 mt-0.5";
         mobileSub.textContent = `Access: ${activeProfile.coworker_name || "Coworker"}`;
 
         bannerText.textContent = `Authorized access active for ${activeProfile.coworker_name || "coworker"}: ${permsLabel}.`;
         banner.classList.remove("hidden");
       } else {
         badge.innerHTML = `<span class="h-1.5 w-1.5 rounded-full bg-emerald-500"></span> System Active`;
-        badge.className = "text-[11px] text-emerald-600 font-medium flex items-center gap-1";
+        badge.className = "text-[11px] text-emerald-600 font-semibold flex items-center gap-1.5 mt-0.5";
         mobileSub.textContent = "Live Operations & Encoding";
         banner.classList.add("hidden");
       }
@@ -807,7 +898,7 @@
         const btn = document.getElementById(`nav-${key}`);
         const active = key === view;
         btn.className = active
-          ? "w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-sm font-bold bg-blue-600 text-white shadow-sm transition"
+          ? "w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-sm font-bold bg-blue-600 text-white shadow-sm shadow-blue-600/20 transition"
           : "w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-sm font-semibold text-slate-600 hover:bg-slate-100 transition";
       });
 
@@ -962,8 +1053,8 @@
       const grandDrops = riders.reduce((sum, item) => sum + item.totalDrops, 0);
 
       chipsEl.innerHTML = `
-        <span class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-blue-50 text-blue-700">${riders.length} Active Riders</span>
-        <span class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-slate-100 text-slate-700">${grandDrops} Total Drops</span>
+        <span class="num-tabular px-2.5 py-1 rounded-full text-[11px] font-bold bg-blue-50 text-blue-700 border border-blue-200/70">${riders.length} Active Riders</span>
+        <span class="num-tabular px-2.5 py-1 rounded-full text-[11px] font-bold bg-slate-100 text-slate-700">${grandDrops} Total Drops</span>
       `;
 
       listEl.innerHTML = riders
@@ -971,7 +1062,7 @@
           const isSelected = selectedRiderFilter === item.riderName;
           const pct = grandDrops ? Math.round((item.totalDrops / grandDrops) * 100) : 0;
           const groceryTags = Array.from(item.groceries.entries())
-            .map(([g, d]) => `<span class="px-2 py-0.5 rounded-md bg-white border border-slate-200 text-[10px] font-medium text-slate-600">${escapeHtml(g)}: <b>${d}</b></span>`)
+            .map(([g, d]) => `<span class="num-tabular px-2 py-0.5 rounded-md bg-white border border-slate-200 text-[10px] font-medium text-slate-600">${escapeHtml(g)}: <b>${d}</b></span>`)
             .join("");
 
           return `
@@ -979,18 +1070,18 @@
               class="w-full text-left p-3 rounded-xl border transition space-y-1.5 ${
                 isSelected
                   ? "bg-blue-50/90 border-blue-400 ring-2 ring-blue-200"
-                  : "bg-slate-50 hover:bg-slate-100/80 border-slate-200/80"
+                  : "bg-slate-50/80 hover:bg-slate-100/80 border-slate-200/80"
               }">
               <div class="flex items-center justify-between gap-2">
                 <span class="text-xs font-bold text-slate-900 truncate">${escapeHtml(item.riderName)}</span>
-                <span class="text-xs font-extrabold text-blue-600 shrink-0">${item.totalDrops} drops</span>
+                <span class="num-tabular text-xs font-extrabold text-blue-600 shrink-0">${item.totalDrops} drops</span>
               </div>
-              <div class="flex items-center justify-between text-[10px] text-slate-500 font-medium">
+              <div class="num-tabular flex items-center justify-between text-[10px] text-slate-500 font-medium">
                 <span>${item.totalJOs} JO (${item.mainCount} Main • ${item.backupCount} Backup)</span>
                 <span>${pct}% share</span>
               </div>
               <div class="w-full bg-slate-200 h-1.5 rounded-full overflow-hidden">
-                <div class="bg-blue-600 h-1.5 rounded-full" style="width: ${pct}%"></div>
+                <div class="bg-gradient-to-r from-blue-600 to-indigo-500 h-1.5 rounded-full" style="width: ${pct}%"></div>
               </div>
               <div class="flex flex-wrap gap-1 pt-0.5">${groceryTags}</div>
             </button>`;
@@ -1045,7 +1136,17 @@
       const formTypeFilter = document.getElementById("formTypeFilter").value;
       const approverFilter = document.getElementById("approverFilter").value;
 
+      const auditMeta = computeAuditMeta(allRecords);
+      document.getElementById("auditFlagCount").textContent = auditMeta.totalFlagged;
+      const breakdownParts = [];
+      if (auditMeta.dupCount) breakdownParts.push(`${auditMeta.dupCount} dup JO`);
+      if (auditMeta.spikeCount) breakdownParts.push(`${auditMeta.spikeCount} drop spike`);
+      if (auditMeta.unremarkedCount) breakdownParts.push(`${auditMeta.unremarkedCount} missing remark`);
+      document.getElementById("auditFlagBreakdown").textContent = breakdownParts.join(" • ");
+
       const filtered = allRecords.filter((row) => {
+        if (auditFlagOnly && !auditMeta.flagsById.has(row.id)) return false;
+
         if (selectedRiderFilter) {
           const matchesPrimary = row.rider_name === selectedRiderFilter;
           const matchesSecondary = row.secondary_rider_name === selectedRiderFilter;
@@ -1085,6 +1186,13 @@
       tbody.innerHTML = filtered
         .map((row) => {
           const opsStatus = extractOpsStatus(row);
+          const rowFlags = auditMeta.flagsById.get(row.id) || [];
+          const hasFlag = rowFlags.length > 0;
+
+          const flagPills = rowFlags
+            .map((f) => `<span class="inline-block mt-1 mr-1 px-1.5 py-0.5 rounded bg-amber-100 text-amber-900 text-[10px] font-bold">${escapeHtml(f)}</span>`)
+            .join("");
+
           const ridersDisplay =
             row.form_type === "BACKUP" && row.secondary_rider_name
               ? `<div><span class="font-semibold text-slate-800">${escapeHtml(row.rider_name)}</span> <span class="text-[10px] text-slate-400">(Primary)</span></div>
@@ -1097,17 +1205,20 @@
           ).join("");
 
           return `
-            <tr class="hover:bg-slate-50/80 transition">
-              <td class="py-3 px-3 text-slate-500 whitespace-nowrap">${escapeHtml(getRecordDateStr(row) || "-")}</td>
-              <td class="py-3 px-3 font-bold text-slate-900 whitespace-nowrap">${escapeHtml(row.jo_number)}</td>
+            <tr class="${hasFlag ? "bg-amber-50/45 hover:bg-amber-50/80" : "hover:bg-slate-50/80"} transition">
+              <td class="num-tabular py-3 px-3 text-slate-500 whitespace-nowrap">${escapeHtml(getRecordDateStr(row) || "-")}</td>
+              <td class="py-3 px-3 font-bold text-slate-900 whitespace-nowrap">
+                <div>${escapeHtml(row.jo_number)}</div>
+                ${flagPills}
+              </td>
               <td class="py-3 px-3 whitespace-nowrap">
                 <span class="px-2 py-0.5 rounded-md text-[10px] font-bold ${
-                  row.form_type === "BACKUP" ? "bg-amber-50 text-amber-700" : "bg-blue-50 text-blue-700"
+                  row.form_type === "BACKUP" ? "bg-amber-50 text-amber-700 border border-amber-200/70" : "bg-blue-50 text-blue-700 border border-blue-200/70"
                 }">${escapeHtml(row.form_type)}</span>
               </td>
               <td class="py-3 px-3 font-medium text-slate-700">${escapeHtml(row.grocery_name)}</td>
               <td class="py-3 px-3">${ridersDisplay}</td>
-              <td class="py-3 px-3 font-bold text-slate-900">${Number(row.number_of_drops)}</td>
+              <td class="num-tabular py-3 px-3 font-bold text-slate-900">${Number(row.number_of_drops)}</td>
               <td class="py-3 px-3 whitespace-nowrap">
                 <select ${disabledAttr} onchange="quickUpdateOpsStatus(${row.id}, this.value)"
                   class="rounded-lg border border-slate-200 bg-white px-2 py-1 text-xs font-semibold disabled:opacity-60 focus:outline-none focus:ring-2 focus:ring-blue-500">
