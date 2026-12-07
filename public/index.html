@@ -14,399 +14,489 @@
   </style>
 </head>
 <body class="bg-[#f4f7fb] text-slate-800 min-h-screen antialiased">
-  <!-- Top Bar -->
-  <header class="sticky top-0 z-30 h-14 bg-white border-b border-slate-200/90 px-4 lg:px-6 flex items-center justify-between gap-3">
-    <div class="flex items-center gap-3">
-      <button type="button" onclick="window.toggleSidebar()"
-        class="lg:hidden px-2.5 py-1.5 rounded-lg border border-slate-200 bg-slate-50 text-slate-700 text-xs font-semibold cursor-pointer">
-        Menu
-      </button>
-      <div class="flex items-center gap-2.5">
-        <div class="h-8 w-8 rounded-xl bg-blue-600 text-white font-extrabold text-xs flex items-center justify-center shadow-2xs">
+  <!-- WELCOME / NAME SELECTION SCREEN (SHOWN UNTIL MANAGER OR APPROVED COWORKER IS SELECTED) -->
+  <div id="accessGate" class="min-h-screen flex items-center justify-center p-4 bg-[#f4f7fb]">
+    <div class="bg-white rounded-3xl border border-slate-200/90 shadow-sm w-full max-w-md p-6 sm:p-8 space-y-6">
+      <div class="flex items-center gap-3">
+        <div class="h-10 w-10 rounded-2xl bg-blue-600 text-white font-extrabold text-sm flex items-center justify-center">
           JO
         </div>
-        <div class="leading-tight">
-          <div class="text-sm font-extrabold text-slate-900 tracking-tight">Job Order Hub</div>
-          <div id="roleSubtitle" class="text-[11px] text-slate-400 hidden sm:block">Manager • Full Access</div>
+        <div>
+          <h1 class="text-lg font-extrabold text-slate-900">Job Order Hub</h1>
+          <p class="text-xs text-slate-500">Select your name or sign in as Manager</p>
         </div>
       </div>
+
+      <div id="gateError" class="hidden rounded-xl bg-rose-50 border border-rose-200 px-3.5 py-2.5 text-xs font-semibold text-rose-700"></div>
+
+      <!-- Coworker Name Selection (Only names added by Manager appear here) -->
+      <div class="space-y-2.5">
+        <label for="coworkerSelect" class="block text-xs font-bold text-slate-700">Coworker Name</label>
+        <select id="coworkerSelect" class="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm font-semibold text-slate-800">
+          <option value="">Loading authorized names...</option>
+        </select>
+        <button type="button" onclick="window.enterAsCoworker()"
+          class="w-full bg-blue-600 hover:bg-blue-700 text-white font-bold py-2.5 rounded-xl text-sm cursor-pointer">
+          Continue as Coworker
+        </button>
+      </div>
+
+      <div class="relative flex items-center py-1">
+        <div class="flex-grow border-t border-slate-200"></div>
+        <span class="shrink mx-3 text-[11px] font-bold uppercase text-slate-400">Manager Only</span>
+        <div class="flex-grow border-t border-slate-200"></div>
+      </div>
+
+      <!-- Manager Unlock -->
+      <form id="managerLoginForm" class="space-y-2.5">
+        <label for="managerKeyInput" class="block text-xs font-bold text-slate-700">Manager Passcode</label>
+        <input type="password" id="managerKeyInput" placeholder="Enter manager passcode"
+          class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm" />
+        <button type="submit"
+          class="w-full bg-slate-900 hover:bg-slate-800 text-white font-bold py-2.5 rounded-xl text-sm cursor-pointer">
+          Enter as Manager (Full Control)
+        </button>
+      </form>
     </div>
+  </div>
 
-    <!-- Global Search -->
-    <div class="flex-1 max-w-md hidden md:block">
-      <input type="text" id="topSearch" oninput="window.syncTopSearch(this.value)"
-        placeholder="Search JO ID, rider, grocery, approver..."
-        class="w-full rounded-xl bg-slate-100/80 border border-slate-200/80 px-3.5 py-1.5 text-xs text-slate-700 placeholder:text-slate-400 focus:outline-none focus:bg-white focus:border-blue-500" />
-    </div>
-
-    <!-- Right Controls -->
-    <div class="flex items-center gap-2">
-      <select id="topRoleSelect" onchange="window.switchActiveRole(this.value)"
-        title="Active Workspace Role"
-        class="rounded-xl border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-xs font-bold text-slate-700 focus:outline-none focus:border-blue-500 cursor-pointer">
-        <option value="manager">Role: Manager</option>
-        <option value="encoder">Role: JO Encoder</option>
-        <option value="approver">Role: Ops Approver</option>
-        <option value="viewer">Role: Viewer</option>
-      </select>
-
-      <button type="button" id="topBtnMain" onclick="window.setView('main')"
-        class="px-3 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold shadow-2xs cursor-pointer">
-        + Main Rider JO
-      </button>
-      <button type="button" id="topBtnBackup" onclick="window.setView('backup')"
-        class="hidden sm:inline-flex px-3 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-xs font-bold shadow-2xs cursor-pointer">
-        + Backup Rider JO
-      </button>
-    </div>
-  </header>
-
-  <div class="min-h-[calc(100vh-3.5rem)] flex">
-    <!-- Left Sidebar -->
-    <aside id="sidebar"
-      class="fixed lg:static inset-y-0 left-0 z-40 w-64 bg-white border-r border-slate-200/90 flex flex-col justify-between overflow-y-auto transform -translate-x-full lg:translate-x-0 transition-transform duration-150 shrink-0">
-      <div class="p-4 space-y-6">
-        <div class="flex items-center justify-between lg:hidden pb-2 border-b border-slate-100">
-          <span class="text-xs font-bold text-slate-700">Navigation</span>
-          <button type="button" onclick="window.toggleSidebar()" class="text-slate-400 hover:text-slate-700 text-xs font-bold cursor-pointer">✕</button>
-        </div>
-
-        <nav class="space-y-1">
-          <div class="px-2 text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-1">Pages</div>
-
-          <button type="button" onclick="window.setView('dashboard')" id="navDash"
-            class="w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-xs font-bold bg-blue-50 text-blue-600 cursor-pointer">
-            <span>Dashboard</span>
-            <span id="navJoCount" class="tabular px-2 py-0.5 rounded-full bg-blue-600 text-white text-[10px]">0</span>
-          </button>
-
-          <button type="button" onclick="window.setView('main')" id="navMain"
-            class="w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-xs font-semibold text-slate-600 hover:bg-slate-50 hover:text-slate-900 cursor-pointer">
-            <span>Main Rider JO</span>
-            <span class="px-1.5 py-0.5 rounded bg-blue-50 text-blue-700 text-[10px] font-bold">MAIN</span>
-          </button>
-
-          <button type="button" onclick="window.setView('backup')" id="navBackup"
-            class="w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-xs font-semibold text-slate-600 hover:bg-slate-50 hover:text-slate-900 cursor-pointer">
-            <span>Backup Rider JO</span>
-            <span class="px-1.5 py-0.5 rounded bg-amber-50 text-amber-700 text-[10px] font-bold">BACKUP</span>
-          </button>
-
-          <button type="button" onclick="window.setView('access')" id="navAccess"
-            class="w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-xs font-semibold text-slate-600 hover:bg-slate-50 hover:text-slate-900 cursor-pointer">
-            <span>Coworker Access</span>
-            <span class="px-1.5 py-0.5 rounded bg-slate-100 text-slate-700 text-[10px] font-bold">MGR</span>
-          </button>
-        </nav>
-
-        <!-- Download CSV by Period -->
-        <div id="csvSidebarSection" class="pt-4 border-t border-slate-100 space-y-2">
-          <div class="px-2 text-[11px] font-bold uppercase tracking-wider text-slate-400">Download CSV</div>
-          <div class="grid grid-cols-3 gap-1.5">
-            <button type="button" onclick="window.downloadPeriodCsv('today')"
-              class="px-2 py-2 rounded-xl border border-slate-200 bg-slate-50 hover:bg-blue-50 hover:border-blue-200 hover:text-blue-700 text-[11px] font-bold text-slate-700 text-center cursor-pointer">
-              Day
-            </button>
-            <button type="button" onclick="window.downloadPeriodCsv('week')"
-              class="px-2 py-2 rounded-xl border border-slate-200 bg-slate-50 hover:bg-blue-50 hover:border-blue-200 hover:text-blue-700 text-[11px] font-bold text-slate-700 text-center cursor-pointer">
-              Week
-            </button>
-            <button type="button" onclick="window.downloadPeriodCsv('month')"
-              class="px-2 py-2 rounded-xl border border-slate-200 bg-slate-50 hover:bg-blue-50 hover:border-blue-200 hover:text-blue-700 text-[11px] font-bold text-slate-700 text-center cursor-pointer">
-              Month
-            </button>
+  <!-- MAIN APPLICATION SHELL -->
+  <div id="appShell" class="hidden min-h-screen flex flex-col">
+    <!-- Top Bar -->
+    <header class="sticky top-0 z-30 h-14 bg-white border-b border-slate-200/90 px-4 lg:px-6 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <button type="button" onclick="window.toggleSidebar()"
+          class="lg:hidden px-2.5 py-1.5 rounded-lg border border-slate-200 bg-slate-50 text-slate-700 text-xs font-semibold cursor-pointer">
+          Menu
+        </button>
+        <div class="flex items-center gap-2.5">
+          <div class="h-8 w-8 rounded-xl bg-blue-600 text-white font-extrabold text-xs flex items-center justify-center shadow-2xs">
+            JO
           </div>
-          <button type="button" onclick="window.downloadPeriodCsv('all')"
-            class="w-full px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold cursor-pointer">
-            Download All Records (CSV)
-          </button>
+          <div class="leading-tight">
+            <div class="text-sm font-extrabold text-slate-900 tracking-tight">Job Order Hub</div>
+            <div id="activeUserLabel" class="text-[11px] text-slate-500 font-semibold">Manager</div>
+          </div>
         </div>
       </div>
 
-      <div class="p-4 border-t border-slate-100 text-[11px] text-slate-400 flex items-center justify-between">
-        <span>PostgreSQL Sync</span>
-        <span id="apiStatusLabel" class="font-bold text-emerald-600">Ready</span>
+      <!-- Global Search -->
+      <div class="flex-1 max-w-md hidden md:block">
+        <input type="text" id="topSearch" oninput="window.syncTopSearch(this.value)"
+          placeholder="Search JO ID, rider, grocery, approver..."
+          class="w-full rounded-xl bg-slate-100/80 border border-slate-200/80 px-3.5 py-1.5 text-xs text-slate-700 placeholder:text-slate-400 focus:outline-none focus:bg-white focus:border-blue-500" />
       </div>
-    </aside>
 
-    <!-- Main Content -->
-    <main class="flex-1 p-4 sm:p-6 lg:p-7 max-w-[1440px] w-full mx-auto space-y-6 min-w-0">
-      <div id="toast" class="hidden rounded-2xl px-4 py-3 text-xs font-semibold border"></div>
+      <!-- Right Controls -->
+      <div class="flex items-center gap-2">
+        <button type="button" id="topBtnMain" onclick="window.setView('main')"
+          class="px-3 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold shadow-2xs cursor-pointer">
+          + Main Rider JO
+        </button>
+        <button type="button" id="topBtnBackup" onclick="window.setView('backup')"
+          class="hidden sm:inline-flex px-3 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-xs font-bold shadow-2xs cursor-pointer">
+          + Backup Rider JO
+        </button>
+        <button type="button" onclick="window.switchUser()"
+          class="px-3 py-1.5 rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-700 text-xs font-bold cursor-pointer">
+          Switch User
+        </button>
+      </div>
+    </header>
 
-      <!-- DASHBOARD -->
-      <section id="dashboardSection" class="space-y-6">
-        <div class="flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <h1 class="text-xl sm:text-2xl font-extrabold text-slate-900 tracking-tight">Dispatch Overview</h1>
-            <p class="text-xs text-slate-500 mt-0.5">Monitor job orders, rider drops per grocery, approvals, and CSV exports.</p>
+    <div class="flex-1 flex">
+      <!-- Left Sidebar -->
+      <aside id="sidebar"
+        class="fixed lg:static inset-y-0 left-0 z-40 w-64 bg-white border-r border-slate-200/90 flex flex-col justify-between overflow-y-auto transform -translate-x-full lg:translate-x-0 transition-transform duration-150 shrink-0">
+        <div class="p-4 space-y-6">
+          <div class="flex items-center justify-between lg:hidden pb-2 border-b border-slate-100">
+            <span class="text-xs font-bold text-slate-700">Navigation</span>
+            <button type="button" onclick="window.toggleSidebar()" class="text-slate-400 hover:text-slate-700 text-xs font-bold cursor-pointer">✕</button>
           </div>
 
-          <div class="flex flex-wrap items-center gap-2">
-            <!-- View Range Switcher -->
-            <div class="flex items-center gap-1 bg-white p-1 rounded-2xl border border-slate-200/90 shadow-2xs">
-              <button type="button" data-range="today" onclick="window.changeRange('today')"
-                class="range-btn px-3 py-1.5 rounded-xl text-xs font-semibold text-slate-600 hover:bg-slate-100 cursor-pointer">Day</button>
-              <button type="button" data-range="week" onclick="window.changeRange('week')"
-                class="range-btn px-3 py-1.5 rounded-xl text-xs font-semibold text-slate-600 hover:bg-slate-100 cursor-pointer">Week</button>
-              <button type="button" data-range="month" onclick="window.changeRange('month')"
-                class="range-btn px-3 py-1.5 rounded-xl text-xs font-semibold text-slate-600 hover:bg-slate-100 cursor-pointer">Month</button>
-              <button type="button" data-range="all" onclick="window.changeRange('all')"
-                class="range-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-blue-600 text-white cursor-pointer">All</button>
-              <input type="date" id="customDate" onchange="window.changeCustomDate(this.value)"
-                class="px-2.5 py-1 rounded-xl border border-slate-200 text-xs text-slate-700" />
-            </div>
+          <nav class="space-y-1">
+            <div class="px-2 text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-1">Pages</div>
 
-            <!-- Direct CSV Download Buttons -->
-            <div id="topCsvGroup" class="flex items-center gap-1.5 bg-white p-1 rounded-2xl border border-slate-200/90 shadow-2xs">
+            <button type="button" onclick="window.setView('dashboard')" id="navDash"
+              class="w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-xs font-bold bg-blue-50 text-blue-600 cursor-pointer">
+              <span>Dashboard</span>
+              <span id="navJoCount" class="tabular px-2 py-0.5 rounded-full bg-blue-600 text-white text-[10px]">0</span>
+            </button>
+
+            <button type="button" onclick="window.setView('main')" id="navMain"
+              class="w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-xs font-semibold text-slate-600 hover:bg-slate-50 hover:text-slate-900 cursor-pointer">
+              <span>Main Rider JO</span>
+              <span class="px-1.5 py-0.5 rounded bg-blue-50 text-blue-700 text-[10px] font-bold">MAIN</span>
+            </button>
+
+            <button type="button" onclick="window.setView('backup')" id="navBackup"
+              class="w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-xs font-semibold text-slate-600 hover:bg-slate-50 hover:text-slate-900 cursor-pointer">
+              <span>Backup Rider JO</span>
+              <span class="px-1.5 py-0.5 rounded bg-amber-50 text-amber-700 text-[10px] font-bold">BACKUP</span>
+            </button>
+
+            <button type="button" onclick="window.setView('access')" id="navAccess"
+              class="w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-xs font-semibold text-slate-600 hover:bg-slate-50 hover:text-slate-900 cursor-pointer">
+              <span>Manage Coworkers</span>
+              <span class="px-1.5 py-0.5 rounded bg-slate-900 text-white text-[10px] font-bold">MGR</span>
+            </button>
+          </nav>
+
+          <!-- Download CSV by Period -->
+          <div id="csvSidebarSection" class="pt-4 border-t border-slate-100 space-y-2">
+            <div class="px-2 text-[11px] font-bold uppercase tracking-wider text-slate-400">Download CSV</div>
+            <div class="grid grid-cols-3 gap-1.5">
               <button type="button" onclick="window.downloadPeriodCsv('today')"
-                class="px-3 py-1.5 rounded-xl text-xs font-bold text-slate-700 hover:bg-emerald-50 hover:text-emerald-700 cursor-pointer">
-                ↓ Day CSV
+                class="px-2 py-2 rounded-xl border border-slate-200 bg-slate-50 hover:bg-blue-50 hover:border-blue-200 hover:text-blue-700 text-[11px] font-bold text-slate-700 text-center cursor-pointer">
+                Day
               </button>
               <button type="button" onclick="window.downloadPeriodCsv('week')"
-                class="px-3 py-1.5 rounded-xl text-xs font-bold text-slate-700 hover:bg-emerald-50 hover:text-emerald-700 cursor-pointer">
-                ↓ Week CSV
+                class="px-2 py-2 rounded-xl border border-slate-200 bg-slate-50 hover:bg-blue-50 hover:border-blue-200 hover:text-blue-700 text-[11px] font-bold text-slate-700 text-center cursor-pointer">
+                Week
               </button>
               <button type="button" onclick="window.downloadPeriodCsv('month')"
-                class="px-3 py-1.5 rounded-xl text-xs font-bold text-slate-700 hover:bg-emerald-50 hover:text-emerald-700 cursor-pointer">
-                ↓ Month CSV
+                class="px-2 py-2 rounded-xl border border-slate-200 bg-slate-50 hover:bg-blue-50 hover:border-blue-200 hover:text-blue-700 text-[11px] font-bold text-slate-700 text-center cursor-pointer">
+                Month
               </button>
             </div>
+            <button type="button" onclick="window.downloadPeriodCsv('all')"
+              class="w-full px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold cursor-pointer">
+              Download All Records (CSV)
+            </button>
           </div>
         </div>
 
-        <!-- Top 4 KPI Cards -->
-        <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
-          <div class="bg-white rounded-2xl border border-slate-200/90 p-5 shadow-2xs">
-            <div class="text-xs font-semibold text-slate-500">Total Job Orders</div>
-            <div id="kpiTotalJo" class="tabular text-2xl font-extrabold text-slate-900 mt-1.5">0</div>
-            <div id="kpiRangeLabel" class="text-[11px] text-slate-400 mt-1">All records</div>
-          </div>
-
-          <div class="bg-white rounded-2xl border border-slate-200/90 p-5 shadow-2xs">
-            <div class="text-xs font-semibold text-slate-500">Total Drops</div>
-            <div id="kpiTotalDrops" class="tabular text-2xl font-extrabold text-blue-600 mt-1.5">0</div>
-            <div class="text-[11px] text-slate-400 mt-1">Delivered grocery drops</div>
-          </div>
-
-          <div class="bg-white rounded-2xl border border-slate-200/90 p-5 shadow-2xs">
-            <div class="text-xs font-semibold text-slate-500">Ops Approved</div>
-            <div id="kpiApproved" class="tabular text-2xl font-extrabold text-emerald-600 mt-1.5">0</div>
-            <div class="text-[11px] text-slate-400 mt-1">Approved job orders</div>
-          </div>
-
-          <div class="bg-white rounded-2xl border border-slate-200/90 p-5 shadow-2xs">
-            <div class="text-xs font-semibold text-slate-500">Pending / Reject / Not Approved</div>
-            <div id="kpiAction" class="tabular text-2xl font-extrabold text-amber-500 mt-1.5">0</div>
-            <div class="text-[11px] text-slate-400 mt-1">Needs review or follow-up</div>
-          </div>
+        <div class="p-4 border-t border-slate-100 text-[11px] text-slate-400 flex items-center justify-between">
+          <span>PostgreSQL Sync</span>
+          <span id="apiStatusLabel" class="font-bold text-emerald-600">Ready</span>
         </div>
+      </aside>
 
-        <!-- Drops per Rider per Grocery Card -->
-        <div class="bg-white rounded-2xl border border-slate-200/90 p-5 shadow-2xs space-y-3">
-          <div>
-            <h2 class="text-base font-bold text-slate-900">Drops per Rider per Grocery</h2>
-            <p class="text-xs text-slate-500">Breakdown of total drops grouped by rider and grocery store.</p>
-          </div>
-          <div class="h-64 bg-slate-50/70 rounded-xl border border-slate-200/70 p-3">
-            <canvas id="dropsChart"></canvas>
-          </div>
-        </div>
+      <!-- Main Content -->
+      <main class="flex-1 p-4 sm:p-6 lg:p-7 max-w-[1440px] w-full mx-auto space-y-6 min-w-0">
+        <div id="toast" class="hidden rounded-2xl px-4 py-3 text-xs font-semibold border"></div>
 
-        <!-- Monitoring Records Card -->
-        <div class="bg-white rounded-2xl border border-slate-200/90 p-5 shadow-2xs space-y-4">
+        <!-- DASHBOARD -->
+        <section id="dashboardSection" class="space-y-6">
           <div class="flex flex-wrap items-center justify-between gap-3">
             <div>
-              <h2 class="text-base font-bold text-slate-900">Monitoring Records</h2>
-              <p id="tableHint" class="text-xs text-slate-500">Click Edit on any row to update fields or delete without a PIN.</p>
+              <h1 class="text-xl sm:text-2xl font-extrabold text-slate-900 tracking-tight">Dispatch Overview</h1>
+              <p class="text-xs text-slate-500 mt-0.5">Monitor job orders, rider drops per grocery, approvals, and CSV exports.</p>
             </div>
 
             <div class="flex flex-wrap items-center gap-2">
-              <input type="text" id="searchBox" oninput="window.renderTable()" placeholder="Search JO#, rider, grocery..."
-                class="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs text-slate-800 w-52 focus:outline-none focus:bg-white focus:border-blue-500" />
-              <select id="statusFilter" onchange="window.renderTable()"
-                class="rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700">
-                <option value="ALL">All Status</option>
-                <option value="Pending">Pending</option>
-                <option value="Approved">Approved</option>
-                <option value="Not Approved">Not Approved</option>
-                <option value="Reject">Reject</option>
-              </select>
+              <div class="flex items-center gap-1 bg-white p-1 rounded-2xl border border-slate-200/90 shadow-2xs">
+                <button type="button" data-range="today" onclick="window.changeRange('today')"
+                  class="range-btn px-3 py-1.5 rounded-xl text-xs font-semibold text-slate-600 hover:bg-slate-100 cursor-pointer">Day</button>
+                <button type="button" data-range="week" onclick="window.changeRange('week')"
+                  class="range-btn px-3 py-1.5 rounded-xl text-xs font-semibold text-slate-600 hover:bg-slate-100 cursor-pointer">Week</button>
+                <button type="button" data-range="month" onclick="window.changeRange('month')"
+                  class="range-btn px-3 py-1.5 rounded-xl text-xs font-semibold text-slate-600 hover:bg-slate-100 cursor-pointer">Month</button>
+                <button type="button" data-range="all" onclick="window.changeRange('all')"
+                  class="range-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-blue-600 text-white cursor-pointer">All</button>
+                <input type="date" id="customDate" onchange="window.changeCustomDate(this.value)"
+                  class="px-2.5 py-1 rounded-xl border border-slate-200 text-xs text-slate-700" />
+              </div>
+
+              <div id="topCsvGroup" class="flex items-center gap-1.5 bg-white p-1 rounded-2xl border border-slate-200/90 shadow-2xs">
+                <button type="button" onclick="window.downloadPeriodCsv('today')"
+                  class="px-3 py-1.5 rounded-xl text-xs font-bold text-slate-700 hover:bg-emerald-50 hover:text-emerald-700 cursor-pointer">
+                  ↓ Day CSV
+                </button>
+                <button type="button" onclick="window.downloadPeriodCsv('week')"
+                  class="px-3 py-1.5 rounded-xl text-xs font-bold text-slate-700 hover:bg-emerald-50 hover:text-emerald-700 cursor-pointer">
+                  ↓ Week CSV
+                </button>
+                <button type="button" onclick="window.downloadPeriodCsv('month')"
+                  class="px-3 py-1.5 rounded-xl text-xs font-bold text-slate-700 hover:bg-emerald-50 hover:text-emerald-700 cursor-pointer">
+                  ↓ Month CSV
+                </button>
+              </div>
             </div>
           </div>
 
-          <div class="overflow-x-auto rounded-xl border border-slate-200">
+          <!-- Top 4 KPI Cards -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+            <div class="bg-white rounded-2xl border border-slate-200/90 p-5 shadow-2xs">
+              <div class="text-xs font-semibold text-slate-500">Total Job Orders</div>
+              <div id="kpiTotalJo" class="tabular text-2xl font-extrabold text-slate-900 mt-1.5">0</div>
+              <div id="kpiRangeLabel" class="text-[11px] text-slate-400 mt-1">All records</div>
+            </div>
+
+            <div class="bg-white rounded-2xl border border-slate-200/90 p-5 shadow-2xs">
+              <div class="text-xs font-semibold text-slate-500">Total Drops</div>
+              <div id="kpiTotalDrops" class="tabular text-2xl font-extrabold text-blue-600 mt-1.5">0</div>
+              <div class="text-[11px] text-slate-400 mt-1">Delivered grocery drops</div>
+            </div>
+
+            <div class="bg-white rounded-2xl border border-slate-200/90 p-5 shadow-2xs">
+              <div class="text-xs font-semibold text-slate-500">Ops Approved</div>
+              <div id="kpiApproved" class="tabular text-2xl font-extrabold text-emerald-600 mt-1.5">0</div>
+              <div class="text-[11px] text-slate-400 mt-1">Approved job orders</div>
+            </div>
+
+            <div class="bg-white rounded-2xl border border-slate-200/90 p-5 shadow-2xs">
+              <div class="text-xs font-semibold text-slate-500">Pending / Reject / Not Approved</div>
+              <div id="kpiAction" class="tabular text-2xl font-extrabold text-amber-500 mt-1.5">0</div>
+              <div class="text-[11px] text-slate-400 mt-1">Needs review or follow-up</div>
+            </div>
+          </div>
+
+          <!-- Drops per Rider per Grocery Card -->
+          <div class="bg-white rounded-2xl border border-slate-200/90 p-5 shadow-2xs space-y-3">
+            <div>
+              <h2 class="text-base font-bold text-slate-900">Drops per Rider per Grocery</h2>
+              <p class="text-xs text-slate-500">Breakdown of total drops grouped by rider and grocery store.</p>
+            </div>
+            <div class="h-64 bg-slate-50/70 rounded-xl border border-slate-200/70 p-3">
+              <canvas id="dropsChart"></canvas>
+            </div>
+          </div>
+
+          <!-- Monitoring Records Card -->
+          <div class="bg-white rounded-2xl border border-slate-200/90 p-5 shadow-2xs space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <h2 class="text-base font-bold text-slate-900">Monitoring Records</h2>
+                <p id="tableHint" class="text-xs text-slate-500">Click Edit on any row to update fields or delete without a PIN.</p>
+              </div>
+
+              <div class="flex flex-wrap items-center gap-2">
+                <input type="text" id="searchBox" oninput="window.renderTable()" placeholder="Search JO#, rider, grocery..."
+                  class="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs text-slate-800 w-52 focus:outline-none focus:bg-white focus:border-blue-500" />
+                <select id="statusFilter" onchange="window.renderTable()"
+                  class="rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700">
+                  <option value="ALL">All Status</option>
+                  <option value="Pending">Pending</option>
+                  <option value="Approved">Approved</option>
+                  <option value="Not Approved">Not Approved</option>
+                  <option value="Reject">Reject</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="overflow-x-auto rounded-xl border border-slate-200">
+              <table class="w-full text-left border-collapse">
+                <thead>
+                  <tr class="bg-slate-50 border-b border-slate-200 text-[11px] font-bold uppercase text-slate-500">
+                    <th class="py-3 px-3">Date</th>
+                    <th class="py-3 px-3">JO ID</th>
+                    <th class="py-3 px-3">Type</th>
+                    <th class="py-3 px-3">Grocery</th>
+                    <th class="py-3 px-3">Rider(s)</th>
+                    <th class="py-3 px-3">Drops</th>
+                    <th class="py-3 px-3">Ops Approval</th>
+                    <th class="py-3 px-3">Audit</th>
+                    <th class="py-3 px-3">Approver</th>
+                    <th class="py-3 px-3">Remarks</th>
+                    <th id="thEdit" class="py-3 px-3 text-right">Edit</th>
+                  </tr>
+                </thead>
+                <tbody id="recordsBody" class="divide-y divide-slate-100 text-xs bg-white">
+                  <tr><td colspan="11" class="py-8 text-center text-slate-400">No records found.</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- ENCODING FORM -->
+        <section id="formSection" class="hidden max-w-xl mx-auto">
+          <form id="joForm" class="bg-white rounded-2xl border border-slate-200/90 p-6 shadow-2xs space-y-4">
+            <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+              <div>
+                <h2 id="formHeading" class="text-lg font-extrabold text-slate-900">Main Rider JO</h2>
+                <p class="text-xs text-slate-500">Save job order details directly to PostgreSQL.</p>
+              </div>
+              <button type="button" id="backToDashBtn" onclick="window.setView('dashboard')" class="text-xs font-bold text-slate-500 hover:text-slate-800 cursor-pointer">
+                ← Dashboard
+              </button>
+            </div>
+
+            <div id="formTypeTabs" class="flex gap-2 p-1 rounded-xl bg-slate-100">
+              <button type="button" id="switchFormMain" onclick="window.setView('main')"
+                class="flex-1 py-1.5 rounded-lg text-xs font-bold bg-white text-slate-900 shadow-2xs cursor-pointer">
+                Main Rider JO
+              </button>
+              <button type="button" id="switchFormBackup" onclick="window.setView('backup')"
+                class="flex-1 py-1.5 rounded-lg text-xs font-semibold text-slate-600 hover:text-slate-900 cursor-pointer">
+                Backup Rider JO
+              </button>
+            </div>
+
+            <div>
+              <label for="jo_number" class="block text-xs font-bold text-slate-700 mb-1">Job Order ID *</label>
+              <input type="text" id="jo_number" required placeholder="e.g. JO-2026-001"
+                class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm uppercase" />
+            </div>
+
+            <div>
+              <label for="grocery_name" class="block text-xs font-bold text-slate-700 mb-1">Grocery Name *</label>
+              <input type="text" id="grocery_name" required placeholder="Enter grocery name"
+                class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm" />
+            </div>
+
+            <div>
+              <label for="number_of_drops" class="block text-xs font-bold text-slate-700 mb-1">Number of Drops *</label>
+              <input type="number" id="number_of_drops" min="1" step="1" required placeholder="e.g. 4"
+                class="tabular w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm" />
+            </div>
+
+            <div id="mainRiderField">
+              <label for="rider_name_main" class="block text-xs font-bold text-slate-700 mb-1">Rider Name *</label>
+              <input type="text" id="rider_name_main" placeholder="Enter rider name"
+                class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm" />
+            </div>
+
+            <div id="backupRiderFields" class="hidden space-y-4">
+              <div>
+                <label for="primary_rider_name" class="block text-xs font-bold text-slate-700 mb-1">Primary Rider Name *</label>
+                <input type="text" id="primary_rider_name" placeholder="Enter primary rider"
+                  class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm" />
+              </div>
+              <div>
+                <label for="secondary_rider_name" class="block text-xs font-bold text-slate-700 mb-1">Secondary Rider Name *</label>
+                <input type="text" id="secondary_rider_name" placeholder="Enter secondary rider"
+                  class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm" />
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label for="ops_approval" class="block text-xs font-bold text-slate-700 mb-1">Ops Approval *</label>
+                <select id="ops_approval" required class="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm">
+                  <option value="" disabled selected>Select</option>
+                  <option value="Pending">Pending</option>
+                  <option value="Approved">Approved</option>
+                  <option value="Not Approved">Not Approved</option>
+                  <option value="Reject">Reject</option>
+                </select>
+              </div>
+
+              <div id="auditField">
+                <label for="audit_verification" class="block text-xs font-bold text-slate-700 mb-1">Audit Verification *</label>
+                <select id="audit_verification" class="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm">
+                  <option value="" disabled selected>Select</option>
+                  <option value="Pending">Pending</option>
+                  <option value="Approved">Approved</option>
+                  <option value="Not Approved">Not Approved</option>
+                </select>
+              </div>
+            </div>
+
+            <div>
+              <label for="approver_name" class="block text-xs font-bold text-slate-700 mb-1">Approver *</label>
+              <select id="approver_name" required class="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm">
+                <option value="" disabled selected>Select</option>
+                <option value="Robina">Robina</option>
+                <option value="Eric">Eric</option>
+                <option value="Pau">Pau</option>
+                <option value="Lorran">Lorran</option>
+                <option value="Mark">Mark</option>
+                <option value="Ren">Ren</option>
+                <option value="Cossaine">Cossaine</option>
+              </select>
+            </div>
+
+            <div>
+              <label for="remarks" class="block text-xs font-bold text-slate-700 mb-1">Remarks</label>
+              <textarea id="remarks" rows="2" placeholder="Optional remarks..."
+                class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm"></textarea>
+            </div>
+
+            <div class="flex gap-3 pt-1">
+              <button type="submit" id="submitBtn" class="flex-1 bg-blue-600 hover:bg-blue-700 text-white font-bold py-3 rounded-xl text-sm cursor-pointer">
+                Submit Job Order
+              </button>
+              <button type="button" id="cancelFormBtn" onclick="window.setView('dashboard')" class="px-4 bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold rounded-xl text-sm cursor-pointer">
+                Cancel
+              </button>
+            </div>
+          </form>
+        </section>
+
+        <!-- MANAGER-ONLY COWORKER ACCESS PAGE -->
+        <section id="accessSection" class="hidden space-y-6">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h1 class="text-xl sm:text-2xl font-extrabold text-slate-900 tracking-tight">Manage Coworkers &amp; Page Access</h1>
+              <p class="text-xs text-slate-500 mt-0.5">Only you (Manager) can add coworker names and assign which pages they can access.</p>
+            </div>
+            <button type="button" onclick="window.setView('dashboard')" class="px-3.5 py-2 rounded-xl bg-white border border-slate-200 text-xs font-bold text-slate-700 hover:bg-slate-50 cursor-pointer">
+              ← Back to Dashboard
+            </button>
+          </div>
+
+          <!-- Add New Coworker Form -->
+          <form id="addCoworkerForm" class="bg-white rounded-2xl border border-slate-200/90 p-5 shadow-2xs space-y-4">
+            <div class="text-sm font-extrabold text-slate-900">Add Coworker Name &amp; Assign Pages</div>
+
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4 items-end">
+              <div>
+                <label for="newCoworkerName" class="block text-xs font-bold text-slate-700 mb-1">Coworker Name *</label>
+                <input type="text" id="newCoworkerName" required placeholder="e.g. Robina, Eric, Lorran..."
+                  class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-xs font-semibold" />
+              </div>
+
+              <div class="md:col-span-2 flex flex-wrap gap-3 items-center pt-1">
+                <label class="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-700 cursor-pointer">
+                  <input type="checkbox" id="new_can_dashboard" checked class="h-4 w-4 rounded border-slate-300 text-blue-600" />
+                  Dashboard
+                </label>
+                <label class="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-700 cursor-pointer">
+                  <input type="checkbox" id="new_can_main_jo" class="h-4 w-4 rounded border-slate-300 text-blue-600" />
+                  Main Rider JO
+                </label>
+                <label class="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-700 cursor-pointer">
+                  <input type="checkbox" id="new_can_backup_jo" class="h-4 w-4 rounded border-slate-300 text-blue-600" />
+                  Backup Rider JO
+                </label>
+                <label class="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-700 cursor-pointer">
+                  <input type="checkbox" id="new_can_edit" class="h-4 w-4 rounded border-slate-300 text-blue-600" />
+                  Edit Records
+                </label>
+                <label class="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-700 cursor-pointer">
+                  <input type="checkbox" id="new_can_delete" class="h-4 w-4 rounded border-slate-300 text-blue-600" />
+                  Delete Records
+                </label>
+                <label class="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-700 cursor-pointer">
+                  <input type="checkbox" id="new_can_export" class="h-4 w-4 rounded border-slate-300 text-blue-600" />
+                  Download CSV
+                </label>
+              </div>
+            </div>
+
+            <div>
+              <button type="submit" class="px-4 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold cursor-pointer">
+                + Add Coworker &amp; Grant Access
+              </button>
+            </div>
+          </form>
+
+          <!-- Authorized Coworkers Table -->
+          <div class="bg-white rounded-2xl border border-slate-200/90 p-5 shadow-2xs overflow-x-auto">
             <table class="w-full text-left border-collapse">
               <thead>
                 <tr class="bg-slate-50 border-b border-slate-200 text-[11px] font-bold uppercase text-slate-500">
-                  <th class="py-3 px-3">Date</th>
-                  <th class="py-3 px-3">JO ID</th>
-                  <th class="py-3 px-3">Type</th>
-                  <th class="py-3 px-3">Grocery</th>
-                  <th class="py-3 px-3">Rider(s)</th>
-                  <th class="py-3 px-3">Drops</th>
-                  <th class="py-3 px-3">Ops Approval</th>
-                  <th class="py-3 px-3">Audit</th>
-                  <th class="py-3 px-3">Approver</th>
-                  <th class="py-3 px-3">Remarks</th>
-                  <th id="thEdit" class="py-3 px-3 text-right">Edit</th>
+                  <th class="py-3 px-3">Coworker Name</th>
+                  <th class="py-3 px-3 text-center">Dashboard</th>
+                  <th class="py-3 px-3 text-center">Main JO</th>
+                  <th class="py-3 px-3 text-center">Backup JO</th>
+                  <th class="py-3 px-3 text-center">Edit</th>
+                  <th class="py-3 px-3 text-center">Delete</th>
+                  <th class="py-3 px-3 text-center">CSV</th>
+                  <th class="py-3 px-3 text-center">Active</th>
+                  <th class="py-3 px-3 text-right">Actions</th>
                 </tr>
               </thead>
-              <tbody id="recordsBody" class="divide-y divide-slate-100 text-xs bg-white">
-                <tr><td colspan="11" class="py-8 text-center text-slate-400">No records found.</td></tr>
+              <tbody id="coworkersTableBody" class="divide-y divide-slate-100 text-xs">
+                <tr><td colspan="9" class="py-8 text-center text-slate-400">No coworkers added yet.</td></tr>
               </tbody>
             </table>
           </div>
-        </div>
-      </section>
-
-      <!-- ENCODING FORM -->
-      <section id="formSection" class="hidden max-w-xl mx-auto">
-        <form id="joForm" class="bg-white rounded-2xl border border-slate-200/90 p-6 shadow-2xs space-y-4">
-          <div class="flex items-center justify-between border-b border-slate-100 pb-3">
-            <div>
-              <h2 id="formHeading" class="text-lg font-extrabold text-slate-900">Main Rider JO</h2>
-              <p class="text-xs text-slate-500">Save job order details directly to PostgreSQL.</p>
-            </div>
-            <button type="button" id="backToDashBtn" onclick="window.setView('dashboard')" class="text-xs font-bold text-slate-500 hover:text-slate-800 cursor-pointer">
-              ← Dashboard
-            </button>
-          </div>
-
-          <div id="formTypeTabs" class="flex gap-2 p-1 rounded-xl bg-slate-100">
-            <button type="button" id="switchFormMain" onclick="window.setView('main')"
-              class="flex-1 py-1.5 rounded-lg text-xs font-bold bg-white text-slate-900 shadow-2xs cursor-pointer">
-              Main Rider JO
-            </button>
-            <button type="button" id="switchFormBackup" onclick="window.setView('backup')"
-              class="flex-1 py-1.5 rounded-lg text-xs font-semibold text-slate-600 hover:text-slate-900 cursor-pointer">
-              Backup Rider JO
-            </button>
-          </div>
-
-          <div>
-            <label for="jo_number" class="block text-xs font-bold text-slate-700 mb-1">Job Order ID *</label>
-            <input type="text" id="jo_number" required placeholder="e.g. JO-2026-001"
-              class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm uppercase" />
-          </div>
-
-          <div>
-            <label for="grocery_name" class="block text-xs font-bold text-slate-700 mb-1">Grocery Name *</label>
-            <input type="text" id="grocery_name" required placeholder="Enter grocery name"
-              class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm" />
-          </div>
-
-          <div>
-            <label for="number_of_drops" class="block text-xs font-bold text-slate-700 mb-1">Number of Drops *</label>
-            <input type="number" id="number_of_drops" min="1" step="1" required placeholder="e.g. 4"
-              class="tabular w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm" />
-          </div>
-
-          <div id="mainRiderField">
-            <label for="rider_name_main" class="block text-xs font-bold text-slate-700 mb-1">Rider Name *</label>
-            <input type="text" id="rider_name_main" placeholder="Enter rider name"
-              class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm" />
-          </div>
-
-          <div id="backupRiderFields" class="hidden space-y-4">
-            <div>
-              <label for="primary_rider_name" class="block text-xs font-bold text-slate-700 mb-1">Primary Rider Name *</label>
-              <input type="text" id="primary_rider_name" placeholder="Enter primary rider"
-                class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm" />
-            </div>
-            <div>
-              <label for="secondary_rider_name" class="block text-xs font-bold text-slate-700 mb-1">Secondary Rider Name *</label>
-              <input type="text" id="secondary_rider_name" placeholder="Enter secondary rider"
-                class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm" />
-            </div>
-          </div>
-
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <div>
-              <label for="ops_approval" class="block text-xs font-bold text-slate-700 mb-1">Ops Approval *</label>
-              <select id="ops_approval" required class="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm">
-                <option value="" disabled selected>Select</option>
-                <option value="Pending">Pending</option>
-                <option value="Approved">Approved</option>
-                <option value="Not Approved">Not Approved</option>
-                <option value="Reject">Reject</option>
-              </select>
-            </div>
-
-            <div id="auditField">
-              <label for="audit_verification" class="block text-xs font-bold text-slate-700 mb-1">Audit Verification *</label>
-              <select id="audit_verification" class="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm">
-                <option value="" disabled selected>Select</option>
-                <option value="Pending">Pending</option>
-                <option value="Approved">Approved</option>
-                <option value="Not Approved">Not Approved</option>
-              </select>
-            </div>
-          </div>
-
-          <div>
-            <label for="approver_name" class="block text-xs font-bold text-slate-700 mb-1">Approver *</label>
-            <select id="approver_name" required class="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm">
-              <option value="" disabled selected>Select</option>
-              <option value="Robina">Robina</option>
-              <option value="Eric">Eric</option>
-              <option value="Pau">Pau</option>
-              <option value="Lorran">Lorran</option>
-              <option value="Mark">Mark</option>
-              <option value="Ren">Ren</option>
-              <option value="Cossaine">Cossaine</option>
-            </select>
-          </div>
-
-          <div>
-            <label for="remarks" class="block text-xs font-bold text-slate-700 mb-1">Remarks</label>
-            <textarea id="remarks" rows="2" placeholder="Optional remarks..."
-              class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm"></textarea>
-          </div>
-
-          <div class="flex gap-3 pt-1">
-            <button type="submit" id="submitBtn" class="flex-1 bg-blue-600 hover:bg-blue-700 text-white font-bold py-3 rounded-xl text-sm cursor-pointer">
-              Submit Job Order
-            </button>
-            <button type="button" id="cancelFormBtn" onclick="window.setView('dashboard')" class="px-4 bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold rounded-xl text-sm cursor-pointer">
-              Cancel
-            </button>
-          </div>
-        </form>
-      </section>
-
-      <!-- MANAGER COWORKER ACCESS CONTROL PAGE -->
-      <section id="accessSection" class="hidden space-y-5">
-        <div class="flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <h1 class="text-xl sm:text-2xl font-extrabold text-slate-900 tracking-tight">Coworker Access Control</h1>
-            <p class="text-xs text-slate-500 mt-0.5">As the manager, choose which pages and actions each coworker role can access.</p>
-          </div>
-          <button type="button" onclick="window.setView('dashboard')" class="px-3.5 py-2 rounded-xl bg-white border border-slate-200 text-xs font-bold text-slate-700 hover:bg-slate-50 cursor-pointer">
-            ← Back to Dashboard
-          </button>
-        </div>
-
-        <div class="bg-white rounded-2xl border border-slate-200/90 p-5 shadow-2xs overflow-x-auto">
-          <table class="w-full text-left border-collapse">
-            <thead>
-              <tr class="bg-slate-50 border-b border-slate-200 text-[11px] font-bold uppercase text-slate-500">
-                <th class="py-3 px-3">Coworker Role</th>
-                <th class="py-3 px-3 text-center">Dashboard</th>
-                <th class="py-3 px-3 text-center">Main Rider JO</th>
-                <th class="py-3 px-3 text-center">Backup Rider JO</th>
-                <th class="py-3 px-3 text-center">Edit Records</th>
-                <th class="py-3 px-3 text-center">Delete Records</th>
-                <th class="py-3 px-3 text-center">Download CSV</th>
-                <th class="py-3 px-3 text-right">Save</th>
-              </tr>
-            </thead>
-            <tbody id="permissionsBody" class="divide-y divide-slate-100 text-xs">
-              <tr><td colspan="8" class="py-8 text-center text-slate-400">Loading access settings...</td></tr>
-            </tbody>
-          </table>
-        </div>
-      </section>
-    </main>
+        </section>
+      </main>
+    </div>
   </div>
 
   <!-- EDIT MODAL (NO PIN) -->
@@ -515,26 +605,27 @@
         custom: "Selected date",
       };
 
-      const FALLBACK_PERMS = {
-        manager: { role_key: "manager", display_name: "Manager (Full Access)", can_dashboard: true, can_main_jo: true, can_backup_jo: true, can_edit: true, can_delete: true, can_export: true },
-        encoder: { role_key: "encoder", display_name: "JO Encoder", can_dashboard: false, can_main_jo: true, can_backup_jo: true, can_edit: false, can_delete: false, can_export: false },
-        approver: { role_key: "approver", display_name: "Ops Approver", can_dashboard: true, can_main_jo: false, can_backup_jo: false, can_edit: true, can_delete: false, can_export: true },
-        viewer: { role_key: "viewer", display_name: "Viewer", can_dashboard: true, can_main_jo: false, can_backup_jo: false, can_edit: false, can_delete: false, can_export: true },
+      const MANAGER_PERM = {
+        isManager: true,
+        coworker_name: "Manager",
+        can_dashboard: true,
+        can_main_jo: true,
+        can_backup_jo: true,
+        can_edit: true,
+        can_delete: true,
+        can_export: true,
       };
 
-      let permissionsMap = { ...FALLBACK_PERMS };
-      let activeRole = localStorage.getItem("jo_active_role") || "manager";
-      if (!permissionsMap[activeRole]) activeRole = "manager";
+      let managerKey = sessionStorage.getItem("jo_manager_key") || "";
+      let activeUser = null; // null until logged in as Manager or Coworker
+      let authorizedCoworkers = [];
+      let allCoworkersAdmin = [];
 
       let view = "dashboard";
       let range = "all";
       let customDate = "";
       let records = [];
       let chart = null;
-
-      function getCurrentPerm() {
-        return permissionsMap[activeRole] || FALLBACK_PERMS.manager;
-      }
 
       function toast(msg, isErr = false) {
         const el = document.getElementById("toast");
@@ -556,6 +647,12 @@
           .replace(/"/g, "&quot;");
       }
 
+      function showGateError(msg) {
+        const el = document.getElementById("gateError");
+        el.textContent = msg;
+        el.classList.remove("hidden");
+      }
+
       function firstAllowedPage(perm) {
         if (perm.can_dashboard) return "dashboard";
         if (perm.can_main_jo) return "main";
@@ -563,126 +660,195 @@
         return "dashboard";
       }
 
-      function applyPermissionsUI(jumpToDefault = false) {
-        const perm = getCurrentPerm();
-        document.getElementById("topRoleSelect").value = activeRole;
-        document.getElementById("roleSubtitle").textContent = perm.display_name;
-
-        document.getElementById("navDash").classList.toggle("hidden", !perm.can_dashboard);
-        document.getElementById("navMain").classList.toggle("hidden", !perm.can_main_jo);
-        document.getElementById("navBackup").classList.toggle("hidden", !perm.can_backup_jo);
-        document.getElementById("navAccess").classList.toggle("hidden", activeRole !== "manager");
-
-        document.getElementById("topBtnMain").classList.toggle("hidden", !perm.can_main_jo);
-        document.getElementById("topBtnBackup").classList.toggle("hidden", !perm.can_backup_jo || window.innerWidth < 640);
-        document.getElementById("csvSidebarSection").classList.toggle("hidden", !perm.can_export);
-        document.getElementById("topCsvGroup").classList.toggle("hidden", !perm.can_export);
-        document.getElementById("thEdit").classList.toggle("hidden", !perm.can_edit);
-        document.getElementById("deleteModalBtn").classList.toggle("hidden", !perm.can_delete);
-
-        document.getElementById("formTypeTabs").classList.toggle("hidden", !(perm.can_main_jo && perm.can_backup_jo));
-        document.getElementById("backToDashBtn").classList.toggle("hidden", !perm.can_dashboard);
-        document.getElementById("cancelFormBtn").classList.toggle("hidden", !perm.can_dashboard);
-
-        document.getElementById("tableHint").textContent = perm.can_edit
-          ? "Click Edit on any row to update fields or delete without a PIN."
-          : "Read-only monitoring view for this role.";
-
-        if (jumpToDefault) {
-          window.setView(firstAllowedPage(perm));
-        } else {
-          const allowed =
-            (view === "dashboard" && perm.can_dashboard) ||
-            (view === "main" && perm.can_main_jo) ||
-            (view === "backup" && perm.can_backup_jo) ||
-            (view === "access" && activeRole === "manager");
-          window.setView(allowed ? view : firstAllowedPage(perm));
+      async function loadAuthorizedCoworkers() {
+        const sel = document.getElementById("coworkerSelect");
+        try {
+          const res = await fetch("/api/coworkers");
+          const list = await res.json();
+          authorizedCoworkers = Array.isArray(list) ? list : [];
+          if (!authorizedCoworkers.length) {
+            sel.innerHTML = `<option value="">No coworkers added yet (Manager must add first)</option>`;
+          } else {
+            sel.innerHTML =
+              `<option value="">Select your name...</option>` +
+              authorizedCoworkers
+                .map((c) => `<option value="${c.id}">${esc(c.coworker_name)}</option>`)
+                .join("");
+          }
+        } catch (_e) {
+          sel.innerHTML = `<option value="">Failed to load coworkers</option>`;
         }
-        window.renderTable();
       }
 
-      window.switchActiveRole = function (nextRole) {
-        if (!permissionsMap[nextRole]) return;
-        activeRole = nextRole;
-        localStorage.setItem("jo_active_role", nextRole);
-        applyPermissionsUI(true);
-        toast(`Active role: ${permissionsMap[nextRole].display_name}`);
+      function enterWorkspace(userObj) {
+        activeUser = userObj;
+        document.getElementById("gateError").classList.add("hidden");
+        document.getElementById("accessGate").classList.add("hidden");
+        document.getElementById("appShell").classList.remove("hidden");
+
+        document.getElementById("activeUserLabel").textContent = userObj.isManager
+          ? "Manager • Full Access"
+          : `Coworker: ${userObj.coworker_name}`;
+
+        document.getElementById("navDash").classList.toggle("hidden", !userObj.can_dashboard);
+        document.getElementById("navMain").classList.toggle("hidden", !userObj.can_main_jo);
+        document.getElementById("navBackup").classList.toggle("hidden", !userObj.can_backup_jo);
+        document.getElementById("navAccess").classList.toggle("hidden", !userObj.isManager);
+
+        document.getElementById("topBtnMain").classList.toggle("hidden", !userObj.can_main_jo);
+        document.getElementById("topBtnBackup").classList.toggle("hidden", !userObj.can_backup_jo || window.innerWidth < 640);
+        document.getElementById("csvSidebarSection").classList.toggle("hidden", !userObj.can_export);
+        document.getElementById("topCsvGroup").classList.toggle("hidden", !userObj.can_export);
+        document.getElementById("thEdit").classList.toggle("hidden", !userObj.can_edit);
+        document.getElementById("deleteModalBtn").classList.toggle("hidden", !userObj.can_delete);
+
+        document.getElementById("formTypeTabs").classList.toggle("hidden", !(userObj.can_main_jo && userObj.can_backup_jo));
+        document.getElementById("backToDashBtn").classList.toggle("hidden", !userObj.can_dashboard);
+        document.getElementById("cancelFormBtn").classList.toggle("hidden", !userObj.can_dashboard);
+
+        document.getElementById("tableHint").textContent = userObj.can_edit
+          ? "Click Edit on any row to update fields without a PIN."
+          : "Read-only monitoring view.";
+
+        window.setView(firstAllowedPage(userObj));
+      }
+
+      window.enterAsCoworker = function () {
+        const id = Number(document.getElementById("coworkerSelect").value);
+        if (!id) {
+          return showGateError("Please select your name from the list.");
+        }
+        const cw = authorizedCoworkers.find((x) => Number(x.id) === id);
+        if (!cw || !cw.is_active) {
+          return showGateError("Access not granted. Ask the Manager to add your name.");
+        }
+        sessionStorage.setItem("jo_coworker_id", String(cw.id));
+        enterWorkspace({ ...cw, isManager: false });
       };
 
-      function renderPermissionsTable() {
-        const tbody = document.getElementById("permissionsBody");
-        const order = ["manager", "encoder", "approver", "viewer"];
-        tbody.innerHTML = order.map((key) => {
-          const p = permissionsMap[key];
-          if (!p) return "";
-          const locked = key === "manager";
-          const cb = (field) => `
-            <input type="checkbox" id="perm_${key}_${field}" ${p[field] ? "checked" : ""} ${locked ? "disabled" : ""}
-              class="h-4 w-4 rounded border-slate-300 text-blue-600 cursor-pointer" />`;
+      document.getElementById("managerLoginForm").addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const key = document.getElementById("managerKeyInput").value.trim();
+        if (!key) return showGateError("Enter the manager passcode.");
+        const res = await fetch("/api/manager/verify", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ manager_key: key }),
+        });
+        if (!res.ok) {
+          return showGateError("Invalid manager passcode.");
+        }
+        managerKey = key;
+        sessionStorage.setItem("jo_manager_key", key);
+        sessionStorage.removeItem("jo_coworker_id");
+        document.getElementById("managerKeyInput").value = "";
+        enterWorkspace(MANAGER_PERM);
+      });
+
+      window.switchUser = async function () {
+        activeUser = null;
+        managerKey = "";
+        sessionStorage.removeItem("jo_manager_key");
+        sessionStorage.removeItem("jo_coworker_id");
+        document.getElementById("appShell").classList.add("hidden");
+        document.getElementById("accessGate").classList.remove("hidden");
+        await loadAuthorizedCoworkers();
+      };
+
+      // MANAGER: Load all coworkers
+      async function loadCoworkersAdmin() {
+        if (!activeUser?.isManager) return;
+        const res = await fetch("/api/coworkers?all=1");
+        if (!res.ok) return;
+        allCoworkersAdmin = await res.json();
+        const tbody = document.getElementById("coworkersTableBody");
+        if (!allCoworkersAdmin.length) {
+          tbody.innerHTML = `<tr><td colspan="9" class="py-8 text-center text-slate-400">No coworkers added yet. Add a coworker name above.</td></tr>`;
+          return;
+        }
+        tbody.innerHTML = allCoworkersAdmin.map((c) => {
+          const cb = (f) => `<input type="checkbox" id="cw_${c.id}_${f}" ${c[f] ? "checked" : ""} class="h-4 w-4 rounded border-slate-300 text-blue-600 cursor-pointer" />`;
           return `
             <tr class="hover:bg-slate-50">
-              <td class="py-3 px-3 font-bold text-slate-900">
-                <div>${esc(p.display_name)}</div>
-                <div class="text-[11px] font-normal text-slate-400">key: ${esc(key)}</div>
-              </td>
+              <td class="py-3 px-3 font-bold text-slate-900">${esc(c.coworker_name)}</td>
               <td class="py-3 px-3 text-center">${cb("can_dashboard")}</td>
               <td class="py-3 px-3 text-center">${cb("can_main_jo")}</td>
               <td class="py-3 px-3 text-center">${cb("can_backup_jo")}</td>
               <td class="py-3 px-3 text-center">${cb("can_edit")}</td>
               <td class="py-3 px-3 text-center">${cb("can_delete")}</td>
               <td class="py-3 px-3 text-center">${cb("can_export")}</td>
-              <td class="py-3 px-3 text-right">
-                ${locked
-                  ? `<span class="text-[11px] font-semibold text-slate-400">Always Full</span>`
-                  : `<button type="button" onclick="window.saveRolePermission('${key}')" class="px-3 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold cursor-pointer">Save</button>`}
+              <td class="py-3 px-3 text-center">${cb("is_active")}</td>
+              <td class="py-3 px-3 text-right whitespace-nowrap space-x-1.5">
+                <button type="button" onclick="window.saveCoworker(${c.id})" class="px-2.5 py-1 rounded-lg bg-blue-600 hover:bg-blue-700 text-white font-bold cursor-pointer">Save</button>
+                <button type="button" onclick="window.removeCoworker(${c.id})" class="px-2.5 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 font-bold cursor-pointer">Remove</button>
               </td>
             </tr>`;
         }).join("");
       }
 
-      window.saveRolePermission = async function (roleKey) {
+      document.getElementById("addCoworkerForm").addEventListener("submit", async (e) => {
+        e.preventDefault();
+        if (!activeUser?.isManager) return;
         const payload = {
-          can_dashboard: document.getElementById(`perm_${roleKey}_can_dashboard`).checked,
-          can_main_jo: document.getElementById(`perm_${roleKey}_can_main_jo`).checked,
-          can_backup_jo: document.getElementById(`perm_${roleKey}_can_backup_jo`).checked,
-          can_edit: document.getElementById(`perm_${roleKey}_can_edit`).checked,
-          can_delete: document.getElementById(`perm_${roleKey}_can_delete`).checked,
-          can_export: document.getElementById(`perm_${roleKey}_can_export`).checked,
+          coworker_name: document.getElementById("newCoworkerName").value.trim(),
+          can_dashboard: document.getElementById("new_can_dashboard").checked,
+          can_main_jo: document.getElementById("new_can_main_jo").checked,
+          can_backup_jo: document.getElementById("new_can_backup_jo").checked,
+          can_edit: document.getElementById("new_can_edit").checked,
+          can_delete: document.getElementById("new_can_delete").checked,
+          can_export: document.getElementById("new_can_export").checked,
         };
-
-        if (!payload.can_dashboard && !payload.can_main_jo && !payload.can_backup_jo) {
-          return toast("Enable at least one page (Dashboard, Main Rider JO, or Backup Rider JO).", true);
-        }
-
-        const res = await fetch(`/api/permissions/${roleKey}`, {
-          method: "PUT",
-          headers: { "Content-Type": "application/json" },
+        const res = await fetch("/api/coworkers", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "x-manager-key": managerKey,
+          },
           body: JSON.stringify(payload),
         });
         const data = await res.json().catch(() => ({}));
-        if (!res.ok) {
-          return toast(data.error || "Failed to save permissions.", true);
-        }
-        permissionsMap[roleKey] = data;
-        renderPermissionsTable();
-        toast(`Saved page access for ${data.display_name}.`);
+        if (!res.ok) return toast(data.error || "Failed to add coworker.", true);
+        e.target.reset();
+        document.getElementById("new_can_dashboard").checked = true;
+        toast(`Granted access to ${data.coworker_name}.`);
+        loadCoworkersAdmin();
+      });
+
+      window.saveCoworker = async function (id) {
+        if (!activeUser?.isManager) return;
+        const payload = {
+          can_dashboard: document.getElementById(`cw_${id}_can_dashboard`).checked,
+          can_main_jo: document.getElementById(`cw_${id}_can_main_jo`).checked,
+          can_backup_jo: document.getElementById(`cw_${id}_can_backup_jo`).checked,
+          can_edit: document.getElementById(`cw_${id}_can_edit`).checked,
+          can_delete: document.getElementById(`cw_${id}_can_delete`).checked,
+          can_export: document.getElementById(`cw_${id}_can_export`).checked,
+          is_active: document.getElementById(`cw_${id}_is_active`).checked,
+        };
+        const res = await fetch(`/api/coworkers/${id}`, {
+          method: "PUT",
+          headers: {
+            "Content-Type": "application/json",
+            "x-manager-key": managerKey,
+          },
+          body: JSON.stringify(payload),
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) return toast(data.error || "Update failed.", true);
+        toast(`Updated access for ${data.coworker_name}.`);
+        loadCoworkersAdmin();
       };
 
-      async function loadPermissions(jumpToDefault = false) {
-        try {
-          const res = await fetch("/api/permissions");
-          if (res.ok) {
-            const list = await res.json();
-            list.forEach((item) => {
-              permissionsMap[item.role_key] = item;
-            });
-          }
-        } catch (_e) {
-          // Use fallback permissions if offline
-        }
-        renderPermissionsTable();
-        applyPermissionsUI(jumpToDefault);
-      }
+      window.removeCoworker = async function (id) {
+        if (!activeUser?.isManager) return;
+        const res = await fetch(`/api/coworkers/${id}`, {
+          method: "DELETE",
+          headers: { "x-manager-key": managerKey },
+        });
+        if (!res.ok) return toast("Failed to remove coworker.", true);
+        toast("Coworker removed.");
+        loadCoworkersAdmin();
+      };
 
       function filterRowsByPeriod(rows, period) {
         if (!Array.isArray(rows) || !rows.length) return [];
@@ -726,8 +892,8 @@
       }
 
       window.downloadPeriodCsv = async function (period) {
-        if (!getCurrentPerm().can_export) {
-          return toast("CSV download is disabled for this role.", true);
+        if (!activeUser?.can_export) {
+          return toast("CSV download is not enabled for your account.", true);
         }
         try {
           let sourceRows = records;
@@ -769,11 +935,11 @@
       };
 
       window.setView = function (next) {
-        const perm = getCurrentPerm();
-        if (next === "dashboard" && !perm.can_dashboard) next = firstAllowedPage(perm);
-        if (next === "main" && !perm.can_main_jo) next = firstAllowedPage(perm);
-        if (next === "backup" && !perm.can_backup_jo) next = firstAllowedPage(perm);
-        if (next === "access" && activeRole !== "manager") next = firstAllowedPage(perm);
+        if (!activeUser) return;
+        if (next === "dashboard" && !activeUser.can_dashboard) next = firstAllowedPage(activeUser);
+        if (next === "main" && !activeUser.can_main_jo) next = firstAllowedPage(activeUser);
+        if (next === "backup" && !activeUser.can_backup_jo) next = firstAllowedPage(activeUser);
+        if (next === "access" && !activeUser.isManager) next = firstAllowedPage(activeUser);
 
         view = next;
         const isDash = next === "dashboard";
@@ -812,7 +978,7 @@
 
           setTimeout(() => document.getElementById("jo_number")?.focus(), 25);
         } else if (isAccess) {
-          loadPermissions(false);
+          loadCoworkersAdmin();
         } else {
           window.loadDashboard();
         }
@@ -871,11 +1037,11 @@
       }
 
       window.renderTable = function () {
-        const perm = getCurrentPerm();
+        if (!activeUser) return;
         const q = document.getElementById("searchBox").value.trim().toLowerCase();
         const sf = document.getElementById("statusFilter").value;
         const tbody = document.getElementById("recordsBody");
-        const colSpan = perm.can_edit ? 11 : 10;
+        const colSpan = activeUser.can_edit ? 11 : 10;
 
         const list = records.filter((r) => {
           const st = r.ops_approval_status || "Pending";
@@ -897,7 +1063,7 @@
             : `<b>${esc(r.rider_name)}</b>`;
           const approverOpts = APPROVERS.map((a) => `<option value="${a}" ${r.ops_approver === a ? "selected" : ""}>${a}</option>`).join("");
 
-          const opsCell = perm.can_edit
+          const opsCell = activeUser.can_edit
             ? `<select onchange="window.quickPatch(${r.id}, { ops_approval_status: this.value })" class="rounded-lg border border-slate-200 bg-white px-2 py-1 text-xs font-semibold">
                 <option value="Pending" ${st === "Pending" ? "selected" : ""}>Pending</option>
                 <option value="Approved" ${st === "Approved" ? "selected" : ""}>Approved</option>
@@ -906,14 +1072,14 @@
               </select>`
             : `<span class="font-semibold text-slate-700">${esc(st)}</span>`;
 
-          const approverCell = perm.can_edit
+          const approverCell = activeUser.can_edit
             ? `<select onchange="window.quickPatch(${r.id}, { approver_name: this.value })" class="rounded-lg border border-slate-200 bg-white px-2 py-1 text-xs">
                 <option value="">Select</option>
                 ${approverOpts}
               </select>`
             : `<span class="text-slate-600">${esc(r.ops_approver || "-")}</span>`;
 
-          const editCell = perm.can_edit
+          const editCell = activeUser.can_edit
             ? `<td class="py-3 px-3 text-right whitespace-nowrap">
                 <button type="button" onclick="window.openEdit(${r.id})" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-blue-50 text-slate-700 hover:text-blue-700 font-semibold cursor-pointer">Edit</button>
               </td>`
@@ -937,7 +1103,7 @@
       };
 
       window.quickPatch = async function (id, body) {
-        if (!getCurrentPerm().can_edit) return;
+        if (!activeUser?.can_edit) return;
         const res = await fetch(`/api/job-orders/${id}`, {
           method: "PATCH",
           headers: { "Content-Type": "application/json" },
@@ -950,7 +1116,7 @@
       };
 
       window.openEdit = function (id) {
-        if (!getCurrentPerm().can_edit) return;
+        if (!activeUser?.can_edit) return;
         const r = records.find((x) => Number(x.id) === Number(id));
         if (!r) return;
         document.getElementById("editId").value = r.id;
@@ -973,7 +1139,7 @@
 
       document.getElementById("editForm").addEventListener("submit", async (e) => {
         e.preventDefault();
-        if (!getCurrentPerm().can_edit) return;
+        if (!activeUser?.can_edit) return;
         const id = document.getElementById("editId").value;
         const payload = {
           delivery_date: document.getElementById("editDate").value || null,
@@ -1000,8 +1166,8 @@
       });
 
       window.deleteRecord = async function () {
-        if (!getCurrentPerm().can_delete) {
-          return toast("Delete is disabled for this role.", true);
+        if (!activeUser?.can_delete) {
+          return toast("Delete is disabled for your account.", true);
         }
         const id = document.getElementById("editId").value;
         const res = await fetch(`/api/job-orders/${id}`, { method: "DELETE" });
@@ -1014,9 +1180,9 @@
 
       document.getElementById("joForm").addEventListener("submit", async (e) => {
         e.preventDefault();
-        const perm = getCurrentPerm();
+        if (!activeUser) return;
         const isMain = view === "main";
-        if ((isMain && !perm.can_main_jo) || (!isMain && !perm.can_backup_jo)) return;
+        if ((isMain && !activeUser.can_main_jo) || (!isMain && !activeUser.can_backup_jo)) return;
 
         const payload = {
           form_type: isMain ? "MAIN" : "BACKUP",
@@ -1042,7 +1208,7 @@
           const data = await res.json().catch(() => ({}));
           if (!res.ok) throw new Error(data.error || "Submit failed");
           e.target.reset();
-          if (!perm.can_dashboard) {
+          if (!activeUser.can_dashboard) {
             toast(`Saved ${payload.jo_number}. Ready for next JO.`);
           } else {
             window.setView("dashboard");
@@ -1101,7 +1267,29 @@
         }
       };
 
-      loadPermissions(true);
+      (async function initApp() {
+        await loadAuthorizedCoworkers();
+        if (managerKey) {
+          const res = await fetch("/api/manager/verify", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ manager_key: managerKey }),
+          });
+          if (res.ok) {
+            return enterWorkspace(MANAGER_PERM);
+          }
+          sessionStorage.removeItem("jo_manager_key");
+          managerKey = "";
+        }
+        const savedCwId = Number(sessionStorage.getItem("jo_coworker_id") || 0);
+        if (savedCwId) {
+          const found = authorizedCoworkers.find((x) => Number(x.id) === savedCwId && x.is_active);
+          if (found) {
+            return enterWorkspace({ ...found, isManager: false });
+          }
+          sessionStorage.removeItem("jo_coworker_id");
+        }
+      })();
     })();
   </script>
 </body>
