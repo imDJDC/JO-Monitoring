@@ -5,13 +5,13 @@ const { Pool } = require("pg");
 
 const app = express();
 const PORT = process.env.PORT || 3000;
-const OPS_PIN = process.env.OPS_PIN || "1234";
 
 const pool = new Pool({
   connectionString: process.env.DATABASE_URL,
-  ssl: process.env.DATABASE_URL && !process.env.DATABASE_URL.includes("localhost")
-    ? { rejectUnauthorized: false }
-    : false,
+  ssl:
+    process.env.DATABASE_URL && !process.env.DATABASE_URL.includes("localhost")
+      ? { rejectUnauthorized: false }
+      : false,
 });
 
 app.use(express.json());
@@ -44,20 +44,15 @@ async function initDb() {
   `);
 }
 
-function requireOpsPin(req, res, next) {
-  const pin = req.header("x-ops-pin") || req.body?.ops_pin;
-  if (!pin || pin !== OPS_PIN) {
-    return res.status(401).json({ error: "Invalid or missing Ops PIN." });
-  }
-  return next();
-}
-
 function buildDateFilter(range, customDate) {
   if (range === "today") {
     return { clause: "WHERE delivery_date = CURRENT_DATE", params: [] };
   }
   if (range === "week") {
-    return { clause: "WHERE delivery_date >= CURRENT_DATE - INTERVAL '7 days'", params: [] };
+    return {
+      clause: "WHERE delivery_date >= CURRENT_DATE - INTERVAL '7 days'",
+      params: [],
+    };
   }
   if (range === "custom" && customDate) {
     return { clause: "WHERE delivery_date = $1::date", params: [customDate] };
@@ -119,7 +114,9 @@ app.post("/api/job-orders", async (req, res) => {
     const drops = Number(number_of_drops);
     const primaryRider = String(primary_rider_name || rider_name || "").trim();
     const secondaryRider =
-      normalizedType === "BACKUP" ? String(secondary_rider_name || "").trim() || null : null;
+      normalizedType === "BACKUP"
+        ? String(secondary_rider_name || "").trim() || null
+        : null;
     const opsStatus = ops_approval || ops_approval_status || "Pending";
     const auditVal =
       normalizedType === "MAIN"
@@ -127,7 +124,9 @@ app.post("/api/job-orders", async (req, res) => {
         : audit_approval || null;
 
     if (!joId || !grocery || !primaryRider || !Number.isFinite(drops) || drops < 1) {
-      return res.status(400).json({ error: "Please fill in all required Job Order fields." });
+      return res
+        .status(400)
+        .json({ error: "Please fill in all required Job Order fields." });
     }
 
     const allowedOps = ["Pending", "Approved", "Not Approved", "Reject"];
@@ -171,21 +170,25 @@ app.post("/api/job-orders", async (req, res) => {
   }
 });
 
-app.patch("/api/job-orders/:id", requireOpsPin, async (req, res) => {
+app.patch("/api/job-orders/:id", async (req, res) => {
   try {
     const id = Number(req.params.id);
     if (!Number.isInteger(id) || id <= 0) {
       return res.status(400).json({ error: "Invalid record ID." });
     }
 
-    const existingRes = await pool.query("SELECT * FROM job_orders WHERE id = $1", [id]);
+    const existingRes = await pool.query("SELECT * FROM job_orders WHERE id = $1", [
+      id,
+    ]);
     if (!existingRes.rows.length) {
       return res.status(404).json({ error: "Record not found." });
     }
     const current = existingRes.rows[0];
 
     const nextDate =
-      req.body.delivery_date !== undefined ? req.body.delivery_date || null : current.delivery_date;
+      req.body.delivery_date !== undefined
+        ? req.body.delivery_date || null
+        : current.delivery_date;
     const nextJo =
       req.body.jo_number !== undefined
         ? String(req.body.jo_number).trim().toUpperCase()
@@ -216,7 +219,8 @@ app.patch("/api/job-orders/:id", requireOpsPin, async (req, res) => {
         : current.secondary_rider_name;
 
     const rawOps = req.body.ops_approval_status ?? req.body.ops_approval;
-    const nextOps = rawOps !== undefined ? String(rawOps).trim() : current.ops_approval_status;
+    const nextOps =
+      rawOps !== undefined ? String(rawOps).trim() : current.ops_approval_status;
     const allowedOps = ["Pending", "Approved", "Not Approved", "Reject"];
     if (!allowedOps.includes(nextOps)) {
       return res.status(400).json({ error: `Invalid Ops Approval: ${nextOps}` });
@@ -224,7 +228,11 @@ app.patch("/api/job-orders/:id", requireOpsPin, async (req, res) => {
 
     const rawAudit = req.body.audit_approval ?? req.body.audit_verification;
     const nextAudit =
-      rawAudit !== undefined ? (rawAudit ? String(rawAudit).trim() : null) : current.audit_approval;
+      rawAudit !== undefined
+        ? rawAudit
+          ? String(rawAudit).trim()
+          : null
+        : current.audit_approval;
 
     const rawApprover = req.body.approver_name ?? req.body.ops_approver;
     const nextApprover =
@@ -278,13 +286,16 @@ app.patch("/api/job-orders/:id", requireOpsPin, async (req, res) => {
   }
 });
 
-app.delete("/api/job-orders/:id", requireOpsPin, async (req, res) => {
+app.delete("/api/job-orders/:id", async (req, res) => {
   try {
     const id = Number(req.params.id);
     if (!Number.isInteger(id) || id <= 0) {
       return res.status(400).json({ error: "Invalid record ID." });
     }
-    const { rowCount } = await pool.query("DELETE FROM job_orders WHERE id = $1", [id]);
+    const { rowCount } = await pool.query(
+      "DELETE FROM job_orders WHERE id = $1",
+      [id]
+    );
     if (!rowCount) {
       return res.status(404).json({ error: "Record not found." });
     }
@@ -306,8 +317,13 @@ app.get("/api/dashboard", async (req, res) => {
     const records = recordsQuery.rows;
 
     const totalJobOrders = records.length;
-    const totalDrops = records.reduce((sum, r) => sum + Number(r.number_of_drops || 0), 0);
-    const opsApproved = records.filter((r) => r.ops_approval_status === "Approved").length;
+    const totalDrops = records.reduce(
+      (sum, r) => sum + Number(r.number_of_drops || 0),
+      0
+    );
+    const opsApproved = records.filter(
+      (r) => r.ops_approval_status === "Approved"
+    ).length;
     const pendingOrReject = records.filter((r) =>
       ["Pending", "Reject", "Not Approved"].includes(r.ops_approval_status)
     ).length;
@@ -318,7 +334,8 @@ app.get("/api/dashboard", async (req, res) => {
       aggMap.set(key, {
         rider_name: r.rider_name,
         grocery_name: r.grocery_name,
-        total_drops: (aggMap.get(key)?.total_drops || 0) + Number(r.number_of_drops || 0),
+        total_drops:
+          (aggMap.get(key)?.total_drops || 0) + Number(r.number_of_drops || 0),
       });
     });
 
