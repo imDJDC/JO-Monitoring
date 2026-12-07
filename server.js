@@ -17,6 +17,8 @@ const pool = new Pool({
 app.use(express.json());
 app.use(express.static(path.join(__dirname, "public")));
 
+let schemaCols = new Set();
+
 async function initDb() {
   await pool.query(`
     CREATE TABLE IF NOT EXISTS riders (
@@ -33,7 +35,7 @@ async function initDb() {
       form_type TEXT NOT NULL DEFAULT 'MAIN',
       grocery_name TEXT NOT NULL,
       number_of_drops INTEGER NOT NULL DEFAULT 1,
-      rider_name TEXT NOT NULL,
+      rider_name TEXT NOT NULL DEFAULT '',
       secondary_rider_name TEXT,
       ops_approval_status TEXT NOT NULL DEFAULT 'Pending',
       audit_approval TEXT,
@@ -42,22 +44,69 @@ async function initDb() {
       created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
     );
   `);
+
+  // Bring an older/existing job_orders table up to date without losing data
+  await pool.query(`
+    ALTER TABLE job_orders ADD COLUMN IF NOT EXISTS delivery_date DATE NOT NULL DEFAULT CURRENT_DATE;
+    ALTER TABLE job_orders ADD COLUMN IF NOT EXISTS form_type TEXT NOT NULL DEFAULT 'MAIN';
+    ALTER TABLE job_orders ADD COLUMN IF NOT EXISTS number_of_drops INTEGER NOT NULL DEFAULT 1;
+    ALTER TABLE job_orders ADD COLUMN IF NOT EXISTS rider_name TEXT NOT NULL DEFAULT '';
+    ALTER TABLE job_orders ADD COLUMN IF NOT EXISTS secondary_rider_name TEXT;
+    ALTER TABLE job_orders ADD COLUMN IF NOT EXISTS ops_approval_status TEXT NOT NULL DEFAULT 'Pending';
+    ALTER TABLE job_orders ADD COLUMN IF NOT EXISTS audit_approval TEXT;
+    ALTER TABLE job_orders ADD COLUMN IF NOT EXISTS ops_approver TEXT;
+    ALTER TABLE job_orders ADD COLUMN IF NOT EXISTS remarks TEXT;
+  `);
+
+  const colRes = await pool.query(`
+    SELECT column_name
+    FROM information_schema.columns
+    WHERE table_schema = 'public' AND table_name = 'job_orders'
+  `);
+  schemaCols = new Set(colRes.rows.map((r) => r.column_name));
+
+  // If an older table had primary_rider_name and rider_name was empty, backfill it
+  if (schemaCols.has("primary_rider_name") && schemaCols.has("rider_name")) {
+    await pool.query(`
+      UPDATE job_orders
+      SET rider_name = COALESCE(NULLIF(rider_name, ''), primary_rider_name, '')
+      WHERE rider_name IS NULL OR rider_name = ''
+    `);
+  }
 }
 
 function buildDateFilter(range, customDate) {
+  const dateCol = schemaCols.has("delivery_date") ? "delivery_date" : "created_at::date";
   if (range === "today") {
-    return { clause: "WHERE delivery_date = CURRENT_DATE", params: [] };
+    return { clause: `WHERE ${dateCol} = CURRENT_DATE`, params: [] };
   }
   if (range === "week") {
     return {
-      clause: "WHERE delivery_date >= CURRENT_DATE - INTERVAL '7 days'",
+      clause: `WHERE ${dateCol} >= CURRENT_DATE - INTERVAL '7 days'`,
       params: [],
     };
   }
   if (range === "custom" && customDate) {
-    return { clause: "WHERE delivery_date = $1::date", params: [customDate] };
+    return { clause: `WHERE ${dateCol} = $1::date`, params: [customDate] };
   }
   return { clause: "", params: [] };
+}
+
+function normalizeRecord(r) {
+  return {
+    id: r.id,
+    delivery_date: r.delivery_date || r.created_at || null,
+    jo_number: r.jo_number || r.jo_id || "",
+    form_type: r.form_type || "MAIN",
+    grocery_name: r.grocery_name || "",
+    number_of_drops: Number(r.number_of_drops ?? r.drops ?? 1),
+    rider_name: r.rider_name || r.primary_rider_name || "",
+    secondary_rider_name: r.secondary_rider_name || null,
+    ops_approval_status: r.ops_approval_status || r.ops_approval || "Pending",
+    audit_approval: r.audit_approval || r.audit_verification || null,
+    ops_approver: r.ops_approver || r.approver_name || null,
+    remarks: r.remarks || null,
+  };
 }
 
 app.get("/api/riders", async (_req, res) => {
@@ -134,38 +183,39 @@ app.post("/api/job-orders", async (req, res) => {
       return res.status(400).json({ error: `Invalid Ops Approval: ${opsStatus}` });
     }
 
+    // Build INSERT dynamically based on actual columns present in job_orders
+    const entries = [];
+    const pushCol = (col, val) => {
+      if (schemaCols.has(col)) entries.push([col, val]);
+    };
+
+    if (schemaCols.has("delivery_date")) {
+      entries.push(["delivery_date", delivery_date || new Date().toISOString().slice(0, 10)]);
+    }
+    pushCol("jo_number", joId);
+    pushCol("form_type", normalizedType);
+    pushCol("grocery_name", grocery);
+    pushCol("number_of_drops", Math.round(drops));
+    pushCol("rider_name", primaryRider);
+    pushCol("primary_rider_name", primaryRider);
+    pushCol("secondary_rider_name", secondaryRider);
+    pushCol("ops_approval_status", opsStatus);
+    pushCol("audit_approval", auditVal);
+    pushCol("ops_approver", approver_name || null);
+    pushCol("remarks", remarks ? String(remarks).trim() : null);
+
+    const colsSql = entries.map(([c]) => `"${c}"`).join(", ");
+    const placeholders = entries.map((_, idx) => `$${idx + 1}`).join(", ");
+    const values = entries.map(([, v]) => v);
+
     const { rows } = await pool.query(
-      `INSERT INTO job_orders (
-        delivery_date,
-        jo_number,
-        form_type,
-        grocery_name,
-        number_of_drops,
-        rider_name,
-        secondary_rider_name,
-        ops_approval_status,
-        audit_approval,
-        ops_approver,
-        remarks
-      ) VALUES (COALESCE($1::date, CURRENT_DATE), $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)
-      RETURNING *`,
-      [
-        delivery_date || null,
-        joId,
-        normalizedType,
-        grocery,
-        Math.round(drops),
-        primaryRider,
-        secondaryRider,
-        opsStatus,
-        auditVal,
-        approver_name || null,
-        remarks ? String(remarks).trim() : null,
-      ]
+      `INSERT INTO job_orders (${colsSql}) VALUES (${placeholders}) RETURNING *`,
+      values
     );
 
-    res.status(201).json(rows[0]);
+    res.status(201).json(normalizeRecord(rows[0]));
   } catch (err) {
+    console.error("POST /api/job-orders failed:", err);
     res.status(500).json({ error: err.message });
   }
 });
@@ -177,18 +227,17 @@ app.patch("/api/job-orders/:id", async (req, res) => {
       return res.status(400).json({ error: "Invalid record ID." });
     }
 
-    const existingRes = await pool.query("SELECT * FROM job_orders WHERE id = $1", [
-      id,
-    ]);
+    const existingRes = await pool.query("SELECT * FROM job_orders WHERE id = $1", [id]);
     if (!existingRes.rows.length) {
       return res.status(404).json({ error: "Record not found." });
     }
-    const current = existingRes.rows[0];
+    const current = normalizeRecord(existingRes.rows[0]);
 
     const nextDate =
       req.body.delivery_date !== undefined
-        ? req.body.delivery_date || null
-        : current.delivery_date;
+        ? req.body.delivery_date || new Date().toISOString().slice(0, 10)
+        : String(current.delivery_date || "").slice(0, 10) ||
+          new Date().toISOString().slice(0, 10);
     const nextJo =
       req.body.jo_number !== undefined
         ? String(req.body.jo_number).trim().toUpperCase()
@@ -249,39 +298,39 @@ app.patch("/api/job-orders/:id", async (req, res) => {
           : null
         : current.remarks;
 
+    const updates = [];
+    const pushUpdate = (col, val) => {
+      if (schemaCols.has(col)) updates.push([col, val]);
+    };
+
+    pushUpdate("delivery_date", nextDate);
+    pushUpdate("jo_number", nextJo);
+    pushUpdate("form_type", nextType);
+    pushUpdate("grocery_name", nextGrocery);
+    pushUpdate("number_of_drops", nextDrops);
+    pushUpdate("rider_name", nextRider);
+    pushUpdate("primary_rider_name", nextRider);
+    pushUpdate("secondary_rider_name", nextSecondaryRider);
+    pushUpdate("ops_approval_status", nextOps);
+    pushUpdate("audit_approval", nextAudit);
+    pushUpdate("ops_approver", nextApprover);
+    pushUpdate("remarks", nextRemarks);
+
+    if (!updates.length) {
+      return res.status(400).json({ error: "No updatable columns found." });
+    }
+
+    const setClause = updates.map(([c], i) => `"${c}" = $${i + 1}`).join(", ");
+    const params = [...updates.map(([, v]) => v), id];
+
     const { rows } = await pool.query(
-      `UPDATE job_orders
-       SET delivery_date = COALESCE($1::date, delivery_date),
-           jo_number = $2,
-           form_type = $3,
-           grocery_name = $4,
-           number_of_drops = $5,
-           rider_name = $6,
-           secondary_rider_name = $7,
-           ops_approval_status = $8,
-           audit_approval = $9,
-           ops_approver = $10,
-           remarks = $11
-       WHERE id = $12
-       RETURNING *`,
-      [
-        nextDate,
-        nextJo,
-        nextType,
-        nextGrocery,
-        nextDrops,
-        nextRider,
-        nextSecondaryRider,
-        nextOps,
-        nextAudit,
-        nextApprover,
-        nextRemarks,
-        id,
-      ]
+      `UPDATE job_orders SET ${setClause} WHERE id = $${params.length} RETURNING *`,
+      params
     );
 
-    res.json(rows[0]);
+    res.json(normalizeRecord(rows[0]));
   } catch (err) {
+    console.error("PATCH /api/job-orders/:id failed:", err);
     res.status(500).json({ error: err.message });
   }
 });
@@ -309,12 +358,13 @@ app.get("/api/dashboard", async (req, res) => {
   try {
     const { range = "all", date = "" } = req.query;
     const { clause, params } = buildDateFilter(range, date);
+    const orderCol = schemaCols.has("delivery_date") ? "delivery_date DESC, id DESC" : "id DESC";
 
     const recordsQuery = await pool.query(
-      `SELECT * FROM job_orders ${clause} ORDER BY delivery_date DESC, id DESC`,
+      `SELECT * FROM job_orders ${clause} ORDER BY ${orderCol}`,
       params
     );
-    const records = recordsQuery.rows;
+    const records = recordsQuery.rows.map(normalizeRecord);
 
     const totalJobOrders = records.length;
     const totalDrops = records.reduce(
@@ -352,6 +402,7 @@ app.get("/api/dashboard", async (req, res) => {
       records,
     });
   } catch (err) {
+    console.error("GET /api/dashboard failed:", err);
     res.status(500).json({ error: err.message });
   }
 });
