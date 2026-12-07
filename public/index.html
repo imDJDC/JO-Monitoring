@@ -27,7 +27,7 @@
         </div>
         <div class="leading-tight">
           <div class="text-sm font-extrabold text-slate-900 tracking-tight">Job Order Hub</div>
-          <div id="roleSubtitle" class="text-[11px] text-slate-400 hidden sm:block">Full Access • All Pages</div>
+          <div id="roleSubtitle" class="text-[11px] text-slate-400 hidden sm:block">Manager • Full Access</div>
         </div>
       </div>
     </div>
@@ -39,15 +39,15 @@
         class="w-full rounded-xl bg-slate-100/80 border border-slate-200/80 px-3.5 py-1.5 text-xs text-slate-700 placeholder:text-slate-400 focus:outline-none focus:bg-white focus:border-blue-500" />
     </div>
 
-    <!-- Right Controls: Access Switcher + Quick Create -->
+    <!-- Right Controls -->
     <div class="flex items-center gap-2">
-      <select id="topRoleSelect" onchange="window.setAccessRole(this.value)"
-        title="Choose coworker access level"
+      <select id="topRoleSelect" onchange="window.switchActiveRole(this.value)"
+        title="Active Workspace Role"
         class="rounded-xl border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-xs font-bold text-slate-700 focus:outline-none focus:border-blue-500 cursor-pointer">
-        <option value="admin">Access: Full Access</option>
-        <option value="encoder">Access: Encoder Only</option>
-        <option value="approver">Access: Approver Only</option>
-        <option value="viewer">Access: Viewer Only</option>
+        <option value="manager">Role: Manager</option>
+        <option value="encoder">Role: JO Encoder</option>
+        <option value="approver">Role: Ops Approver</option>
+        <option value="viewer">Role: Viewer</option>
       </select>
 
       <button type="button" id="topBtnMain" onclick="window.setView('main')"
@@ -71,28 +71,6 @@
           <button type="button" onclick="window.toggleSidebar()" class="text-slate-400 hover:text-slate-700 text-xs font-bold cursor-pointer">✕</button>
         </div>
 
-        <!-- Coworker Access Box -->
-        <div class="p-3 rounded-2xl bg-slate-50 border border-slate-200/80 space-y-2.5">
-          <div class="flex items-center justify-between">
-            <span class="text-[11px] font-bold uppercase tracking-wider text-slate-500">Coworker Access</span>
-            <span id="roleBadge" class="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-blue-100 text-blue-700">FULL</span>
-          </div>
-          <select id="sideRoleSelect" onchange="window.setAccessRole(this.value)"
-            class="w-full rounded-xl border border-slate-200 bg-white px-2.5 py-2 text-xs font-bold text-slate-800">
-            <option value="admin">Full Access (All Pages)</option>
-            <option value="encoder">Encoder Only (JO Forms)</option>
-            <option value="approver">Approver Only (Records &amp; Edit)</option>
-            <option value="viewer">Viewer Only (Read &amp; CSV)</option>
-          </select>
-          <p id="roleDesc" class="text-[11px] text-slate-500 leading-relaxed">
-            Can view dashboard, encode Main/Backup JO, edit or delete records, and export CSVs.
-          </p>
-          <button type="button" onclick="window.copyRoleLink()"
-            class="w-full px-3 py-1.5 rounded-xl border border-blue-200 bg-blue-50 hover:bg-blue-100 text-blue-700 text-[11px] font-bold cursor-pointer">
-            Copy Access Link for Coworker
-          </button>
-        </div>
-
         <nav class="space-y-1">
           <div class="px-2 text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-1">Pages</div>
 
@@ -112,6 +90,12 @@
             class="w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-xs font-semibold text-slate-600 hover:bg-slate-50 hover:text-slate-900 cursor-pointer">
             <span>Backup Rider JO</span>
             <span class="px-1.5 py-0.5 rounded bg-amber-50 text-amber-700 text-[10px] font-bold">BACKUP</span>
+          </button>
+
+          <button type="button" onclick="window.setView('access')" id="navAccess"
+            class="w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-xs font-semibold text-slate-600 hover:bg-slate-50 hover:text-slate-900 cursor-pointer">
+            <span>Coworker Access</span>
+            <span class="px-1.5 py-0.5 rounded bg-slate-100 text-slate-700 text-[10px] font-bold">MGR</span>
           </button>
         </nav>
 
@@ -172,8 +156,8 @@
                 class="px-2.5 py-1 rounded-xl border border-slate-200 text-xs text-slate-700" />
             </div>
 
-            <!-- Direct CSV Download Buttons for Day / Week / Month -->
-            <div class="flex items-center gap-1.5 bg-white p-1 rounded-2xl border border-slate-200/90 shadow-2xs">
+            <!-- Direct CSV Download Buttons -->
+            <div id="topCsvGroup" class="flex items-center gap-1.5 bg-white p-1 rounded-2xl border border-slate-200/90 shadow-2xs">
               <button type="button" onclick="window.downloadPeriodCsv('today')"
                 class="px-3 py-1.5 rounded-xl text-xs font-bold text-slate-700 hover:bg-emerald-50 hover:text-emerald-700 cursor-pointer">
                 ↓ Day CSV
@@ -218,7 +202,7 @@
         </div>
 
         <!-- Drops per Rider per Grocery Card -->
-        <div id="chartCard" class="bg-white rounded-2xl border border-slate-200/90 p-5 shadow-2xs space-y-3">
+        <div class="bg-white rounded-2xl border border-slate-200/90 p-5 shadow-2xs space-y-3">
           <div>
             <h2 class="text-base font-bold text-slate-900">Drops per Rider per Grocery</h2>
             <p class="text-xs text-slate-500">Breakdown of total drops grouped by rider and grocery store.</p>
@@ -288,8 +272,7 @@
             </button>
           </div>
 
-          <!-- Switch between Main & Backup inside Form -->
-          <div class="flex gap-2 p-1 rounded-xl bg-slate-100">
+          <div id="formTypeTabs" class="flex gap-2 p-1 rounded-xl bg-slate-100">
             <button type="button" id="switchFormMain" onclick="window.setView('main')"
               class="flex-1 py-1.5 rounded-lg text-xs font-bold bg-white text-slate-900 shadow-2xs cursor-pointer">
               Main Rider JO
@@ -389,6 +372,39 @@
             </button>
           </div>
         </form>
+      </section>
+
+      <!-- MANAGER COWORKER ACCESS CONTROL PAGE -->
+      <section id="accessSection" class="hidden space-y-5">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h1 class="text-xl sm:text-2xl font-extrabold text-slate-900 tracking-tight">Coworker Access Control</h1>
+            <p class="text-xs text-slate-500 mt-0.5">As the manager, choose which pages and actions each coworker role can access.</p>
+          </div>
+          <button type="button" onclick="window.setView('dashboard')" class="px-3.5 py-2 rounded-xl bg-white border border-slate-200 text-xs font-bold text-slate-700 hover:bg-slate-50 cursor-pointer">
+            ← Back to Dashboard
+          </button>
+        </div>
+
+        <div class="bg-white rounded-2xl border border-slate-200/90 p-5 shadow-2xs overflow-x-auto">
+          <table class="w-full text-left border-collapse">
+            <thead>
+              <tr class="bg-slate-50 border-b border-slate-200 text-[11px] font-bold uppercase text-slate-500">
+                <th class="py-3 px-3">Coworker Role</th>
+                <th class="py-3 px-3 text-center">Dashboard</th>
+                <th class="py-3 px-3 text-center">Main Rider JO</th>
+                <th class="py-3 px-3 text-center">Backup Rider JO</th>
+                <th class="py-3 px-3 text-center">Edit Records</th>
+                <th class="py-3 px-3 text-center">Delete Records</th>
+                <th class="py-3 px-3 text-center">Download CSV</th>
+                <th class="py-3 px-3 text-right">Save</th>
+              </tr>
+            </thead>
+            <tbody id="permissionsBody" class="divide-y divide-slate-100 text-xs">
+              <tr><td colspan="8" class="py-8 text-center text-slate-400">Loading access settings...</td></tr>
+            </tbody>
+          </table>
+        </div>
       </section>
     </main>
   </div>
@@ -499,58 +515,26 @@
         custom: "Selected date",
       };
 
-      const ROLE_CONFIG = {
-        admin: {
-          badge: "FULL",
-          subtitle: "Full Access • All Pages",
-          desc: "Can view dashboard, encode Main/Backup JO, edit or delete records, and export CSVs.",
-          defaultPage: "dashboard",
-          canEncode: true,
-          canEdit: true,
-          canDelete: true,
-          canExport: true,
-        },
-        encoder: {
-          badge: "ENCODER",
-          subtitle: "Encoder Access • Main & Backup JO",
-          desc: "Opens straight to JO encoding forms to submit Main or Backup rider job orders.",
-          defaultPage: "main",
-          canEncode: true,
-          canEdit: false,
-          canDelete: false,
-          canExport: false,
-        },
-        approver: {
-          badge: "APPROVER",
-          subtitle: "Approver Access • Monitoring & Edit",
-          desc: "Opens to Dashboard & Monitoring Records to approve/reject, assign approvers, and edit rows.",
-          defaultPage: "dashboard",
-          canEncode: false,
-          canEdit: true,
-          canDelete: false,
-          canExport: true,
-        },
-        viewer: {
-          badge: "VIEWER",
-          subtitle: "Viewer Access • Read-Only Dashboard",
-          desc: "Read-only access to KPIs, drops chart, monitoring table, and CSV downloads.",
-          defaultPage: "dashboard",
-          canEncode: false,
-          canEdit: false,
-          canDelete: false,
-          canExport: true,
-        },
+      const FALLBACK_PERMS = {
+        manager: { role_key: "manager", display_name: "Manager (Full Access)", can_dashboard: true, can_main_jo: true, can_backup_jo: true, can_edit: true, can_delete: true, can_export: true },
+        encoder: { role_key: "encoder", display_name: "JO Encoder", can_dashboard: false, can_main_jo: true, can_backup_jo: true, can_edit: false, can_delete: false, can_export: false },
+        approver: { role_key: "approver", display_name: "Ops Approver", can_dashboard: true, can_main_jo: false, can_backup_jo: false, can_edit: true, can_delete: false, can_export: true },
+        viewer: { role_key: "viewer", display_name: "Viewer", can_dashboard: true, can_main_jo: false, can_backup_jo: false, can_edit: false, can_delete: false, can_export: true },
       };
 
-      const urlParams = new URLSearchParams(window.location.search);
-      const initialRole = ROLE_CONFIG[urlParams.get("role")] ? urlParams.get("role") : "admin";
+      let permissionsMap = { ...FALLBACK_PERMS };
+      let activeRole = localStorage.getItem("jo_active_role") || "manager";
+      if (!permissionsMap[activeRole]) activeRole = "manager";
 
-      let accessRole = initialRole;
-      let view = ROLE_CONFIG[initialRole].defaultPage;
+      let view = "dashboard";
       let range = "all";
       let customDate = "";
       let records = [];
       let chart = null;
+
+      function getCurrentPerm() {
+        return permissionsMap[activeRole] || FALLBACK_PERMS.manager;
+      }
 
       function toast(msg, isErr = false) {
         const el = document.getElementById("toast");
@@ -572,59 +556,133 @@
           .replace(/"/g, "&quot;");
       }
 
-      function applyRoleUI(navigateToDefault = false) {
-        const cfg = ROLE_CONFIG[accessRole] || ROLE_CONFIG.admin;
-        document.getElementById("topRoleSelect").value = accessRole;
-        document.getElementById("sideRoleSelect").value = accessRole;
-        document.getElementById("roleBadge").textContent = cfg.badge;
-        document.getElementById("roleSubtitle").textContent = cfg.subtitle;
-        document.getElementById("roleDesc").textContent = cfg.desc;
+      function firstAllowedPage(perm) {
+        if (perm.can_dashboard) return "dashboard";
+        if (perm.can_main_jo) return "main";
+        if (perm.can_backup_jo) return "backup";
+        return "dashboard";
+      }
 
-        document.getElementById("topBtnMain").classList.toggle("hidden", !cfg.canEncode);
-        document.getElementById("topBtnBackup").classList.toggle("hidden", !cfg.canEncode || window.innerWidth < 640);
-        document.getElementById("navMain").classList.toggle("hidden", !cfg.canEncode);
-        document.getElementById("navBackup").classList.toggle("hidden", !cfg.canEncode);
-        document.getElementById("csvSidebarSection").classList.toggle("hidden", !cfg.canExport);
-        document.getElementById("thEdit").classList.toggle("hidden", !cfg.canEdit);
-        document.getElementById("deleteModalBtn").classList.toggle("hidden", !cfg.canDelete);
+      function applyPermissionsUI(jumpToDefault = false) {
+        const perm = getCurrentPerm();
+        document.getElementById("topRoleSelect").value = activeRole;
+        document.getElementById("roleSubtitle").textContent = perm.display_name;
 
-        document.getElementById("tableHint").textContent = cfg.canEdit
+        document.getElementById("navDash").classList.toggle("hidden", !perm.can_dashboard);
+        document.getElementById("navMain").classList.toggle("hidden", !perm.can_main_jo);
+        document.getElementById("navBackup").classList.toggle("hidden", !perm.can_backup_jo);
+        document.getElementById("navAccess").classList.toggle("hidden", activeRole !== "manager");
+
+        document.getElementById("topBtnMain").classList.toggle("hidden", !perm.can_main_jo);
+        document.getElementById("topBtnBackup").classList.toggle("hidden", !perm.can_backup_jo || window.innerWidth < 640);
+        document.getElementById("csvSidebarSection").classList.toggle("hidden", !perm.can_export);
+        document.getElementById("topCsvGroup").classList.toggle("hidden", !perm.can_export);
+        document.getElementById("thEdit").classList.toggle("hidden", !perm.can_edit);
+        document.getElementById("deleteModalBtn").classList.toggle("hidden", !perm.can_delete);
+
+        document.getElementById("formTypeTabs").classList.toggle("hidden", !(perm.can_main_jo && perm.can_backup_jo));
+        document.getElementById("backToDashBtn").classList.toggle("hidden", !perm.can_dashboard);
+        document.getElementById("cancelFormBtn").classList.toggle("hidden", !perm.can_dashboard);
+
+        document.getElementById("tableHint").textContent = perm.can_edit
           ? "Click Edit on any row to update fields or delete without a PIN."
-          : "Read-only view for your current access level.";
+          : "Read-only monitoring view for this role.";
 
-        if (navigateToDefault) {
-          window.setView(cfg.defaultPage);
+        if (jumpToDefault) {
+          window.setView(firstAllowedPage(perm));
         } else {
-          if (!cfg.canEncode && (view === "main" || view === "backup")) {
-            window.setView("dashboard");
-          } else {
-            window.setView(view);
-          }
+          const allowed =
+            (view === "dashboard" && perm.can_dashboard) ||
+            (view === "main" && perm.can_main_jo) ||
+            (view === "backup" && perm.can_backup_jo) ||
+            (view === "access" && activeRole === "manager");
+          window.setView(allowed ? view : firstAllowedPage(perm));
         }
         window.renderTable();
       }
 
-      window.setAccessRole = function (nextRole) {
-        if (!ROLE_CONFIG[nextRole]) return;
-        accessRole = nextRole;
-        const nextUrl = new URL(window.location.href);
-        nextUrl.searchParams.set("role", nextRole);
-        window.history.replaceState({}, "", nextUrl.toString());
-        applyRoleUI(true);
-        toast(`Switched access to ${ROLE_CONFIG[nextRole].subtitle}.`);
+      window.switchActiveRole = function (nextRole) {
+        if (!permissionsMap[nextRole]) return;
+        activeRole = nextRole;
+        localStorage.setItem("jo_active_role", nextRole);
+        applyPermissionsUI(true);
+        toast(`Active role: ${permissionsMap[nextRole].display_name}`);
       };
 
-      window.copyRoleLink = async function () {
-        const shareUrl = new URL(window.location.href);
-        shareUrl.searchParams.set("role", accessRole);
-        const link = shareUrl.toString();
-        try {
-          await navigator.clipboard.writeText(link);
-          toast(`Copied ${ROLE_CONFIG[accessRole].badge} link to clipboard.`);
-        } catch (_e) {
-          toast(`Link: ${link}`);
+      function renderPermissionsTable() {
+        const tbody = document.getElementById("permissionsBody");
+        const order = ["manager", "encoder", "approver", "viewer"];
+        tbody.innerHTML = order.map((key) => {
+          const p = permissionsMap[key];
+          if (!p) return "";
+          const locked = key === "manager";
+          const cb = (field) => `
+            <input type="checkbox" id="perm_${key}_${field}" ${p[field] ? "checked" : ""} ${locked ? "disabled" : ""}
+              class="h-4 w-4 rounded border-slate-300 text-blue-600 cursor-pointer" />`;
+          return `
+            <tr class="hover:bg-slate-50">
+              <td class="py-3 px-3 font-bold text-slate-900">
+                <div>${esc(p.display_name)}</div>
+                <div class="text-[11px] font-normal text-slate-400">key: ${esc(key)}</div>
+              </td>
+              <td class="py-3 px-3 text-center">${cb("can_dashboard")}</td>
+              <td class="py-3 px-3 text-center">${cb("can_main_jo")}</td>
+              <td class="py-3 px-3 text-center">${cb("can_backup_jo")}</td>
+              <td class="py-3 px-3 text-center">${cb("can_edit")}</td>
+              <td class="py-3 px-3 text-center">${cb("can_delete")}</td>
+              <td class="py-3 px-3 text-center">${cb("can_export")}</td>
+              <td class="py-3 px-3 text-right">
+                ${locked
+                  ? `<span class="text-[11px] font-semibold text-slate-400">Always Full</span>`
+                  : `<button type="button" onclick="window.saveRolePermission('${key}')" class="px-3 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold cursor-pointer">Save</button>`}
+              </td>
+            </tr>`;
+        }).join("");
+      }
+
+      window.saveRolePermission = async function (roleKey) {
+        const payload = {
+          can_dashboard: document.getElementById(`perm_${roleKey}_can_dashboard`).checked,
+          can_main_jo: document.getElementById(`perm_${roleKey}_can_main_jo`).checked,
+          can_backup_jo: document.getElementById(`perm_${roleKey}_can_backup_jo`).checked,
+          can_edit: document.getElementById(`perm_${roleKey}_can_edit`).checked,
+          can_delete: document.getElementById(`perm_${roleKey}_can_delete`).checked,
+          can_export: document.getElementById(`perm_${roleKey}_can_export`).checked,
+        };
+
+        if (!payload.can_dashboard && !payload.can_main_jo && !payload.can_backup_jo) {
+          return toast("Enable at least one page (Dashboard, Main Rider JO, or Backup Rider JO).", true);
         }
+
+        const res = await fetch(`/api/permissions/${roleKey}`, {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload),
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) {
+          return toast(data.error || "Failed to save permissions.", true);
+        }
+        permissionsMap[roleKey] = data;
+        renderPermissionsTable();
+        toast(`Saved page access for ${data.display_name}.`);
       };
+
+      async function loadPermissions(jumpToDefault = false) {
+        try {
+          const res = await fetch("/api/permissions");
+          if (res.ok) {
+            const list = await res.json();
+            list.forEach((item) => {
+              permissionsMap[item.role_key] = item;
+            });
+          }
+        } catch (_e) {
+          // Use fallback permissions if offline
+        }
+        renderPermissionsTable();
+        applyPermissionsUI(jumpToDefault);
+      }
 
       function filterRowsByPeriod(rows, period) {
         if (!Array.isArray(rows) || !rows.length) return [];
@@ -668,8 +726,8 @@
       }
 
       window.downloadPeriodCsv = async function (period) {
-        if (!ROLE_CONFIG[accessRole]?.canExport) {
-          return toast("CSV download is not enabled for Encoder Only.", true);
+        if (!getCurrentPerm().can_export) {
+          return toast("CSV download is disabled for this role.", true);
         }
         try {
           let sourceRows = records;
@@ -711,26 +769,30 @@
       };
 
       window.setView = function (next) {
-        const cfg = ROLE_CONFIG[accessRole] || ROLE_CONFIG.admin;
-        if ((next === "main" || next === "backup") && !cfg.canEncode) {
-          next = "dashboard";
-        }
+        const perm = getCurrentPerm();
+        if (next === "dashboard" && !perm.can_dashboard) next = firstAllowedPage(perm);
+        if (next === "main" && !perm.can_main_jo) next = firstAllowedPage(perm);
+        if (next === "backup" && !perm.can_backup_jo) next = firstAllowedPage(perm);
+        if (next === "access" && activeRole !== "manager") next = firstAllowedPage(perm);
+
         view = next;
         const isDash = next === "dashboard";
+        const isAccess = next === "access";
+        const isForm = next === "main" || next === "backup";
+
         document.getElementById("dashboardSection").classList.toggle("hidden", !isDash);
-        document.getElementById("formSection").classList.toggle("hidden", isDash);
+        document.getElementById("formSection").classList.toggle("hidden", !isForm);
+        document.getElementById("accessSection").classList.toggle("hidden", !isAccess);
 
-        document.getElementById("navDash").className = isDash
-          ? "w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-xs font-bold bg-blue-50 text-blue-600 cursor-pointer"
-          : "w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-xs font-semibold text-slate-600 hover:bg-slate-50 hover:text-slate-900 cursor-pointer";
-        document.getElementById("navMain").className = next === "main"
-          ? "w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-xs font-bold bg-blue-50 text-blue-600 cursor-pointer"
-          : "w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-xs font-semibold text-slate-600 hover:bg-slate-50 hover:text-slate-900 cursor-pointer";
-        document.getElementById("navBackup").className = next === "backup"
-          ? "w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-xs font-bold bg-blue-50 text-blue-600 cursor-pointer"
-          : "w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-xs font-semibold text-slate-600 hover:bg-slate-50 hover:text-slate-900 cursor-pointer";
+        const activeNav = "w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-xs font-bold bg-blue-50 text-blue-600 cursor-pointer";
+        const idleNav = "w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-xs font-semibold text-slate-600 hover:bg-slate-50 hover:text-slate-900 cursor-pointer";
 
-        if (!isDash) {
+        document.getElementById("navDash").className = isDash ? activeNav : idleNav;
+        document.getElementById("navMain").className = next === "main" ? activeNav : idleNav;
+        document.getElementById("navBackup").className = next === "backup" ? activeNav : idleNav;
+        document.getElementById("navAccess").className = isAccess ? activeNav : idleNav;
+
+        if (isForm) {
           const isMain = next === "main";
           document.getElementById("formHeading").textContent = isMain ? "Main Rider JO" : "Backup Rider JO";
           document.getElementById("switchFormMain").className = isMain
@@ -748,11 +810,9 @@
           document.getElementById("primary_rider_name").required = !isMain;
           document.getElementById("secondary_rider_name").required = !isMain;
 
-          const allowBack = accessRole === "admin";
-          document.getElementById("backToDashBtn").classList.toggle("hidden", !allowBack);
-          document.getElementById("cancelFormBtn").classList.toggle("hidden", !allowBack);
-
           setTimeout(() => document.getElementById("jo_number")?.focus(), 25);
+        } else if (isAccess) {
+          loadPermissions(false);
         } else {
           window.loadDashboard();
         }
@@ -811,11 +871,11 @@
       }
 
       window.renderTable = function () {
-        const cfg = ROLE_CONFIG[accessRole] || ROLE_CONFIG.admin;
+        const perm = getCurrentPerm();
         const q = document.getElementById("searchBox").value.trim().toLowerCase();
         const sf = document.getElementById("statusFilter").value;
         const tbody = document.getElementById("recordsBody");
-        const colSpan = cfg.canEdit ? 11 : 10;
+        const colSpan = perm.can_edit ? 11 : 10;
 
         const list = records.filter((r) => {
           const st = r.ops_approval_status || "Pending";
@@ -837,7 +897,7 @@
             : `<b>${esc(r.rider_name)}</b>`;
           const approverOpts = APPROVERS.map((a) => `<option value="${a}" ${r.ops_approver === a ? "selected" : ""}>${a}</option>`).join("");
 
-          const opsCell = cfg.canEdit
+          const opsCell = perm.can_edit
             ? `<select onchange="window.quickPatch(${r.id}, { ops_approval_status: this.value })" class="rounded-lg border border-slate-200 bg-white px-2 py-1 text-xs font-semibold">
                 <option value="Pending" ${st === "Pending" ? "selected" : ""}>Pending</option>
                 <option value="Approved" ${st === "Approved" ? "selected" : ""}>Approved</option>
@@ -846,14 +906,14 @@
               </select>`
             : `<span class="font-semibold text-slate-700">${esc(st)}</span>`;
 
-          const approverCell = cfg.canEdit
+          const approverCell = perm.can_edit
             ? `<select onchange="window.quickPatch(${r.id}, { approver_name: this.value })" class="rounded-lg border border-slate-200 bg-white px-2 py-1 text-xs">
                 <option value="">Select</option>
                 ${approverOpts}
               </select>`
             : `<span class="text-slate-600">${esc(r.ops_approver || "-")}</span>`;
 
-          const editCell = cfg.canEdit
+          const editCell = perm.can_edit
             ? `<td class="py-3 px-3 text-right whitespace-nowrap">
                 <button type="button" onclick="window.openEdit(${r.id})" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-blue-50 text-slate-700 hover:text-blue-700 font-semibold cursor-pointer">Edit</button>
               </td>`
@@ -877,7 +937,7 @@
       };
 
       window.quickPatch = async function (id, body) {
-        if (!ROLE_CONFIG[accessRole]?.canEdit) return;
+        if (!getCurrentPerm().can_edit) return;
         const res = await fetch(`/api/job-orders/${id}`, {
           method: "PATCH",
           headers: { "Content-Type": "application/json" },
@@ -890,7 +950,7 @@
       };
 
       window.openEdit = function (id) {
-        if (!ROLE_CONFIG[accessRole]?.canEdit) return;
+        if (!getCurrentPerm().can_edit) return;
         const r = records.find((x) => Number(x.id) === Number(id));
         if (!r) return;
         document.getElementById("editId").value = r.id;
@@ -913,7 +973,7 @@
 
       document.getElementById("editForm").addEventListener("submit", async (e) => {
         e.preventDefault();
-        if (!ROLE_CONFIG[accessRole]?.canEdit) return;
+        if (!getCurrentPerm().can_edit) return;
         const id = document.getElementById("editId").value;
         const payload = {
           delivery_date: document.getElementById("editDate").value || null,
@@ -940,8 +1000,8 @@
       });
 
       window.deleteRecord = async function () {
-        if (!ROLE_CONFIG[accessRole]?.canDelete) {
-          return toast("Delete is only enabled for Full Access.", true);
+        if (!getCurrentPerm().can_delete) {
+          return toast("Delete is disabled for this role.", true);
         }
         const id = document.getElementById("editId").value;
         const res = await fetch(`/api/job-orders/${id}`, { method: "DELETE" });
@@ -954,8 +1014,10 @@
 
       document.getElementById("joForm").addEventListener("submit", async (e) => {
         e.preventDefault();
-        if (!ROLE_CONFIG[accessRole]?.canEncode) return;
+        const perm = getCurrentPerm();
         const isMain = view === "main";
+        if ((isMain && !perm.can_main_jo) || (!isMain && !perm.can_backup_jo)) return;
+
         const payload = {
           form_type: isMain ? "MAIN" : "BACKUP",
           jo_number: document.getElementById("jo_number").value.trim().toUpperCase(),
@@ -980,7 +1042,7 @@
           const data = await res.json().catch(() => ({}));
           if (!res.ok) throw new Error(data.error || "Submit failed");
           e.target.reset();
-          if (accessRole === "encoder") {
+          if (!perm.can_dashboard) {
             toast(`Saved ${payload.jo_number}. Ready for next JO.`);
           } else {
             window.setView("dashboard");
@@ -1039,7 +1101,7 @@
         }
       };
 
-      applyRoleUI(true);
+      loadPermissions(true);
     })();
   </script>
 </body>
