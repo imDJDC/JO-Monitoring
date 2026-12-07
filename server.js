@@ -5,7 +5,6 @@ const { Pool } = require("pg");
 
 const app = express();
 const PORT = process.env.PORT || 3000;
-const MANAGER_KEY = process.env.MANAGER_KEY || "MGR-2026";
 
 const pool = new Pool({
   connectionString: process.env.DATABASE_URL,
@@ -36,28 +35,9 @@ async function initDb() {
       created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
     );
 
-    CREATE TABLE IF NOT EXISTS coworker_access (
-      id SERIAL PRIMARY KEY,
-      coworker_name TEXT NOT NULL UNIQUE,
-      can_dashboard BOOLEAN NOT NULL DEFAULT TRUE,
-      can_main_jo BOOLEAN NOT NULL DEFAULT FALSE,
-      can_backup_jo BOOLEAN NOT NULL DEFAULT FALSE,
-      can_edit BOOLEAN NOT NULL DEFAULT FALSE,
-      can_delete BOOLEAN NOT NULL DEFAULT FALSE,
-      can_export BOOLEAN NOT NULL DEFAULT FALSE,
-      is_active BOOLEAN NOT NULL DEFAULT TRUE,
-      created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
-    );
+    CREATE UNIQUE INDEX IF NOT EXISTS idx_job_orders_jo_number_upper
+      ON job_orders (UPPER(TRIM(jo_number)));
   `);
-}
-
-function verifyManager(req, res) {
-  const key = String(req.headers["x-manager-key"] || req.body?.manager_key || "").trim();
-  if (key !== MANAGER_KEY) {
-    res.status(403).json({ error: "Manager authorization required." });
-    return false;
-  }
-  return true;
 }
 
 function buildDateFilter(range, customDate) {
@@ -76,142 +56,14 @@ function buildDateFilter(range, customDate) {
   return { clause: "", params: [] };
 }
 
-// Verify Manager Key
-app.post("/api/manager/verify", (req, res) => {
-  if (!verifyManager(req, res)) return;
-  res.json({ ok: true });
-});
-
-// List active coworkers (for login/selector) or all coworkers (for manager)
-app.get("/api/coworkers", async (req, res) => {
-  try {
-    const includeInactive = req.query.all === "1";
-    const { rows } = await pool.query(
-      includeInactive
-        ? "SELECT * FROM coworker_access ORDER BY coworker_name ASC"
-        : "SELECT * FROM coworker_access WHERE is_active = TRUE ORDER BY coworker_name ASC"
-    );
-    res.json(rows);
-  } catch (err) {
-    res.status(500).json({ error: err.message });
-  }
-});
-
-// Manager adds a coworker by name and assigns page access
-app.post("/api/coworkers", async (req, res) => {
-  if (!verifyManager(req, res)) return;
-  try {
-    const name = String(req.body.coworker_name || "").trim();
-    if (!name) {
-      return res.status(400).json({ error: "Coworker name is required." });
-    }
-
-    const can_dashboard = Boolean(req.body.can_dashboard);
-    const can_main_jo = Boolean(req.body.can_main_jo);
-    const can_backup_jo = Boolean(req.body.can_backup_jo);
-    const can_edit = Boolean(req.body.can_edit);
-    const can_delete = Boolean(req.body.can_delete);
-    const can_export = Boolean(req.body.can_export);
-
-    if (!can_dashboard && !can_main_jo && !can_backup_jo) {
-      return res
-        .status(400)
-        .json({ error: "Select at least one page (Dashboard, Main Rider JO, or Backup Rider JO)." });
-    }
-
-    const { rows } = await pool.query(
-      `INSERT INTO coworker_access (
-        coworker_name, can_dashboard, can_main_jo, can_backup_jo, can_edit, can_delete, can_export, is_active
-      ) VALUES ($1, $2, $3, $4, $5, $6, $7, TRUE)
-      ON CONFLICT (coworker_name) DO UPDATE SET
-        can_dashboard = EXCLUDED.can_dashboard,
-        can_main_jo = EXCLUDED.can_main_jo,
-        can_backup_jo = EXCLUDED.can_backup_jo,
-        can_edit = EXCLUDED.can_edit,
-        can_delete = EXCLUDED.can_delete,
-        can_export = EXCLUDED.can_export,
-        is_active = TRUE
-      RETURNING *`,
-      [name, can_dashboard, can_main_jo, can_backup_jo, can_edit, can_delete, can_export]
-    );
-
-    res.status(201).json(rows[0]);
-  } catch (err) {
-    res.status(500).json({ error: err.message });
-  }
-});
-
-// Manager updates a coworker's access
-app.put("/api/coworkers/:id", async (req, res) => {
-  if (!verifyManager(req, res)) return;
-  try {
-    const id = Number(req.params.id);
-    if (!Number.isInteger(id) || id <= 0) {
-      return res.status(400).json({ error: "Invalid coworker ID." });
-    }
-
-    const {
-      coworker_name,
-      can_dashboard,
-      can_main_jo,
-      can_backup_jo,
-      can_edit,
-      can_delete,
-      can_export,
-      is_active,
-    } = req.body;
-
-    const { rows } = await pool.query(
-      `UPDATE coworker_access
-       SET coworker_name = COALESCE(NULLIF(TRIM($1), ''), coworker_name),
-           can_dashboard = COALESCE($2, can_dashboard),
-           can_main_jo = COALESCE($3, can_main_jo),
-           can_backup_jo = COALESCE($4, can_backup_jo),
-           can_edit = COALESCE($5, can_edit),
-           can_delete = COALESCE($6, can_delete),
-           can_export = COALESCE($7, can_export),
-           is_active = COALESCE($8, is_active)
-       WHERE id = $9
-       RETURNING *`,
-      [
-        coworker_name ?? null,
-        typeof can_dashboard === "boolean" ? can_dashboard : null,
-        typeof can_main_jo === "boolean" ? can_main_jo : null,
-        typeof can_backup_jo === "boolean" ? can_backup_jo : null,
-        typeof can_edit === "boolean" ? can_edit : null,
-        typeof can_delete === "boolean" ? can_delete : null,
-        typeof can_export === "boolean" ? can_export : null,
-        typeof is_active === "boolean" ? is_active : null,
-        id,
-      ]
-    );
-
-    if (!rows.length) {
-      return res.status(404).json({ error: "Coworker not found." });
-    }
-    res.json(rows[0]);
-  } catch (err) {
-    res.status(500).json({ error: err.message });
-  }
-});
-
-// Manager removes a coworker
-app.delete("/api/coworkers/:id", async (req, res) => {
-  if (!verifyManager(req, res)) return;
-  try {
-    const id = Number(req.params.id);
-    if (!Number.isInteger(id) || id <= 0) {
-      return res.status(400).json({ error: "Invalid coworker ID." });
-    }
-    const { rowCount } = await pool.query("DELETE FROM coworker_access WHERE id = $1", [id]);
-    if (!rowCount) {
-      return res.status(404).json({ error: "Coworker not found." });
-    }
-    res.json({ deleted: true, id });
-  } catch (err) {
-    res.status(500).json({ error: err.message });
-  }
-});
+async function isDuplicateJo(joId, excludeId = null) {
+  const query = excludeId
+    ? `SELECT id FROM job_orders WHERE UPPER(TRIM(jo_number)) = UPPER(TRIM($1)) AND id <> $2 LIMIT 1`
+    : `SELECT id FROM job_orders WHERE UPPER(TRIM(jo_number)) = UPPER(TRIM($1)) LIMIT 1`;
+  const params = excludeId ? [joId, excludeId] : [joId];
+  const { rows } = await pool.query(query, params);
+  return rows.length > 0;
+}
 
 app.post("/api/job-orders", async (req, res) => {
   try {
@@ -258,6 +110,12 @@ app.post("/api/job-orders", async (req, res) => {
       return res.status(400).json({ error: `Invalid Ops Approval: ${opsStatus}` });
     }
 
+    if (await isDuplicateJo(joId)) {
+      return res
+        .status(409)
+        .json({ error: `Job Order ID "${joId}" already exists. Duplicate JO is not allowed.` });
+    }
+
     const { rows } = await pool.query(
       `INSERT INTO job_orders (
         delivery_date,
@@ -290,6 +148,11 @@ app.post("/api/job-orders", async (req, res) => {
 
     res.status(201).json(rows[0]);
   } catch (err) {
+    if (err.code === "23505") {
+      return res
+        .status(409)
+        .json({ error: "Job Order ID already exists. Duplicate JO is not allowed." });
+    }
     console.error("POST /api/job-orders error:", err);
     res.status(500).json({ error: err.message });
   }
@@ -350,6 +213,16 @@ app.patch("/api/job-orders/:id", async (req, res) => {
       return res.status(400).json({ error: `Invalid Ops Approval: ${nextOps}` });
     }
 
+    if (!nextJo) {
+      return res.status(400).json({ error: "Job Order ID is required." });
+    }
+
+    if (await isDuplicateJo(nextJo, id)) {
+      return res
+        .status(409)
+        .json({ error: `Job Order ID "${nextJo}" already exists. Duplicate JO is not allowed.` });
+    }
+
     const rawAudit = req.body.audit_approval ?? req.body.audit_verification;
     const nextAudit =
       rawAudit !== undefined
@@ -406,6 +279,11 @@ app.patch("/api/job-orders/:id", async (req, res) => {
 
     res.json(rows[0]);
   } catch (err) {
+    if (err.code === "23505") {
+      return res
+        .status(409)
+        .json({ error: "Job Order ID already exists. Duplicate JO is not allowed." });
+    }
     console.error("PATCH /api/job-orders/:id error:", err);
     res.status(500).json({ error: err.message });
   }
