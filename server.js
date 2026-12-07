@@ -34,10 +34,20 @@ async function initDb() {
       remarks TEXT,
       created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
     );
-
-    CREATE UNIQUE INDEX IF NOT EXISTS idx_job_orders_jo_number_upper
-      ON job_orders (UPPER(TRIM(jo_number)));
   `);
+
+  // Create unique index safely so existing duplicate rows do not crash startup
+  try {
+    await pool.query(`
+      CREATE UNIQUE INDEX IF NOT EXISTS idx_job_orders_jo_number_upper
+        ON job_orders (UPPER(TRIM(jo_number)));
+    `);
+  } catch (err) {
+    console.warn(
+      "Skipping unique index creation due to existing duplicate JO numbers:",
+      err.message
+    );
+  }
 }
 
 function buildDateFilter(range, customDate) {
