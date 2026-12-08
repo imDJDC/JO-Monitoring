@@ -19,6 +19,10 @@ app.use(express.static(path.join(__dirname, "public")));
 
 let dbReadyPromise = null;
 
+function getManilaDateString() {
+  return new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Manila" });
+}
+
 async function initDb() {
   if (dbReadyPromise) return dbReadyPromise;
 
@@ -26,7 +30,7 @@ async function initDb() {
     await pool.query(`
       CREATE TABLE IF NOT EXISTS job_orders (
         id SERIAL PRIMARY KEY,
-        delivery_date DATE NOT NULL DEFAULT CURRENT_DATE,
+        delivery_date DATE NOT NULL DEFAULT ((NOW() AT TIME ZONE 'Asia/Manila')::date),
         jo_number TEXT NOT NULL,
         form_type TEXT NOT NULL DEFAULT 'MAIN',
         grocery_name TEXT NOT NULL,
@@ -41,7 +45,6 @@ async function initDb() {
       );
     `);
 
-    // Allow backup riders to log the same JO ID
     await pool.query(`
       DROP INDEX IF EXISTS idx_job_orders_jo_number_upper;
     `);
@@ -51,13 +54,15 @@ async function initDb() {
 }
 
 function buildDateFilter(range, customDate) {
+  const todayManila = getManilaDateString();
+
   if (range === "today") {
-    return { clause: "WHERE delivery_date = CURRENT_DATE", params: [] };
+    return { clause: "WHERE delivery_date = $1::date", params: [todayManila] };
   }
   if (range === "week") {
     return {
-      clause: "WHERE delivery_date >= CURRENT_DATE - INTERVAL '7 days'",
-      params: [],
+      clause: "WHERE delivery_date >= ($1::date - INTERVAL '7 days')",
+      params: [todayManila],
     };
   }
   if (range === "custom" && customDate) {
@@ -117,6 +122,8 @@ app.post("/api/job-orders", async (req, res) => {
       normalizedType === "MAIN"
         ? audit_verification || audit_approval || "Pending"
         : audit_approval || null;
+    const dateOnly =
+      String(delivery_date || "").trim().slice(0, 10) || getManilaDateString();
 
     if (!joId || !grocery || !primaryRider || !Number.isFinite(drops) || drops < 1) {
       return res
@@ -154,10 +161,10 @@ app.post("/api/job-orders", async (req, res) => {
         audit_approval,
         ops_approver,
         remarks
-      ) VALUES (COALESCE($1::date, CURRENT_DATE), $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)
+      ) VALUES ($1::date, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)
       RETURNING *`,
       [
-        delivery_date || null,
+        dateOnly,
         joId,
         normalizedType,
         grocery,
@@ -195,9 +202,8 @@ app.patch("/api/job-orders/:id", async (req, res) => {
 
     const nextDate =
       req.body.delivery_date !== undefined
-        ? req.body.delivery_date || new Date().toISOString().slice(0, 10)
-        : String(current.delivery_date || "").slice(0, 10) ||
-          new Date().toISOString().slice(0, 10);
+        ? String(req.body.delivery_date || "").slice(0, 10) || getManilaDateString()
+        : String(current.delivery_date || "").slice(0, 10) || getManilaDateString();
     const nextJo =
       req.body.jo_number !== undefined
         ? String(req.body.jo_number).trim().toUpperCase()
@@ -270,7 +276,7 @@ app.patch("/api/job-orders/:id", async (req, res) => {
 
     const { rows } = await pool.query(
       `UPDATE job_orders
-       SET delivery_date = COALESCE($1::date, delivery_date),
+       SET delivery_date = $1::date,
            jo_number = $2,
            form_type = $3,
            grocery_name = $4,
@@ -332,7 +338,7 @@ app.get("/api/dashboard", async (req, res) => {
   try {
     await initDb();
 
-    const { range = "all", date = "" } = req.query;
+    const { range = "today", date = "" } = req.query;
     const { clause, params } = buildDateFilter(range, date);
 
     const recordsQuery = await pool.query(
@@ -365,6 +371,7 @@ app.get("/api/dashboard", async (req, res) => {
     });
 
     res.json({
+      date_today: getManilaDateString(),
       kpis: {
         total_job_orders: totalJobOrders,
         total_drops: totalDrops,
