@@ -129,19 +129,21 @@
         <div class="flex flex-wrap items-center justify-between gap-3">
           <div>
             <h1 class="text-xl sm:text-2xl font-extrabold text-slate-900 tracking-tight">Dispatch Overview</h1>
-            <p class="text-xs text-slate-500 mt-0.5">Monitor job orders, rider drops per grocery, approvals, and CSV exports.</p>
+            <p class="text-xs text-slate-500 mt-0.5">
+              Monitor job orders, rider drops per grocery, approvals, and CSV exports • Date: <span id="dashboardDateLabel" class="font-bold text-slate-700">-</span>
+            </p>
           </div>
 
           <div class="flex flex-wrap items-center gap-2">
             <div class="flex items-center gap-1 bg-white p-1 rounded-2xl border border-slate-200/90 shadow-2xs">
               <button type="button" data-range="today" onclick="window.changeRange('today')"
-                class="range-btn px-3 py-1.5 rounded-xl text-xs font-semibold text-slate-600 hover:bg-slate-100 cursor-pointer">Day</button>
+                class="range-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-blue-600 text-white cursor-pointer">Day</button>
               <button type="button" data-range="week" onclick="window.changeRange('week')"
                 class="range-btn px-3 py-1.5 rounded-xl text-xs font-semibold text-slate-600 hover:bg-slate-100 cursor-pointer">Week</button>
               <button type="button" data-range="month" onclick="window.changeRange('month')"
                 class="range-btn px-3 py-1.5 rounded-xl text-xs font-semibold text-slate-600 hover:bg-slate-100 cursor-pointer">Month</button>
               <button type="button" data-range="all" onclick="window.changeRange('all')"
-                class="range-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-blue-600 text-white cursor-pointer">All</button>
+                class="range-btn px-3 py-1.5 rounded-xl text-xs font-semibold text-slate-600 hover:bg-slate-100 cursor-pointer">All</button>
               <input type="date" id="customDate" onchange="window.changeCustomDate(this.value)"
                 class="px-2.5 py-1 rounded-xl border border-slate-200 text-xs text-slate-700" />
             </div>
@@ -168,7 +170,7 @@
           <div class="bg-white rounded-2xl border border-slate-200/90 p-5 shadow-2xs">
             <div class="text-xs font-semibold text-slate-500">Total Job Orders</div>
             <div id="kpiTotalJo" class="tabular text-2xl font-extrabold text-slate-900 mt-1.5">0</div>
-            <div id="kpiRangeLabel" class="text-[11px] text-slate-400 mt-1">All records</div>
+            <div id="kpiRangeLabel" class="text-[11px] text-slate-400 mt-1">Today (Day)</div>
           </div>
 
           <div class="bg-white rounded-2xl border border-slate-200/90 p-5 shadow-2xs">
@@ -548,12 +550,28 @@
         can_export: sharedPages.length ? sharedPages.includes("csv") : true,
       };
 
+      function getCurrentDateOnly() {
+        return new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Manila" });
+      }
+
+      function addDaysToDateOnly(dateStr, deltaDays) {
+        const [y, m, d] = dateStr.split("-").map(Number);
+        const dt = new Date(Date.UTC(y, m - 1, d + deltaDays));
+        return dt.toISOString().slice(0, 10);
+      }
+
       let view = "dashboard";
-      let range = "all";
+      let range = "today";
       let customDate = "";
+      let activeDateOnly = getCurrentDateOnly();
       let records = [];
       let chart = null;
       let backupChart = null;
+
+      function updateDateDisplay() {
+        const el = document.getElementById("dashboardDateLabel");
+        if (el) el.textContent = activeDateOnly;
+      }
 
       function toast(msg, isErr = false) {
         const el = document.getElementById("toast");
@@ -598,6 +616,7 @@
       }
 
       function applySessionUI() {
+        updateDateDisplay();
         document.getElementById("activeSessionLabel").textContent = activePerm.isShared
           ? `${activePerm.name} • Shared Access`
           : "Manager • All Pages";
@@ -716,20 +735,16 @@
 
       function filterRowsByPeriod(rows, period) {
         if (!Array.isArray(rows) || !rows.length) return [];
-        const now = new Date();
-        const todayStr = now.toISOString().slice(0, 10);
-        const start7 = new Date(now);
-        start7.setDate(now.getDate() - 7);
-        const start30 = new Date(now);
-        start30.setDate(now.getDate() - 30);
+        const todayStr = getCurrentDateOnly();
+        const start7Str = addDaysToDateOnly(todayStr, -7);
+        const start30Str = addDaysToDateOnly(todayStr, -30);
 
         return rows.filter((r) => {
           const dStr = String(r.delivery_date || "").slice(0, 10);
           if (!dStr) return period === "all";
           if (period === "today") return dStr === todayStr;
-          const dObj = new Date(dStr + "T00:00:00");
-          if (period === "week") return dObj >= new Date(start7.toISOString().slice(0, 10) + "T00:00:00");
-          if (period === "month") return dObj >= new Date(start30.toISOString().slice(0, 10) + "T00:00:00");
+          if (period === "week") return dStr >= start7Str;
+          if (period === "month") return dStr >= start30Str;
           return true;
         });
       }
@@ -777,7 +792,7 @@
           const url = URL.createObjectURL(blob);
           const a = document.createElement("a");
           a.href = url;
-          a.download = `job-orders-${period}-${new Date().toISOString().slice(0, 10)}.csv`;
+          a.download = `job-orders-${period}-${getCurrentDateOnly()}.csv`;
           a.click();
           URL.revokeObjectURL(url);
           toast(`Downloaded ${filtered.length} record(s) for ${period}.`);
@@ -859,7 +874,7 @@
             ? "range-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-blue-600 text-white cursor-pointer"
             : "range-btn px-3 py-1.5 rounded-xl text-xs font-semibold text-slate-600 hover:bg-slate-100 cursor-pointer";
         });
-        document.getElementById("kpiRangeLabel").textContent = RANGE_LABELS[r] || "All records";
+        document.getElementById("kpiRangeLabel").textContent = RANGE_LABELS[r] || "Today (Day)";
         window.loadDashboard();
       };
 
@@ -867,6 +882,9 @@
         if (!val) return;
         range = "custom";
         customDate = val;
+        document.querySelectorAll(".range-btn").forEach((b) => {
+          b.className = "range-btn px-3 py-1.5 rounded-xl text-xs font-semibold text-slate-600 hover:bg-slate-100 cursor-pointer";
+        });
         document.getElementById("kpiRangeLabel").textContent = `Date: ${val}`;
         window.loadDashboard();
       };
@@ -1025,7 +1043,7 @@
         }
 
         const payload = {
-          delivery_date: document.getElementById("editDate").value || null,
+          delivery_date: document.getElementById("editDate").value ? document.getElementById("editDate").value.slice(0, 10) : null,
           jo_number: nextJo,
           grocery_name: document.getElementById("editGrocery").value.trim(),
           number_of_drops: Number(document.getElementById("editDrops").value),
@@ -1097,7 +1115,6 @@
           if (!approverVal) return showFormError("Please select Approver.");
         }
 
-        // Block duplicate JO IDs only for Main Rider JO; Backup Rider JO may reuse the same JO ID
         if (
           isMain &&
           records.some(
@@ -1110,6 +1127,7 @@
         }
 
         const payload = {
+          delivery_date: getCurrentDateOnly(),
           form_type: isMain ? "MAIN" : "BACKUP",
           jo_number: joInputVal,
           grocery_name: groceryVal,
@@ -1155,6 +1173,9 @@
 
       window.loadDashboard = async function () {
         const statusEl = document.getElementById("apiStatusLabel");
+        activeDateOnly = getCurrentDateOnly();
+        updateDateDisplay();
+
         try {
           const queryRange = range === "month" ? "all" : range;
           const qs = new URLSearchParams({ range: queryRange });
@@ -1218,6 +1239,23 @@
       };
 
       applySessionUI();
+
+      // Refresh graphs, KPIs, and table every 20s and automatically when the calendar date changes
+      setInterval(() => {
+        const latestDate = getCurrentDateOnly();
+        const dateChanged = latestDate !== activeDateOnly;
+        if (dateChanged) {
+          activeDateOnly = latestDate;
+          updateDateDisplay();
+          if (range === "today") {
+            window.loadDashboard();
+            return;
+          }
+        }
+        if (view === "dashboard" && !document.hidden) {
+          window.loadDashboard();
+        }
+      }, 20000);
     })();
   </script>
 </body>
