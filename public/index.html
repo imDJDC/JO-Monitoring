@@ -1026,21 +1026,7 @@
         e.preventDefault();
         if (!activePerm.can_edit) return;
         const id = Number(document.getElementById("editId").value);
-        const currentRec = records.find((r) => Number(r.id) === id);
-        const recType = currentRec?.form_type || "MAIN";
         const nextJo = document.getElementById("editJo").value.trim().toUpperCase();
-
-        if (
-          recType === "MAIN" &&
-          records.some(
-            (r) =>
-              Number(r.id) !== id &&
-              r.form_type === "MAIN" &&
-              String(r.jo_number || "").trim().toUpperCase() === nextJo
-          )
-        ) {
-          return toast(`Main Job Order ID "${nextJo}" already exists. Duplicate JO is not allowed.`, true);
-        }
 
         const payload = {
           delivery_date: document.getElementById("editDate").value ? document.getElementById("editDate").value.slice(0, 10) : null,
@@ -1113,17 +1099,6 @@
           if (!secondaryRiderVal) return showFormError("Please enter Secondary Rider Name.");
           if (!opsVal) return showFormError("Please select Ops Approval.");
           if (!approverVal) return showFormError("Please select Approver.");
-        }
-
-        if (
-          isMain &&
-          records.some(
-            (r) =>
-              r.form_type === "MAIN" &&
-              String(r.jo_number || "").trim().toUpperCase() === joInputVal
-          )
-        ) {
-          return showFormError(`Main Job Order ID "${joInputVal}" already exists. Duplicate JO is not allowed.`);
         }
 
         const payload = {
