@@ -71,22 +71,6 @@ function buildDateFilter(range, customDate) {
   return { clause: "", params: [] };
 }
 
-async function isDuplicateMainJo(joId, excludeId = null) {
-  const query = excludeId
-    ? `SELECT id FROM job_orders
-       WHERE UPPER(TRIM(jo_number)) = UPPER(TRIM($1))
-         AND form_type = 'MAIN'
-         AND id <> $2
-       LIMIT 1`
-    : `SELECT id FROM job_orders
-       WHERE UPPER(TRIM(jo_number)) = UPPER(TRIM($1))
-         AND form_type = 'MAIN'
-       LIMIT 1`;
-  const params = excludeId ? [joId, excludeId] : [joId];
-  const { rows } = await pool.query(query, params);
-  return rows.length > 0;
-}
-
 app.post("/api/job-orders", async (req, res) => {
   try {
     await initDb();
@@ -140,12 +124,6 @@ app.post("/api/job-orders", async (req, res) => {
     const allowedOps = ["Pending", "Approved", "Not Approved", "Reject"];
     if (!allowedOps.includes(opsStatus)) {
       return res.status(400).json({ error: `Invalid Ops Approval: ${opsStatus}` });
-    }
-
-    if (normalizedType === "MAIN" && (await isDuplicateMainJo(joId))) {
-      return res
-        .status(409)
-        .json({ error: `Main Job Order ID "${joId}" already exists. Duplicate JO is not allowed.` });
     }
 
     const { rows } = await pool.query(
@@ -243,12 +221,6 @@ app.patch("/api/job-orders/:id", async (req, res) => {
 
     if (!nextJo) {
       return res.status(400).json({ error: "Job Order ID is required." });
-    }
-
-    if (nextType === "MAIN" && (await isDuplicateMainJo(nextJo, id))) {
-      return res
-        .status(409)
-        .json({ error: `Main Job Order ID "${nextJo}" already exists. Duplicate JO is not allowed.` });
     }
 
     const rawAudit = req.body.audit_approval ?? req.body.audit_verification;
