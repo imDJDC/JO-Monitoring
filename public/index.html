@@ -32,7 +32,7 @@
       </div>
     </div>
 
-    <!-- Global Search (Only shown when Dashboard is enabled) -->
+    <!-- Global Search -->
     <div id="topSearchWrap" class="flex-1 max-w-md hidden md:block">
       <input type="text" id="topSearch" oninput="window.syncTopSearch(this.value)"
         placeholder="Search JO ID, rider, grocery, approver..."
@@ -133,7 +133,8 @@
               <span id="scopeBadge" class="hidden px-2.5 py-0.5 rounded-full bg-blue-50 text-blue-700 border border-blue-200 text-[11px] font-bold"></span>
             </div>
             <p class="text-xs text-slate-500 mt-0.5">
-              Monitor job orders, rider drops per grocery, approvals, and CSV exports • Date: <span id="dashboardDateLabel" class="font-bold text-slate-700">-</span>
+              Date: <span id="dashboardDateLabel" class="font-bold text-slate-700">-</span>
+              • Last synced: <span id="lastSyncedLabel" class="font-semibold text-slate-600">-</span>
             </p>
           </div>
 
@@ -150,6 +151,11 @@
               <input type="date" id="customDate" onchange="window.changeCustomDate(this.value)"
                 class="px-2.5 py-1 rounded-xl border border-slate-200 text-xs text-slate-700" />
             </div>
+
+            <button type="button" onclick="window.copyShiftSummary()"
+              class="px-3 py-2 rounded-2xl bg-white hover:bg-slate-50 border border-slate-200/90 text-xs font-bold text-slate-700 shadow-2xs cursor-pointer">
+              Copy Summary
+            </button>
 
             <div id="topCsvGroup" class="flex items-center gap-1.5 bg-white p-1 rounded-2xl border border-slate-200/90 shadow-2xs">
               <button type="button" onclick="window.downloadPeriodCsv('today')"
@@ -193,6 +199,18 @@
             <div id="kpiAction" class="tabular text-2xl font-extrabold text-amber-500 mt-1.5">0</div>
             <div class="text-[11px] text-slate-400 mt-1">Needs review or follow-up</div>
           </div>
+        </div>
+
+        <!-- Approver Workload Strip -->
+        <div class="bg-white rounded-2xl border border-slate-200/90 p-4 shadow-2xs space-y-2.5">
+          <div class="flex items-center justify-between gap-2">
+            <div class="text-xs font-extrabold text-slate-800">Approver Queue Monitor <span class="font-normal text-slate-400">(tap an approver to filter)</span></div>
+            <button type="button" id="clearApproverFilterBtn" onclick="window.setApproverFilter('')"
+              class="hidden text-[11px] font-bold text-blue-600 hover:underline cursor-pointer">
+              Show All Approvers
+            </button>
+          </div>
+          <div id="approverWorkloadGrid" class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-2"></div>
         </div>
 
         <!-- Drops Graphs Grid -->
@@ -246,6 +264,20 @@
             </div>
           </div>
 
+          <!-- Quick Filter Chips -->
+          <div class="flex flex-wrap items-center gap-1.5">
+            <button type="button" data-chip="ALL" onclick="window.setQuickChip('ALL')"
+              class="chip-btn px-3 py-1 rounded-full text-[11px] font-bold bg-slate-900 text-white cursor-pointer">All</button>
+            <button type="button" data-chip="ACTION" onclick="window.setQuickChip('ACTION')"
+              class="chip-btn px-3 py-1 rounded-full text-[11px] font-semibold bg-amber-50 text-amber-800 border border-amber-200 hover:bg-amber-100 cursor-pointer">Needs Action</button>
+            <button type="button" data-chip="Approved" onclick="window.setQuickChip('Approved')"
+              class="chip-btn px-3 py-1 rounded-full text-[11px] font-semibold bg-emerald-50 text-emerald-800 border border-emerald-200 hover:bg-emerald-100 cursor-pointer">Approved</button>
+            <button type="button" data-chip="MAIN" onclick="window.setQuickChip('MAIN')"
+              class="chip-btn px-3 py-1 rounded-full text-[11px] font-semibold bg-blue-50 text-blue-800 border border-blue-200 hover:bg-blue-100 cursor-pointer">Main Rider</button>
+            <button type="button" data-chip="BACKUP" onclick="window.setQuickChip('BACKUP')"
+              class="chip-btn px-3 py-1 rounded-full text-[11px] font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 cursor-pointer">Backup Rider</button>
+          </div>
+
           <div class="overflow-x-auto rounded-xl border border-slate-200">
             <table class="w-full text-left border-collapse">
               <thead>
@@ -269,6 +301,23 @@
             </table>
           </div>
         </div>
+
+        <!-- Recent Activity / Audit Trail -->
+        <div class="bg-white rounded-2xl border border-slate-200/90 p-5 shadow-2xs space-y-3">
+          <div class="flex items-center justify-between gap-2">
+            <div>
+              <h2 class="text-base font-bold text-slate-900">Recent Activity &amp; Audit Trail</h2>
+              <p class="text-xs text-slate-500">Live log of creations, approvals, edits, and deletions.</p>
+            </div>
+            <button type="button" onclick="window.loadAuditLogs()"
+              class="px-3 py-1.5 rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100 text-xs font-bold text-slate-700 cursor-pointer">
+              Refresh Log
+            </button>
+          </div>
+          <div id="auditLogList" class="divide-y divide-slate-100 border border-slate-200 rounded-xl overflow-hidden text-xs">
+            <div class="py-6 text-center text-slate-400">Loading activity log...</div>
+          </div>
+        </div>
       </section>
 
       <!-- ENCODING FORM -->
@@ -285,6 +334,7 @@
           </div>
 
           <div id="formErrorBox" class="hidden rounded-xl bg-rose-50 border border-rose-200 px-3.5 py-2.5 text-xs font-semibold text-rose-700"></div>
+          <div id="duplicateJoWarning" class="hidden rounded-xl bg-amber-50 border border-amber-200 px-3.5 py-2.5 text-xs font-semibold text-amber-800"></div>
 
           <div id="formTypeTabs" class="flex gap-2 p-1 rounded-xl bg-slate-100">
             <button type="button" id="switchFormMain" onclick="window.setView('main')"
@@ -299,7 +349,7 @@
 
           <div>
             <label for="jo_number" class="block text-xs font-bold text-slate-700 mb-1">Job Order ID *</label>
-            <input type="text" id="jo_number" placeholder="e.g. JO-2026-001"
+            <input type="text" id="jo_number" oninput="window.checkDuplicateJo(this.value)" placeholder="e.g. JO-2026-001"
               class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm uppercase" />
           </div>
 
@@ -393,19 +443,18 @@
         <div class="flex flex-wrap items-center justify-between gap-3">
           <div>
             <h1 class="text-xl sm:text-2xl font-extrabold text-slate-900 tracking-tight">Coworker Access Control</h1>
-            <p class="text-xs text-slate-500 mt-0.5">Choose the exact pages, permissions, and optional record scope a coworker can see, then share their link.</p>
+            <p class="text-xs text-slate-500 mt-0.5">Server-backed coworker links: choose what each coworker can see or do, and revoke anytime.</p>
           </div>
           <button type="button" onclick="window.setView('dashboard')" class="px-3.5 py-2 rounded-xl bg-white border border-slate-200 text-xs font-bold text-slate-700 hover:bg-slate-50 cursor-pointer">
             ← Back to Dashboard
           </button>
         </div>
 
-        <!-- Custom Share Link Builder -->
         <div class="bg-white rounded-2xl border border-slate-200/90 p-5 shadow-2xs space-y-4">
           <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
             <div>
               <h2 class="text-sm font-extrabold text-slate-900">Create Coworker Link</h2>
-              <p class="text-[11px] text-slate-500">Coworkers opening this link will ONLY see what you check below (Coworker Access is hidden from them).</p>
+              <p class="text-[11px] text-slate-500">Saved in PostgreSQL. Coworkers only see checked pages/actions and never see Coworker Access.</p>
             </div>
             <div class="flex flex-wrap gap-1.5">
               <button type="button" onclick="window.applyQuickTemplate('viewer')" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-[11px] font-bold text-slate-700 cursor-pointer">View Only</button>
@@ -417,13 +466,13 @@
           <div class="grid grid-cols-1 md:grid-cols-12 gap-3">
             <div class="md:col-span-4">
               <label for="customCwName" class="block text-xs font-bold text-slate-700 mb-1">Coworker Name *</label>
-              <input type="text" id="customCwName" oninput="window.updateCustomSharePreview()" placeholder="e.g. Robina / Eric"
+              <input type="text" id="customCwName" oninput="window.renderPermissionPreview()" placeholder="e.g. Robina / Eric"
                 class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs text-slate-800 focus:outline-none focus:border-blue-500" />
             </div>
 
             <div class="md:col-span-4">
               <label for="customScopeApprover" class="block text-xs font-bold text-slate-700 mb-1">Limit to Approver (Optional)</label>
-              <select id="customScopeApprover" onchange="window.updateCustomSharePreview()"
+              <select id="customScopeApprover" onchange="window.renderPermissionPreview()"
                 class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs text-slate-800">
                 <option value="">All Approvers</option>
                 <option value="Robina">Robina</option>
@@ -438,86 +487,61 @@
 
             <div class="md:col-span-4">
               <label for="customScopeGrocery" class="block text-xs font-bold text-slate-700 mb-1">Limit to Grocery (Optional)</label>
-              <input type="text" id="customScopeGrocery" oninput="window.updateCustomSharePreview()" placeholder="e.g. Landmark Makati"
+              <input type="text" id="customScopeGrocery" oninput="window.renderPermissionPreview()" placeholder="e.g. Landmark Makati"
                 class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs text-slate-800 focus:outline-none focus:border-blue-500" />
             </div>
           </div>
 
           <div class="flex flex-wrap gap-2.5">
             <label class="inline-flex items-center gap-2 px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs font-semibold text-slate-700 cursor-pointer">
-              <input type="checkbox" id="custom_can_dashboard" checked onchange="window.updateCustomSharePreview()" class="h-4 w-4 rounded text-blue-600" />
+              <input type="checkbox" id="custom_can_dashboard" checked onchange="window.renderPermissionPreview()" class="h-4 w-4 rounded text-blue-600" />
               <span>Dashboard</span>
             </label>
             <label class="inline-flex items-center gap-2 px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs font-semibold text-slate-700 cursor-pointer">
-              <input type="checkbox" id="custom_can_main_jo" onchange="window.updateCustomSharePreview()" class="h-4 w-4 rounded text-blue-600" />
+              <input type="checkbox" id="custom_can_main_jo" onchange="window.renderPermissionPreview()" class="h-4 w-4 rounded text-blue-600" />
               <span>Main Rider JO</span>
             </label>
             <label class="inline-flex items-center gap-2 px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs font-semibold text-slate-700 cursor-pointer">
-              <input type="checkbox" id="custom_can_backup_jo" onchange="window.updateCustomSharePreview()" class="h-4 w-4 rounded text-blue-600" />
+              <input type="checkbox" id="custom_can_backup_jo" onchange="window.renderPermissionPreview()" class="h-4 w-4 rounded text-blue-600" />
               <span>Backup Rider JO</span>
             </label>
             <label class="inline-flex items-center gap-2 px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs font-semibold text-slate-700 cursor-pointer">
-              <input type="checkbox" id="custom_can_edit" onchange="window.updateCustomSharePreview()" class="h-4 w-4 rounded text-blue-600" />
+              <input type="checkbox" id="custom_can_edit" onchange="window.renderPermissionPreview()" class="h-4 w-4 rounded text-blue-600" />
               <span>Edit Records</span>
             </label>
             <label class="inline-flex items-center gap-2 px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs font-semibold text-slate-700 cursor-pointer">
-              <input type="checkbox" id="custom_can_delete" onchange="window.updateCustomSharePreview()" class="h-4 w-4 rounded text-blue-600" />
+              <input type="checkbox" id="custom_can_delete" onchange="window.renderPermissionPreview()" class="h-4 w-4 rounded text-blue-600" />
               <span>Delete Records</span>
             </label>
             <label class="inline-flex items-center gap-2 px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs font-semibold text-slate-700 cursor-pointer">
-              <input type="checkbox" id="custom_can_export" onchange="window.updateCustomSharePreview()" class="h-4 w-4 rounded text-blue-600" />
+              <input type="checkbox" id="custom_can_export" onchange="window.renderPermissionPreview()" class="h-4 w-4 rounded text-blue-600" />
               <span>Download CSV</span>
             </label>
           </div>
 
+          <div id="plainEnglishPermBox" class="rounded-xl bg-slate-50 border border-slate-200/80 px-3.5 py-2.5 text-xs text-slate-600"></div>
+
           <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 pt-1">
-            <input type="text" id="customShareUrlBox" readonly
+            <input type="text" id="customShareUrlBox" readonly placeholder="Click Generate & Copy Link to create a server-backed link..."
               class="flex-1 rounded-xl bg-slate-100 border border-slate-200 px-3 py-2 text-[11px] font-mono text-slate-600 select-all" />
-            <button type="button" onclick="window.copyCustomShareLink()"
+            <button type="button" onclick="window.createAndCopyLink()"
               class="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold whitespace-nowrap cursor-pointer">
-              Copy Link
-            </button>
-            <button type="button" onclick="window.copyInviteMessage()"
-              class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold whitespace-nowrap cursor-pointer">
-              Copy Chat Invite
+              Generate &amp; Copy Link
             </button>
           </div>
         </div>
 
-        <!-- Saved Role Presets -->
-        <div class="bg-white rounded-2xl border border-slate-200/90 p-5 shadow-2xs overflow-x-auto space-y-3">
-          <div>
-            <h2 class="text-sm font-extrabold text-slate-900">Saved Role Presets</h2>
-            <p class="text-[11px] text-slate-500">Save presets for repeat roles and copy their restricted links anytime.</p>
-          </div>
-          <table class="w-full text-left border-collapse">
-            <thead>
-              <tr class="bg-slate-50 border-b border-slate-200 text-[11px] font-bold uppercase text-slate-500">
-                <th class="py-3 px-3">Coworker Name &amp; Role</th>
-                <th class="py-3 px-3 text-center">Dashboard</th>
-                <th class="py-3 px-3 text-center">Main Rider JO</th>
-                <th class="py-3 px-3 text-center">Backup Rider JO</th>
-                <th class="py-3 px-3 text-center">Edit Records</th>
-                <th class="py-3 px-3 text-center">Delete Records</th>
-                <th class="py-3 px-3 text-center">Download CSV</th>
-                <th class="py-3 px-3 text-right">Save &amp; Share</th>
-              </tr>
-            </thead>
-            <tbody id="accessTableBody" class="divide-y divide-slate-100 text-xs"></tbody>
-          </table>
-        </div>
-
-        <!-- Generated Coworker Links (Track & Revoke) -->
+        <!-- Active & Revoked Server Links -->
         <div class="bg-white rounded-2xl border border-slate-200/90 p-5 shadow-2xs space-y-3">
           <div class="flex items-center justify-between gap-2">
             <div>
-              <h2 class="text-sm font-extrabold text-slate-900">Generated Coworker Links</h2>
-              <p class="text-[11px] text-slate-500">Copy again, test in a new tab, or revoke a link if access should stop.</p>
+              <h2 class="text-sm font-extrabold text-slate-900">Coworker Links (PostgreSQL)</h2>
+              <p class="text-[11px] text-slate-500">Copy a link or revoke it to disable access immediately.</p>
             </div>
-            <span id="issuedLinksCount" class="px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-700 text-[11px] font-bold">0</span>
+            <span id="serverLinksCount" class="px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-700 text-[11px] font-bold">0</span>
           </div>
-          <div id="issuedLinksList" class="divide-y divide-slate-100 border border-slate-200 rounded-xl overflow-hidden text-xs">
-            <div class="py-6 text-center text-slate-400">No shared links generated yet.</div>
+          <div id="serverLinksList" class="divide-y divide-slate-100 border border-slate-200 rounded-xl overflow-hidden text-xs">
+            <div class="py-6 text-center text-slate-400">No coworker links created yet.</div>
           </div>
         </div>
       </section>
@@ -630,115 +654,23 @@
         custom: "Selected date",
       };
 
-      const DEFAULT_PROFILES = [
-        { key: "encoder", roleLabel: "JO Encoder", name: "", can_dashboard: false, can_main_jo: true, can_backup_jo: true, can_edit: false, can_delete: false, can_export: false },
-        { key: "approver", roleLabel: "Ops Approver", name: "", can_dashboard: true, can_main_jo: false, can_backup_jo: false, can_edit: true, can_delete: false, can_export: true },
-        { key: "viewer", roleLabel: "Dashboard Viewer", name: "", can_dashboard: true, can_main_jo: false, can_backup_jo: false, can_edit: false, can_delete: false, can_export: false },
-      ];
+      const urlParams = new URLSearchParams(window.location.search);
+      const shareToken = (urlParams.get("share") || "").trim();
 
-      let profiles = JSON.parse(localStorage.getItem("jo_shared_profiles_v2") || "null") || DEFAULT_PROFILES;
-      let issuedLinks = JSON.parse(localStorage.getItem("jo_issued_links_v1") || "[]");
-      let revokedTokens = JSON.parse(localStorage.getItem("jo_revoked_tokens_v1") || "[]");
+      let activeSession = {
+        isShared: Boolean(shareToken),
+        actorName: shareToken ? "Coworker" : "Owner",
+        scopeApprover: "",
+        scopeGrocery: "",
+        permissions: shareToken
+          ? { can_dashboard: false, can_main_jo: false, can_backup_jo: false, can_edit: false, can_delete: false, can_export: false }
+          : { can_dashboard: true, can_main_jo: true, can_backup_jo: true, can_edit: true, can_delete: true, can_export: true },
+      };
 
-      function encodeShareToken(payload) {
-        const json = JSON.stringify(payload);
-        return btoa(unescape(encodeURIComponent(json)))
-          .replace(/\+/g, "-")
-          .replace(/\//g, "_")
-          .replace(/=+$/, "");
-      }
-
-      function decodeShareToken(token) {
-        try {
-          let b64 = token.replace(/-/g, "+").replace(/_/g, "/");
-          while (b64.length % 4) b64 += "=";
-          const json = decodeURIComponent(escape(atob(b64)));
-          return JSON.parse(json);
-        } catch (_e) {
-          return null;
-        }
-      }
-
-      const params = new URLSearchParams(window.location.search);
-      const shareToken = params.get("share");
-      const isRevokedToken = Boolean(shareToken && revokedTokens.includes(shareToken));
-      const decodedShare = (!isRevokedToken && shareToken) ? decodeShareToken(shareToken) : null;
-      const hasLegacyShare = params.has("pages") || params.has("coworker");
-
-      let activePerm;
-      if (isRevokedToken) {
-        activePerm = {
-          name: "Coworker",
-          isShared: true,
-          revoked: true,
-          can_dashboard: false,
-          can_main_jo: false,
-          can_backup_jo: false,
-          can_edit: false,
-          can_delete: false,
-          can_export: false,
-          scopeApprover: "",
-          scopeGrocery: "",
-        };
-      } else if (decodedShare) {
-        const allow = Array.isArray(decodedShare.p) ? decodedShare.p : [];
-        activePerm = {
-          name: String(decodedShare.n || "Coworker").trim() || "Coworker",
-          isShared: true,
-          revoked: false,
-          can_dashboard: allow.includes("dashboard"),
-          can_main_jo: allow.includes("main"),
-          can_backup_jo: allow.includes("backup"),
-          can_edit: allow.includes("edit"),
-          can_delete: allow.includes("delete"),
-          can_export: allow.includes("csv"),
-          scopeApprover: String(decodedShare.a || "").trim(),
-          scopeGrocery: String(decodedShare.g || "").trim(),
-        };
-      } else if (hasLegacyShare) {
-        const sharedName = (params.get("coworker") || "").trim();
-        const sharedPages = (params.get("pages") || "").split(",").map((s) => s.trim()).filter(Boolean);
-        activePerm = {
-          name: sharedName || "Coworker",
-          isShared: true,
-          revoked: false,
-          can_dashboard: sharedPages.includes("dashboard"),
-          can_main_jo: sharedPages.includes("main"),
-          can_backup_jo: sharedPages.includes("backup"),
-          can_edit: sharedPages.includes("edit"),
-          can_delete: sharedPages.includes("delete"),
-          can_export: sharedPages.includes("csv"),
-          scopeApprover: "",
-          scopeGrocery: "",
-        };
-      } else if (shareToken && !decodedShare) {
-        activePerm = {
-          name: "Coworker",
-          isShared: true,
-          revoked: false,
-          can_dashboard: false,
-          can_main_jo: false,
-          can_backup_jo: false,
-          can_edit: false,
-          can_delete: false,
-          can_export: false,
-          scopeApprover: "",
-          scopeGrocery: "",
-        };
-      } else {
-        activePerm = {
-          name: "Owner",
-          isShared: false,
-          revoked: false,
-          can_dashboard: true,
-          can_main_jo: true,
-          can_backup_jo: true,
-          can_edit: true,
-          can_delete: true,
-          can_export: true,
-          scopeApprover: "",
-          scopeGrocery: "",
-        };
+      async function apiFetch(url, options = {}) {
+        const headers = Object.assign({}, options.headers || {});
+        if (shareToken) headers["x-share-token"] = shareToken;
+        return fetch(url, Object.assign({}, options, { headers }));
       }
 
       function getCurrentDateOnly() {
@@ -756,6 +688,8 @@
       let customDate = "";
       let activeDateOnly = getCurrentDateOnly();
       let records = [];
+      let approverFilter = "";
+      let quickChip = "ALL";
       let chart = null;
       let backupChart = null;
 
@@ -791,6 +725,20 @@
         box.classList.add("hidden");
       }
 
+      window.checkDuplicateJo = function (val) {
+        const warnEl = document.getElementById("duplicateJoWarning");
+        if (!warnEl) return;
+        const clean = String(val || "").trim().toUpperCase();
+        if (!clean) { warnEl.classList.add("hidden"); return; }
+        const matches = records.filter((r) => String(r.jo_number || "").trim().toUpperCase() === clean);
+        if (matches.length) {
+          warnEl.textContent = `Heads up: ${clean} already appears ${matches.length} time(s) in the current view.`;
+          warnEl.classList.remove("hidden");
+        } else {
+          warnEl.classList.add("hidden");
+        }
+      };
+
       function esc(s) {
         return String(s || "")
           .replace(/&/g, "&amp;")
@@ -800,35 +748,24 @@
       }
 
       function firstAllowedPage() {
-        if (activePerm.can_dashboard) return "dashboard";
-        if (activePerm.can_main_jo) return "main";
-        if (activePerm.can_backup_jo) return "backup";
+        const p = activeSession.permissions;
+        if (p.can_dashboard) return "dashboard";
+        if (p.can_main_jo) return "main";
+        if (p.can_backup_jo) return "backup";
         return "none";
       }
 
-      function formatPermSummary(perms, scopeApprover = "", scopeGrocery = "") {
-        const parts = [];
-        if (perms.can_dashboard) parts.push("Dashboard");
-        if (perms.can_main_jo) parts.push("Main JO");
-        if (perms.can_backup_jo) parts.push("Backup JO");
-        if (perms.can_edit) parts.push("Edit");
-        if (perms.can_delete) parts.push("Delete");
-        if (perms.can_export) parts.push("CSV");
-        if (scopeApprover) parts.push(`Approver: ${scopeApprover}`);
-        if (scopeGrocery) parts.push(`Grocery: ${scopeGrocery}`);
-        return parts.length ? parts.join(" • ") : "No Access";
-      }
-
       function applySessionUI() {
+        const p = activeSession.permissions;
         updateDateDisplay();
-        document.getElementById("activeSessionLabel").textContent = activePerm.isShared
-          ? `${activePerm.name} • Shared Access`
+        document.getElementById("activeSessionLabel").textContent = activeSession.isShared
+          ? `${activeSession.actorName} • Shared Access`
           : "Owner • Full Access";
 
         const scopeBadge = document.getElementById("scopeBadge");
         const scopes = [];
-        if (activePerm.scopeApprover) scopes.push(`Approver: ${activePerm.scopeApprover}`);
-        if (activePerm.scopeGrocery) scopes.push(`Grocery: ${activePerm.scopeGrocery}`);
+        if (activeSession.scopeApprover) scopes.push(`Approver: ${activeSession.scopeApprover}`);
+        if (activeSession.scopeGrocery) scopes.push(`Grocery: ${activeSession.scopeGrocery}`);
         if (scopes.length) {
           scopeBadge.textContent = scopes.join(" • ");
           scopeBadge.classList.remove("hidden");
@@ -836,24 +773,24 @@
           scopeBadge.classList.add("hidden");
         }
 
-        document.getElementById("topSearchWrap").classList.toggle("hidden", !activePerm.can_dashboard);
-        document.getElementById("navDash").classList.toggle("hidden", !activePerm.can_dashboard);
-        document.getElementById("navMain").classList.toggle("hidden", !activePerm.can_main_jo);
-        document.getElementById("navBackup").classList.toggle("hidden", !activePerm.can_backup_jo);
-        document.getElementById("navAccess").classList.toggle("hidden", activePerm.isShared);
+        document.getElementById("topSearchWrap").classList.toggle("hidden", !p.can_dashboard);
+        document.getElementById("navDash").classList.toggle("hidden", !p.can_dashboard);
+        document.getElementById("navMain").classList.toggle("hidden", !p.can_main_jo);
+        document.getElementById("navBackup").classList.toggle("hidden", !p.can_backup_jo);
+        document.getElementById("navAccess").classList.toggle("hidden", activeSession.isShared);
 
-        document.getElementById("topBtnMain").classList.toggle("hidden", !activePerm.can_main_jo);
-        document.getElementById("topBtnBackup").classList.toggle("hidden", !activePerm.can_backup_jo || window.innerWidth < 640);
-        document.getElementById("csvSidebarSection").classList.toggle("hidden", !activePerm.can_export);
-        document.getElementById("topCsvGroup").classList.toggle("hidden", !activePerm.can_export);
-        document.getElementById("thEdit").classList.toggle("hidden", !activePerm.can_edit);
-        document.getElementById("deleteModalBtn").classList.toggle("hidden", !activePerm.can_delete);
+        document.getElementById("topBtnMain").classList.toggle("hidden", !p.can_main_jo);
+        document.getElementById("topBtnBackup").classList.toggle("hidden", !p.can_backup_jo || window.innerWidth < 640);
+        document.getElementById("csvSidebarSection").classList.toggle("hidden", !p.can_export);
+        document.getElementById("topCsvGroup").classList.toggle("hidden", !p.can_export);
+        document.getElementById("thEdit").classList.toggle("hidden", !p.can_edit);
+        document.getElementById("deleteModalBtn").classList.toggle("hidden", !p.can_delete);
 
-        document.getElementById("formTypeTabs").classList.toggle("hidden", !(activePerm.can_main_jo && activePerm.can_backup_jo));
-        document.getElementById("backToDashBtn").classList.toggle("hidden", !activePerm.can_dashboard);
-        document.getElementById("cancelFormBtn").classList.toggle("hidden", !activePerm.can_dashboard);
+        document.getElementById("formTypeTabs").classList.toggle("hidden", !(p.can_main_jo && p.can_backup_jo));
+        document.getElementById("backToDashBtn").classList.toggle("hidden", !p.can_dashboard);
+        document.getElementById("cancelFormBtn").classList.toggle("hidden", !p.can_dashboard);
 
-        document.getElementById("tableHint").textContent = activePerm.can_edit
+        document.getElementById("tableHint").textContent = p.can_edit
           ? "Click Edit on any row to update fields or delete."
           : "Read-only monitoring view.";
 
@@ -862,59 +799,14 @@
           document.getElementById("dashboardSection").classList.add("hidden");
           document.getElementById("formSection").classList.add("hidden");
           document.getElementById("accessSection").classList.add("hidden");
-          toast(
-            activePerm.revoked
-              ? "This shared link has been revoked by the Owner."
-              : "No pages were enabled on this link. Ask the Owner for an updated link.",
-            true
-          );
+          toast("Access denied or link revoked. Contact the Owner for a valid link.", true);
           return;
         }
-
         window.setView(startPage);
       }
 
-      function buildSharePayload(name, perms, scopeApprover = "", scopeGrocery = "") {
-        const p = [];
-        if (perms.can_dashboard) p.push("dashboard");
-        if (perms.can_main_jo) p.push("main");
-        if (perms.can_backup_jo) p.push("backup");
-        if (perms.can_edit) p.push("edit");
-        if (perms.can_delete) p.push("delete");
-        if (perms.can_export) p.push("csv");
-
-        const payload = { n: name || "Coworker", p };
-        if (scopeApprover) payload.a = scopeApprover;
-        if (scopeGrocery) payload.g = scopeGrocery;
-        const token = encodeShareToken(payload);
-
-        const url = new URL(window.location.origin + window.location.pathname);
-        url.searchParams.set("share", token);
-        return { token, url: url.toString(), payload };
-      }
-
-      window.applyQuickTemplate = function (presetKey) {
-        const templates = {
-          viewer: { can_dashboard: true, can_main_jo: false, can_backup_jo: false, can_edit: false, can_delete: false, can_export: false },
-          encoder: { can_dashboard: false, can_main_jo: true, can_backup_jo: true, can_edit: false, can_delete: false, can_export: false },
-          approver: { can_dashboard: true, can_main_jo: false, can_backup_jo: false, can_edit: true, can_delete: false, can_export: true },
-        };
-        const t = templates[presetKey];
-        if (!t) return;
-        document.getElementById("custom_can_dashboard").checked = t.can_dashboard;
-        document.getElementById("custom_can_main_jo").checked = t.can_main_jo;
-        document.getElementById("custom_can_backup_jo").checked = t.can_backup_jo;
-        document.getElementById("custom_can_edit").checked = t.can_edit;
-        document.getElementById("custom_can_delete").checked = t.can_delete;
-        document.getElementById("custom_can_export").checked = t.can_export;
-        window.updateCustomSharePreview();
-      };
-
-      function getBuilderConfig() {
-        const name = (document.getElementById("customCwName")?.value || "").trim() || "Coworker";
-        const scopeApprover = (document.getElementById("customScopeApprover")?.value || "").trim();
-        const scopeGrocery = (document.getElementById("customScopeGrocery")?.value || "").trim();
-        const perms = {
+      function getBuilderPerms() {
+        return {
           can_dashboard: Boolean(document.getElementById("custom_can_dashboard")?.checked),
           can_main_jo: Boolean(document.getElementById("custom_can_main_jo")?.checked),
           can_backup_jo: Boolean(document.getElementById("custom_can_backup_jo")?.checked),
@@ -922,217 +814,190 @@
           can_delete: Boolean(document.getElementById("custom_can_delete")?.checked),
           can_export: Boolean(document.getElementById("custom_can_export")?.checked),
         };
-        return { name, perms, scopeApprover, scopeGrocery };
       }
 
-      window.updateCustomSharePreview = function () {
-        const box = document.getElementById("customShareUrlBox");
-        if (!box) return;
-        const { name, perms, scopeApprover, scopeGrocery } = getBuilderConfig();
-        box.value = buildSharePayload(name, perms, scopeApprover, scopeGrocery).url;
+      window.applyQuickTemplate = function (key) {
+        const map = {
+          viewer: { can_dashboard: true, can_main_jo: false, can_backup_jo: false, can_edit: false, can_delete: false, can_export: false },
+          encoder: { can_dashboard: false, can_main_jo: true, can_backup_jo: true, can_edit: false, can_delete: false, can_export: false },
+          approver: { can_dashboard: true, can_main_jo: false, can_backup_jo: false, can_edit: true, can_delete: false, can_export: true },
+        };
+        const t = map[key];
+        if (!t) return;
+        Object.keys(t).forEach((k) => {
+          const el = document.getElementById(`custom_${k}`);
+          if (el) el.checked = t[k];
+        });
+        window.renderPermissionPreview();
       };
 
-      function recordIssuedLink(name, perms, scopeApprover, scopeGrocery, token, url) {
-        const entry = {
-          id: `${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
-          name: name || "Coworker",
-          summary: formatPermSummary(perms, scopeApprover, scopeGrocery),
-          token,
-          url,
-          createdAt: new Date().toLocaleString("en-US", { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" }),
-        };
-        issuedLinks = [entry, ...issuedLinks.filter((x) => x.token !== token)].slice(0, 25);
-        localStorage.setItem("jo_issued_links_v1", JSON.stringify(issuedLinks));
-        renderIssuedLinks();
+      window.renderPermissionPreview = function () {
+        const box = document.getElementById("plainEnglishPermBox");
+        if (!box) return;
+        const name = (document.getElementById("customCwName")?.value || "").trim() || "Coworker";
+        const perms = getBuilderPerms();
+        const scopeApp = (document.getElementById("customScopeApprover")?.value || "").trim();
+        const scopeGroc = (document.getElementById("customScopeGrocery")?.value || "").trim();
+
+        const can = [];
+        if (perms.can_dashboard) can.push("view Dashboard");
+        if (perms.can_main_jo) can.push("add Main Rider JOs");
+        if (perms.can_backup_jo) can.push("add Backup Rider JOs");
+        if (perms.can_edit) can.push("edit records");
+        if (perms.can_delete) can.push("delete records");
+        if (perms.can_export) can.push("download CSV");
+
+        const scopes = [];
+        if (scopeApp) scopes.push(`approver "${scopeApp}"`);
+        if (scopeGroc) scopes.push(`grocery "${scopeGroc}"`);
+
+        box.innerHTML = `<b>${esc(name)}</b> can <b>${esc(can.length ? can.join(", ") : "access nothing")}</b> (Coworker Access is hidden).${scopes.length ? ` Scoped to ${esc(scopes.join(" and "))}.` : ""}`;
+      };
+
+      function buildShareUrlFromToken(token) {
+        const url = new URL(window.location.origin + window.location.pathname);
+        url.searchParams.set("share", token);
+        return url.toString();
       }
 
-      window.copyCustomShareLink = async function () {
-        if (activePerm.isShared) return;
-        const { name, perms, scopeApprover, scopeGrocery } = getBuilderConfig();
+      window.createAndCopyLink = async function () {
+        if (activeSession.isShared) return;
+        const name = (document.getElementById("customCwName")?.value || "").trim() || "Coworker";
+        const perms = getBuilderPerms();
         if (!perms.can_dashboard && !perms.can_main_jo && !perms.can_backup_jo) {
-          return toast("Check at least one page (Dashboard, Main Rider JO, or Backup Rider JO).", true);
+          return toast("Check at least one page first.", true);
         }
-        const { token, url } = buildSharePayload(name, perms, scopeApprover, scopeGrocery);
-        document.getElementById("customShareUrlBox").value = url;
-        recordIssuedLink(name, perms, scopeApprover, scopeGrocery, token, url);
+        const res = await apiFetch("/api/share-links", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            coworker_name: name,
+            permissions: perms,
+            scope_approver: (document.getElementById("customScopeApprover")?.value || "").trim() || null,
+            scope_grocery: (document.getElementById("customScopeGrocery")?.value || "").trim() || null,
+          }),
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) return toast(data.error || "Failed to create link.", true);
+
+        const fullUrl = buildShareUrlFromToken(data.link.token);
+        document.getElementById("customShareUrlBox").value = fullUrl;
+        await loadServerLinks();
         try {
-          await navigator.clipboard.writeText(url);
+          await navigator.clipboard.writeText(fullUrl);
+          toast(`Generated & copied link for ${name}.`);
+        } catch (_e) {
+          toast(`Generated link for ${name}.`);
+        }
+      };
+
+      window.copyServerLink = async function (token, name) {
+        const fullUrl = buildShareUrlFromToken(token);
+        try {
+          await navigator.clipboard.writeText(fullUrl);
           toast(`Copied link for ${name}.`);
         } catch (_e) {
-          toast(`Link ready: ${url}`);
+          toast(fullUrl);
         }
       };
 
-      window.copyInviteMessage = async function () {
-        if (activePerm.isShared) return;
-        const { name, perms, scopeApprover, scopeGrocery } = getBuilderConfig();
-        if (!perms.can_dashboard && !perms.can_main_jo && !perms.can_backup_jo) {
-          return toast("Check at least one page before copying an invite.", true);
-        }
-        const { token, url } = buildSharePayload(name, perms, scopeApprover, scopeGrocery);
-        document.getElementById("customShareUrlBox").value = url;
-        recordIssuedLink(name, perms, scopeApprover, scopeGrocery, token, url);
-        const summary = formatPermSummary(perms, scopeApprover, scopeGrocery);
-        const msg = `Hi ${name}, here is your Job Order Hub link (${summary}):\n${url}`;
+      window.revokeServerLink = async function (id, name) {
+        const res = await apiFetch(`/api/share-links/${id}/revoke`, { method: "PATCH" });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) return toast(data.error || "Failed to revoke link.", true);
+        toast(`Revoked access link for ${name}.`);
+        await loadServerLinks();
+      };
+
+      async function loadServerLinks() {
+        if (activeSession.isShared) return;
+        const countEl = document.getElementById("serverLinksCount");
+        const listEl = document.getElementById("serverLinksList");
         try {
-          await navigator.clipboard.writeText(msg);
-          toast(`Copied chat invite for ${name}.`);
-        } catch (_e) {
-          toast(msg);
-        }
-      };
-
-      window.copyIssuedUrl = async function (id) {
-        const item = issuedLinks.find((x) => x.id === id);
-        if (!item) return;
-        try {
-          await navigator.clipboard.writeText(item.url);
-          toast(`Copied link for ${item.name}.`);
-        } catch (_e) {
-          toast(item.url);
-        }
-      };
-
-      window.revokeIssuedLink = function (id) {
-        const item = issuedLinks.find((x) => x.id === id);
-        if (!item) return;
-        if (item.token && !revokedTokens.includes(item.token)) {
-          revokedTokens.push(item.token);
-          localStorage.setItem("jo_revoked_tokens_v1", JSON.stringify(revokedTokens));
-        }
-        issuedLinks = issuedLinks.filter((x) => x.id !== id);
-        localStorage.setItem("jo_issued_links_v1", JSON.stringify(issuedLinks));
-        renderIssuedLinks();
-        toast(`Revoked link for ${item.name}.`);
-      };
-
-      function renderIssuedLinks() {
-        const countEl = document.getElementById("issuedLinksCount");
-        const listEl = document.getElementById("issuedLinksList");
-        if (!countEl || !listEl) return;
-        countEl.textContent = String(issuedLinks.length);
-        if (!issuedLinks.length) {
-          listEl.innerHTML = `<div class="py-6 text-center text-slate-400">No shared links generated yet.</div>`;
-          return;
-        }
-        listEl.innerHTML = issuedLinks.map((item) => `
-          <div class="p-3.5 bg-white flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 hover:bg-slate-50">
-            <div class="min-w-0">
-              <div class="flex items-center gap-2">
-                <span class="font-bold text-slate-900">${esc(item.name)}</span>
-                <span class="text-[11px] text-slate-400">${esc(item.createdAt)}</span>
-              </div>
-              <div class="text-[11px] font-semibold text-blue-700 mt-0.5">${esc(item.summary)}</div>
-              <div class="text-[11px] font-mono text-slate-400 truncate mt-0.5">${esc(item.url)}</div>
-            </div>
-            <div class="flex items-center gap-1.5 shrink-0">
-              <button type="button" onclick="window.copyIssuedUrl('${item.id}')"
-                class="px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold cursor-pointer">Copy</button>
-              <a href="${esc(item.url)}" target="_blank" rel="noopener noreferrer"
-                class="px-2.5 py-1.5 rounded-lg bg-blue-50 hover:bg-blue-100 text-blue-700 font-bold">Open</a>
-              <button type="button" onclick="window.revokeIssuedLink('${item.id}')"
-                class="px-2.5 py-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 font-bold cursor-pointer">Revoke</button>
-            </div>
-          </div>
-        `).join("");
-      }
-
-      function readRowValues(key) {
-        const base = profiles.find((p) => p.key === key);
-        const name = (document.getElementById(`cw_name_${key}`)?.value || "").trim();
-        return {
-          key,
-          roleLabel: base.roleLabel,
-          name,
-          can_dashboard: document.getElementById(`cw_${key}_can_dashboard`).checked,
-          can_main_jo: document.getElementById(`cw_${key}_can_main_jo`).checked,
-          can_backup_jo: document.getElementById(`cw_${key}_can_backup_jo`).checked,
-          can_edit: document.getElementById(`cw_${key}_can_edit`).checked,
-          can_delete: document.getElementById(`cw_${key}_can_delete`).checked,
-          can_export: document.getElementById(`cw_${key}_can_export`).checked,
-        };
-      }
-
-      function renderAccessTable() {
-        window.updateCustomSharePreview();
-        renderIssuedLinks();
-        const tbody = document.getElementById("accessTableBody");
-        tbody.innerHTML = profiles.map((p) => {
-          const cb = (field) => `
-            <input type="checkbox" id="cw_${p.key}_${field}" ${p[field] ? "checked" : ""}
-              class="h-4 w-4 rounded border-slate-300 text-blue-600 cursor-pointer" />`;
-          return `
-            <tr class="hover:bg-slate-50">
-              <td class="py-3.5 px-3">
-                <div class="font-bold text-slate-900">${esc(p.roleLabel)}</div>
-                <input type="text" id="cw_name_${p.key}" value="${esc(p.name)}" placeholder="Coworker name..."
-                  class="mt-1.5 w-44 rounded-lg border border-slate-300 px-2.5 py-1 text-xs text-slate-800 focus:outline-none focus:border-blue-500" />
-              </td>
-              <td class="py-3.5 px-3 text-center">${cb("can_dashboard")}</td>
-              <td class="py-3.5 px-3 text-center">${cb("can_main_jo")}</td>
-              <td class="py-3.5 px-3 text-center">${cb("can_backup_jo")}</td>
-              <td class="py-3.5 px-3 text-center">${cb("can_edit")}</td>
-              <td class="py-3.5 px-3 text-center">${cb("can_delete")}</td>
-              <td class="py-3.5 px-3 text-center">${cb("can_export")}</td>
-              <td class="py-3.5 px-3 text-right whitespace-nowrap space-x-1.5">
-                <button type="button" onclick="window.saveProfile('${p.key}')" class="px-3 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white font-bold cursor-pointer">Save</button>
-                <button type="button" onclick="window.copyShareLink('${p.key}')" class="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold cursor-pointer">Copy Link</button>
-              </td>
-            </tr>`;
-        }).join("");
-      }
-
-      window.saveProfile = function (key) {
-        if (activePerm.isShared) return;
-        const updated = readRowValues(key);
-        if (!updated.can_dashboard && !updated.can_main_jo && !updated.can_backup_jo) {
-          return toast("Enable at least one page (Dashboard, Main Rider JO, or Backup Rider JO).", true);
-        }
-        profiles = profiles.map((p) => (p.key === key ? updated : p));
-        localStorage.setItem("jo_shared_profiles_v2", JSON.stringify(profiles));
-        toast(`Saved preset for ${updated.name || updated.roleLabel}.`);
-      };
-
-      window.copyShareLink = async function (key) {
-        if (activePerm.isShared) return;
-        const updated = readRowValues(key);
-        if (!updated.can_dashboard && !updated.can_main_jo && !updated.can_backup_jo) {
-          return toast("Enable at least one page before copying the share link.", true);
-        }
-        profiles = profiles.map((p) => (p.key === key ? updated : p));
-        localStorage.setItem("jo_shared_profiles_v2", JSON.stringify(profiles));
-        const label = updated.name || updated.roleLabel;
-        const { token, url } = buildSharePayload(label, updated);
-        recordIssuedLink(label, updated, "", "", token, url);
-        try {
-          await navigator.clipboard.writeText(url);
-          toast(`Copied link for ${label}.`);
-        } catch (_e) {
-          toast(`Share link: ${url}`);
-        }
-      };
-
-      function applySharedScopeFilter(rows) {
-        if (!Array.isArray(rows)) return [];
-        return rows.filter((r) => {
-          if (activePerm.scopeApprover && String(r.ops_approver || "").toLowerCase() !== activePerm.scopeApprover.toLowerCase()) {
-            return false;
+          const res = await apiFetch("/api/share-links");
+          if (!res.ok) return;
+          const data = await res.json();
+          const links = data.links || [];
+          countEl.textContent = String(links.length);
+          if (!links.length) {
+            listEl.innerHTML = `<div class="py-6 text-center text-slate-400">No coworker links created yet.</div>`;
+            return;
           }
-          if (activePerm.scopeGrocery && !String(r.grocery_name || "").toLowerCase().includes(activePerm.scopeGrocery.toLowerCase())) {
-            return false;
-          }
-          return true;
-        });
+          listEl.innerHTML = links.map((l) => {
+            const p = l.permissions || {};
+            const tags = [];
+            if (p.can_dashboard) tags.push("Dashboard");
+            if (p.can_main_jo) tags.push("Main JO");
+            if (p.can_backup_jo) tags.push("Backup JO");
+            if (p.can_edit) tags.push("Edit");
+            if (p.can_delete) tags.push("Delete");
+            if (p.can_export) tags.push("CSV");
+            if (l.scope_approver) tags.push(`Approver: ${l.scope_approver}`);
+            if (l.scope_grocery) tags.push(`Grocery: ${l.scope_grocery}`);
+
+            const fullUrl = buildShareUrlFromToken(l.token);
+            const statusBadge = l.is_active
+              ? `<span class="px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 text-[10px] font-bold">ACTIVE</span>`
+              : `<span class="px-2 py-0.5 rounded-full bg-rose-50 text-rose-700 text-[10px] font-bold">REVOKED</span>`;
+
+            return `
+              <div class="p-3.5 bg-white flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 ${l.is_active ? "" : "opacity-60"}">
+                <div class="min-w-0">
+                  <div class="flex items-center gap-2">
+                    <span class="font-bold text-slate-900">${esc(l.coworker_name)}</span>
+                    ${statusBadge}
+                  </div>
+                  <div class="text-[11px] font-semibold text-blue-700 mt-0.5">${esc(tags.join(" • ") || "No Access")}</div>
+                  <div class="text-[11px] font-mono text-slate-400 truncate mt-0.5">${esc(fullUrl)}</div>
+                </div>
+                <div class="flex items-center gap-1.5 shrink-0">
+                  <button type="button" onclick="window.copyServerLink('${esc(l.token)}', '${esc(l.coworker_name)}')"
+                    class="px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold cursor-pointer">Copy</button>
+                  ${l.is_active ? `<button type="button" onclick="window.revokeServerLink(${l.id}, '${esc(l.coworker_name)}')"
+                    class="px-2.5 py-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 font-bold cursor-pointer">Revoke</button>` : ""}
+                </div>
+              </div>`;
+          }).join("");
+        } catch (_e) {}
       }
+
+      window.loadAuditLogs = async function () {
+        if (!activeSession.permissions.can_dashboard) return;
+        const listEl = document.getElementById("auditLogList");
+        if (!listEl) return;
+        try {
+          const res = await apiFetch("/api/audit-logs?limit=20");
+          if (!res.ok) return;
+          const data = await res.json();
+          const logs = data.logs || [];
+          if (!logs.length) {
+            listEl.innerHTML = `<div class="py-6 text-center text-slate-400">No activity recorded yet.</div>`;
+            return;
+          }
+          listEl.innerHTML = logs.map((item) => {
+            const dt = new Date(item.created_at).toLocaleString("en-US", { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" });
+            const detail = item.changes ? JSON.stringify(item.changes) : "";
+            return `
+              <div class="px-4 py-2.5 bg-white flex flex-col sm:flex-row sm:items-center justify-between gap-1.5">
+                <div class="min-w-0">
+                  <span class="font-bold text-slate-900">${esc(item.actor_name)}</span>
+                  <span class="mx-1.5 px-1.5 py-0.5 rounded bg-slate-100 text-[10px] font-bold text-slate-700">${esc(item.action)}</span>
+                  <span class="font-bold text-blue-700">${esc(item.jo_number || "")}</span>
+                  ${detail ? `<span class="text-slate-500 ml-1.5">${esc(detail)}</span>` : ""}
+                </div>
+                <span class="text-[11px] text-slate-400 shrink-0 tabular">${esc(dt)}</span>
+              </div>`;
+          }).join("");
+        } catch (_e) {}
+      };
 
       function filterRowsByPeriod(rows, period) {
-        const scoped = applySharedScopeFilter(rows);
-        if (!scoped.length) return [];
+        if (!Array.isArray(rows) || !rows.length) return [];
         const todayStr = getCurrentDateOnly();
         const start7Str = addDaysToDateOnly(todayStr, -7);
         const start30Str = addDaysToDateOnly(todayStr, -30);
 
-        return scoped.filter((r) => {
+        return rows.filter((r) => {
           const dStr = String(r.delivery_date || "").slice(0, 10);
           if (!dStr) return period === "all";
           if (period === "today") return dStr === todayStr;
@@ -1164,22 +1029,20 @@
       }
 
       window.downloadPeriodCsv = async function (period) {
-        if (!activePerm.can_export) {
+        if (!activeSession.permissions.can_export) {
           return toast("CSV download is not enabled for your access link.", true);
         }
         try {
           let sourceRows = records;
           if (range !== "all" && period !== range) {
-            const res = await fetch("/api/dashboard?range=all");
+            const res = await apiFetch("/api/dashboard?range=all");
             if (res.ok) {
               const allData = await res.json();
               sourceRows = allData.records || [];
             }
           }
           const filtered = filterRowsByPeriod(sourceRows, period);
-          if (!filtered.length) {
-            return toast(`No records found for ${period}.`, true);
-          }
+          if (!filtered.length) return toast(`No records found for ${period}.`, true);
           const csv = rowsToCsv(filtered);
           const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
           const url = URL.createObjectURL(blob);
@@ -1194,12 +1057,29 @@
         }
       };
 
+      window.copyShiftSummary = async function () {
+        const totalJo = records.length;
+        const totalDrops = records.reduce((sum, r) => sum + Number(r.number_of_drops || 0), 0);
+        const approved = records.filter((r) => r.ops_approval_status === "Approved").length;
+        const actionNeeded = records.filter((r) => ["Pending", "Reject", "Not Approved"].includes(r.ops_approval_status)).length;
+        const text = [
+          `Job Order Summary (${activeDateOnly} • ${RANGE_LABELS[range] || range})`,
+          `• Total JOs: ${totalJo}`,
+          `• Total Drops: ${totalDrops}`,
+          `• Approved: ${approved}`,
+          `• Pending / Reject / Not Approved: ${actionNeeded}`,
+        ].join("\n");
+        try {
+          await navigator.clipboard.writeText(text);
+          toast("Copied summary to clipboard.");
+        } catch (_e) {
+          toast(text);
+        }
+      };
+
       window.syncTopSearch = function (val) {
         const box = document.getElementById("searchBox");
-        if (box) {
-          box.value = val;
-          window.renderTable();
-        }
+        if (box) { box.value = val; window.renderTable(); }
       };
 
       window.toggleSidebar = function () {
@@ -1207,14 +1087,16 @@
       };
 
       window.setView = function (next) {
-        if (next === "dashboard" && !activePerm.can_dashboard) next = firstAllowedPage();
-        if (next === "main" && !activePerm.can_main_jo) next = firstAllowedPage();
-        if (next === "backup" && !activePerm.can_backup_jo) next = firstAllowedPage();
-        if (next === "access" && activePerm.isShared) next = firstAllowedPage();
+        const p = activeSession.permissions;
+        if (next === "dashboard" && !p.can_dashboard) next = firstAllowedPage();
+        if (next === "main" && !p.can_main_jo) next = firstAllowedPage();
+        if (next === "backup" && !p.can_backup_jo) next = firstAllowedPage();
+        if (next === "access" && activeSession.isShared) next = firstAllowedPage();
         if (next === "none") return;
 
         view = next;
         clearFormError();
+        document.getElementById("duplicateJoWarning")?.classList.add("hidden");
 
         const isDash = next === "dashboard";
         const isAccess = next === "access";
@@ -1246,16 +1128,16 @@
           document.getElementById("auditField").classList.toggle("hidden", !isMain);
           document.getElementById("backupRiderFields").classList.toggle("hidden", isMain);
 
-          if (activePerm.scopeGrocery && !document.getElementById("grocery_name").value) {
-            document.getElementById("grocery_name").value = activePerm.scopeGrocery;
+          if (activeSession.scopeGrocery && !document.getElementById("grocery_name").value) {
+            document.getElementById("grocery_name").value = activeSession.scopeGrocery;
           }
-          if (activePerm.scopeApprover && !document.getElementById("approver_name").value) {
-            document.getElementById("approver_name").value = activePerm.scopeApprover;
+          if (activeSession.scopeApprover && !document.getElementById("approver_name").value) {
+            document.getElementById("approver_name").value = activeSession.scopeApprover;
           }
-
           setTimeout(() => document.getElementById("jo_number")?.focus(), 25);
         } else if (isAccess) {
-          renderAccessTable();
+          window.renderPermissionPreview();
+          loadServerLinks();
         } else {
           window.loadDashboard();
         }
@@ -1290,9 +1172,51 @@
         window.loadDashboard();
       };
 
+      window.setApproverFilter = function (name) {
+        approverFilter = approverFilter === name ? "" : name;
+        document.getElementById("clearApproverFilterBtn")?.classList.toggle("hidden", !approverFilter);
+        renderApproverWorkload();
+        window.renderTable();
+      };
+
+      window.setQuickChip = function (chip) {
+        quickChip = chip;
+        document.querySelectorAll(".chip-btn").forEach((btn) => {
+          const active = btn.dataset.chip === chip;
+          btn.className = active
+            ? "chip-btn px-3 py-1 rounded-full text-[11px] font-bold bg-slate-900 text-white cursor-pointer"
+            : "chip-btn px-3 py-1 rounded-full text-[11px] font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 cursor-pointer";
+        });
+        window.renderTable();
+      };
+
+      function renderApproverWorkload() {
+        const grid = document.getElementById("approverWorkloadGrid");
+        if (!grid) return;
+        const visibleApprovers = activeSession.scopeApprover ? [activeSession.scopeApprover] : APPROVERS;
+        grid.innerHTML = visibleApprovers.map((person) => {
+          const mine = records.filter((r) => String(r.ops_approver || "").toLowerCase() === person.toLowerCase());
+          const approved = mine.filter((r) => r.ops_approval_status === "Approved").length;
+          const action = mine.filter((r) => ["Pending", "Reject", "Not Approved"].includes(r.ops_approval_status)).length;
+          const selected = approverFilter.toLowerCase() === person.toLowerCase();
+          return `
+            <button type="button" onclick="window.setApproverFilter('${person}')"
+              class="text-left rounded-xl border p-2.5 transition cursor-pointer ${selected ? "border-blue-600 bg-blue-50/70" : "border-slate-200/80 bg-slate-50/60 hover:bg-white"}">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-extrabold text-slate-900">${esc(person)}</span>
+                <span class="tabular text-xs font-bold text-blue-600">${mine.length}</span>
+              </div>
+              <div class="text-[10px] text-slate-500 mt-1 flex items-center justify-between tabular">
+                <span class="text-emerald-700 font-semibold">${approved} ok</span>
+                <span class="text-amber-700 font-semibold">${action} open</span>
+              </div>
+            </button>`;
+        }).join("");
+      }
+
       function renderBarChart(instanceRef, canvasId, emptyId, rows, color) {
         if (typeof Chart === "undefined") return instanceRef;
-        if (instanceRef) { instanceRef.destroy(); }
+        if (instanceRef) instanceRef.destroy();
         const emptyEl = document.getElementById(emptyId);
         const canvas = document.getElementById(canvasId);
         if (!canvas) return null;
@@ -1307,12 +1231,7 @@
           type: "bar",
           data: {
             labels: rows.map((r) => `${r.rider_name} • ${r.grocery_name}`),
-            datasets: [{
-              label: "Drops",
-              data: rows.map((r) => Number(r.total_drops)),
-              backgroundColor: color,
-              borderRadius: 6,
-            }],
+            datasets: [{ label: "Drops", data: rows.map((r) => Number(r.total_drops)), backgroundColor: color, borderRadius: 6 }],
           },
           options: {
             responsive: true,
@@ -1324,14 +1243,20 @@
       }
 
       window.renderTable = function () {
+        const canEdit = activeSession.permissions.can_edit;
         const q = document.getElementById("searchBox").value.trim().toLowerCase();
         const sf = document.getElementById("statusFilter").value;
         const tbody = document.getElementById("recordsBody");
-        const colSpan = activePerm.can_edit ? 11 : 10;
+        const colSpan = canEdit ? 11 : 10;
 
         const list = records.filter((r) => {
           const st = r.ops_approval_status || "Pending";
           if (sf !== "ALL" && st !== sf) return false;
+          if (approverFilter && String(r.ops_approver || "").toLowerCase() !== approverFilter.toLowerCase()) return false;
+          if (quickChip === "ACTION" && !["Pending", "Reject", "Not Approved"].includes(st)) return false;
+          if (quickChip === "Approved" && st !== "Approved") return false;
+          if (quickChip === "MAIN" && r.form_type !== "MAIN") return false;
+          if (quickChip === "BACKUP" && r.form_type !== "BACKUP") return false;
           if (!q) return true;
           return [r.jo_number, r.grocery_name, r.rider_name, r.secondary_rider_name, r.ops_approver, r.remarks]
             .filter(Boolean).join(" ").toLowerCase().includes(q);
@@ -1349,7 +1274,7 @@
             : `<b>${esc(r.rider_name)}</b>`;
           const approverOpts = APPROVERS.map((a) => `<option value="${a}" ${r.ops_approver === a ? "selected" : ""}>${a}</option>`).join("");
 
-          const opsCell = activePerm.can_edit
+          const opsCell = canEdit
             ? `<select onchange="window.quickPatch(${r.id}, { ops_approval_status: this.value })" class="rounded-lg border border-slate-200 bg-white px-2 py-1 text-xs font-semibold">
                 <option value="Pending" ${st === "Pending" ? "selected" : ""}>Pending</option>
                 <option value="Approved" ${st === "Approved" ? "selected" : ""}>Approved</option>
@@ -1358,14 +1283,14 @@
               </select>`
             : `<span class="font-semibold text-slate-700">${esc(st)}</span>`;
 
-          const approverCell = activePerm.can_edit
+          const approverCell = canEdit
             ? `<select onchange="window.quickPatch(${r.id}, { approver_name: this.value })" class="rounded-lg border border-slate-200 bg-white px-2 py-1 text-xs">
                 <option value="">Select</option>
                 ${approverOpts}
               </select>`
             : `<span class="text-slate-600">${esc(r.ops_approver || "-")}</span>`;
 
-          const editCell = activePerm.can_edit
+          const editCell = canEdit
             ? `<td class="py-3 px-3 text-right whitespace-nowrap">
                 <button type="button" onclick="window.openEdit(${r.id})" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-blue-50 text-slate-700 hover:text-blue-700 font-semibold cursor-pointer">Edit</button>
               </td>`
@@ -1389,8 +1314,8 @@
       };
 
       window.quickPatch = async function (id, body) {
-        if (!activePerm.can_edit) return;
-        const res = await fetch(`/api/job-orders/${id}`, {
+        if (!activeSession.permissions.can_edit) return;
+        const res = await apiFetch(`/api/job-orders/${id}`, {
           method: "PATCH",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify(body),
@@ -1402,7 +1327,7 @@
       };
 
       window.openEdit = function (id) {
-        if (!activePerm.can_edit) return;
+        if (!activeSession.permissions.can_edit) return;
         const r = records.find((x) => Number(x.id) === Number(id));
         if (!r) return;
         document.getElementById("editId").value = r.id;
@@ -1425,13 +1350,11 @@
 
       document.getElementById("editForm").addEventListener("submit", async (e) => {
         e.preventDefault();
-        if (!activePerm.can_edit) return;
+        if (!activeSession.permissions.can_edit) return;
         const id = Number(document.getElementById("editId").value);
-        const nextJo = document.getElementById("editJo").value.trim().toUpperCase();
-
         const payload = {
           delivery_date: document.getElementById("editDate").value ? document.getElementById("editDate").value.slice(0, 10) : null,
-          jo_number: nextJo,
+          jo_number: document.getElementById("editJo").value.trim().toUpperCase(),
           grocery_name: document.getElementById("editGrocery").value.trim(),
           number_of_drops: Number(document.getElementById("editDrops").value),
           rider_name: document.getElementById("editRider").value.trim(),
@@ -1441,26 +1364,24 @@
           approver_name: document.getElementById("editApprover").value || null,
           remarks: document.getElementById("editRemarks").value.trim() || null,
         };
-        const res = await fetch(`/api/job-orders/${id}`, {
+        const res = await apiFetch(`/api/job-orders/${id}`, {
           method: "PATCH",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify(payload),
         });
         const data = await res.json().catch(() => ({}));
-        if (!res.ok) { return toast(data.error || "Save failed", true); }
+        if (!res.ok) return toast(data.error || "Save failed", true);
         window.closeEditModal();
         toast("Record saved.");
         window.loadDashboard();
       });
 
       window.deleteRecord = async function () {
-        if (!activePerm.can_delete) {
-          return toast("Delete is disabled for your access link.", true);
-        }
+        if (!activeSession.permissions.can_delete) return toast("Delete is disabled for your link.", true);
         const id = document.getElementById("editId").value;
-        const res = await fetch(`/api/job-orders/${id}`, { method: "DELETE" });
+        const res = await apiFetch(`/api/job-orders/${id}`, { method: "DELETE" });
         const data = await res.json().catch(() => ({}));
-        if (!res.ok) { return toast(data.error || "Delete failed", true); }
+        if (!res.ok) return toast(data.error || "Delete failed", true);
         window.closeEditModal();
         toast("Record deleted.");
         window.loadDashboard();
@@ -1469,12 +1390,7 @@
       document.getElementById("joForm").addEventListener("submit", async (e) => {
         e.preventDefault();
         clearFormError();
-
         const isMain = view === "main";
-        if ((isMain && !activePerm.can_main_jo) || (!isMain && !activePerm.can_backup_jo)) {
-          return showFormError("You do not have permission to submit this form.");
-        }
-
         const joInputVal = document.getElementById("jo_number").value.trim().toUpperCase();
         const groceryVal = document.getElementById("grocery_name").value.trim();
         const dropsVal = Number(document.getElementById("number_of_drops").value);
@@ -1521,18 +1437,17 @@
         btn.disabled = true;
         btn.textContent = "Submitting...";
         try {
-          const res = await fetch("/api/job-orders", {
+          const res = await apiFetch("/api/job-orders", {
             method: "POST",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify(payload),
           });
           const data = await res.json().catch(() => ({}));
-          if (!res.ok) {
-            throw new Error(data.error || `Submit failed (${res.status})`);
-          }
+          if (!res.ok) throw new Error(data.error || `Submit failed (${res.status})`);
           e.target.reset();
           clearFormError();
-          if (!activePerm.can_dashboard) {
+          document.getElementById("duplicateJoWarning")?.classList.add("hidden");
+          if (!activeSession.permissions.can_dashboard) {
             toast(`Saved ${payload.jo_number}. Ready for next JO.`);
           } else {
             window.setView("dashboard");
@@ -1548,7 +1463,7 @@
       });
 
       window.loadDashboard = async function () {
-        if (!activePerm.can_dashboard) return;
+        if (!activeSession.permissions.can_dashboard) return;
         const statusEl = document.getElementById("apiStatusLabel");
         activeDateOnly = getCurrentDateOnly();
         updateDateDisplay();
@@ -1557,7 +1472,7 @@
           const queryRange = range === "month" ? "all" : range;
           const qs = new URLSearchParams({ range: queryRange });
           if (range === "custom" && customDate) qs.set("date", customDate);
-          const res = await fetch(`/api/dashboard?${qs.toString()}`);
+          const res = await apiFetch(`/api/dashboard?${qs.toString()}`);
           if (!res.ok) {
             const errData = await res.json().catch(() => ({}));
             throw new Error(errData.error || `Dashboard error (${res.status})`);
@@ -1565,9 +1480,13 @@
           const data = await res.json();
           if (statusEl) { statusEl.textContent = "Connected"; statusEl.className = "font-bold text-emerald-600"; }
 
+          const syncEl = document.getElementById("lastSyncedLabel");
+          if (syncEl) {
+            syncEl.textContent = new Date().toLocaleTimeString("en-US", { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+          }
+
           const rawRecords = data.records || [];
-          const scopedRecords = applySharedScopeFilter(rawRecords);
-          records = range === "month" ? filterRowsByPeriod(scopedRecords, "month") : scopedRecords;
+          records = range === "month" ? filterRowsByPeriod(rawRecords, "month") : rawRecords;
 
           const totalJo = records.length;
           const totalDrops = records.reduce((sum, r) => sum + Number(r.number_of_drops || 0), 0);
@@ -1579,6 +1498,8 @@
           document.getElementById("kpiTotalDrops").textContent = totalDrops;
           document.getElementById("kpiApproved").textContent = opsApproved;
           document.getElementById("kpiAction").textContent = pendingOrReject;
+
+          renderApproverWorkload();
 
           const aggMap = new Map();
           const backupAggMap = new Map();
@@ -1610,26 +1531,48 @@
           chart = renderBarChart(chart, "dropsChart", "dropsChartEmpty", allRiderRows, "#2563eb");
           backupChart = renderBarChart(backupChart, "backupDropsChart", "backupDropsChartEmpty", backupRiderRows, "#d97706");
           window.renderTable();
+          window.loadAuditLogs();
         } catch (err) {
           if (statusEl) { statusEl.textContent = "Error"; statusEl.className = "font-bold text-rose-600"; }
           toast(err.message || "Failed to load dashboard.", true);
         }
       };
 
-      applySessionUI();
+      async function boot() {
+        try {
+          const res = await apiFetch("/api/session");
+          if (res.ok) {
+            const data = await res.json();
+            activeSession = {
+              isShared: Boolean(data.isShared),
+              actorName: data.actorName || "Owner",
+              scopeApprover: data.scopeApprover || "",
+              scopeGrocery: data.scopeGrocery || "",
+              permissions: data.permissions || activeSession.permissions,
+            };
+          } else {
+            activeSession.permissions = {
+              can_dashboard: false, can_main_jo: false, can_backup_jo: false,
+              can_edit: false, can_delete: false, can_export: false,
+            };
+          }
+        } catch (_e) {}
+        applySessionUI();
+      }
+
+      boot();
 
       setInterval(() => {
         const latestDate = getCurrentDateOnly();
-        const dateChanged = latestDate !== activeDateOnly;
-        if (dateChanged) {
+        if (latestDate !== activeDateOnly) {
           activeDateOnly = latestDate;
           updateDateDisplay();
-          if (range === "today" && activePerm.can_dashboard) {
+          if (range === "today" && activeSession.permissions.can_dashboard) {
             window.loadDashboard();
             return;
           }
         }
-        if (view === "dashboard" && activePerm.can_dashboard && !document.hidden) {
+        if (view === "dashboard" && activeSession.permissions.can_dashboard && !document.hidden) {
           window.loadDashboard();
         }
       }, 20000);
