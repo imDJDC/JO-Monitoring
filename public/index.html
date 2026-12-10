@@ -400,7 +400,7 @@
       <div class="px-5 py-3.5 border-b border-hairline flex items-center justify-between">
         <div>
           <h3 id="modalTitle" class="text-sm font-semibold text-ink">Encode Job Order</h3>
-          <p class="text-[11px] text-inkFaint">Format: JO-######XXXXXX</p>
+          <p class="text-[11px] text-inkFaint">Manual JO entry • Format: JO-######XXXXXX</p>
         </div>
         <button type="button" onclick="closeOrderModal()" class="text-inkFaint hover:text-ink text-sm px-1.5 py-0.5 cursor-pointer">✕</button>
       </div>
@@ -411,23 +411,13 @@
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
           <div>
             <label for="joIdInput" class="block text-xs font-medium text-ink mb-1">JO ID</label>
-            <div class="flex gap-1.5">
-              <input
-                id="joIdInput"
-                type="text"
-                required
-                placeholder="JO-263422XAWF54"
-                class="w-full h-9 px-3 rounded-md border border-hairline bg-subtle focus:bg-surface focus:border-ink text-xs font-mono text-ink focus:outline-none"
-              />
-              <button
-                type="button"
-                onclick="document.getElementById('joIdInput').value = generateJoNumber()"
-                title="Generate new JO ID"
-                class="px-2.5 h-9 rounded-md border border-hairline bg-subtle hover:bg-zinc-200/70 text-[11px] font-mono text-ink shrink-0 cursor-pointer"
-              >
-                New ID
-              </button>
-            </div>
+            <input
+              id="joIdInput"
+              type="text"
+              required
+              placeholder="JO-263422XAWF54"
+              class="w-full h-9 px-3 rounded-md border border-hairline bg-subtle focus:bg-surface focus:border-ink text-xs font-mono text-ink focus:outline-none"
+            />
           </div>
 
           <div>
@@ -531,16 +521,6 @@
   <div id="toast" class="fixed bottom-4 right-4 z-50 hidden px-3.5 py-2 rounded-md bg-ink text-white text-xs font-medium shadow-md"></div>
 
   <script>
-    function generateJoNumber() {
-      const digits = String(Math.floor(Math.random() * 1_000_000)).padStart(6, '0');
-      const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
-      let suffix = '';
-      for (let i = 0; i < 6; i++) {
-        suffix += chars.charAt(Math.floor(Math.random() * chars.length));
-      }
-      return `JO-${digits}${suffix}`;
-    }
-
     const INITIAL_RECORDS = [
       {
         id: 'rec-1',
@@ -630,7 +610,7 @@
 
     function loadRecords() {
       try {
-        const raw = localStorage.getItem('joh_minimal_jo_format_v1');
+        const raw = localStorage.getItem('joh_minimal_manual_jo_v1');
         if (raw) {
           const parsed = JSON.parse(raw);
           if (Array.isArray(parsed) && parsed.length > 0) return parsed;
@@ -641,7 +621,7 @@
 
     function saveRecords() {
       try {
-        localStorage.setItem('joh_minimal_jo_format_v1', JSON.stringify(records));
+        localStorage.setItem('joh_minimal_manual_jo_v1', JSON.stringify(records));
       } catch (_) {}
     }
 
@@ -915,7 +895,7 @@
         type === 'BACKUP' ? 'Encode Backup Rider JO' : 'Encode Main Rider JO';
       document.getElementById('editOrderId').value = '';
       document.getElementById('orderForm').reset();
-      document.getElementById('joIdInput').value = generateJoNumber();
+      document.getElementById('joIdInput').value = '';
       document.getElementById('dropsInput').value = '1';
       document.getElementById('statusInput').value = 'Pending';
       if (type === 'BACKUP') {
@@ -927,7 +907,7 @@
       const modal = document.getElementById('orderModal');
       modal.classList.remove('hidden');
       modal.classList.add('flex');
-      document.getElementById('groceryInput').focus();
+      document.getElementById('joIdInput').focus();
     }
 
     function openEditOrderModal(id) {
