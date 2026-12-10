@@ -3,1580 +3,1276 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Job Order Monitoring // Dispatch Hub</title>
+  <title>Job Order Hub // Dispatch Overview</title>
+  <!-- Inter & JetBrains Mono Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <!-- Tailwind CSS -->
   <script src="https://cdn.tailwindcss.com"></script>
-  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <!-- Chart.js -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', '-apple-system', 'BlinkMacSystemFont', 'Segoe UI', 'Roboto', 'sans-serif'],
+            mono: ['JetBrains Mono', 'ui-monospace', 'SFMono-Regular', 'Menlo', 'monospace']
+          },
+          colors: {
+            alabaster: '#F7F7F5',
+            surface: '#FFFFFF',
+            subtle: '#F1F1EE',
+            hairline: '#E5E5E0',
+            hairlineStrong: '#D4D4CE',
+            ink: '#18181B',
+            inkMuted: '#52525B',
+            inkFaint: '#71717A',
+            cobalt: '#2563EB',
+            cobaltHover: '#1D4ED8',
+            amberBtn: '#D97706',
+            amberBtnHover: '#B45309',
+            okBg: '#ECFDF3',
+            okText: '#166534',
+            okBorder: '#BBF7D0',
+            warnBg: '#FFFBEB',
+            warnText: '#92400E',
+            warnBorder: '#FDE68A',
+            badBg: '#FEF2F2',
+            badText: '#991B1B',
+            badBorder: '#FECACA'
+          }
+        }
+      }
+    };
+  </script>
   <style>
     body {
-      font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background-color: #F7F7F5;
+      color: #18181B;
+      font-feature-settings: "cv02", "cv03", "cv04", "cv11";
     }
-    .tabular { font-variant-numeric: tabular-nums; }
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #F7F7F5;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #D4D4CE;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #A1A1AA;
+    }
   </style>
 </head>
-<body class="bg-[#f4f7fb] text-slate-800 min-h-screen antialiased">
-  <!-- Top Bar -->
-  <header class="sticky top-0 z-30 h-14 bg-white border-b border-slate-200/90 px-4 lg:px-6 flex items-center justify-between gap-3">
-    <div class="flex items-center gap-3">
-      <button type="button" onclick="window.toggleSidebar()"
-        class="lg:hidden px-2.5 py-1.5 rounded-lg border border-slate-200 bg-slate-50 text-slate-700 text-xs font-semibold cursor-pointer">
-        Menu
-      </button>
-      <div class="flex items-center gap-2.5">
-        <div class="h-8 w-8 rounded-xl bg-blue-600 text-white font-extrabold text-xs flex items-center justify-center shadow-2xs">
-          JO
+<body class="min-h-screen bg-alabaster text-ink antialiased selection:bg-ink selection:text-white overflow-x-hidden">
+  <div class="min-h-screen flex flex-col">
+    <!-- Top Bar -->
+    <header class="sticky top-0 z-30 bg-surface/95 backdrop-blur border-b border-hairline">
+      <div class="max-w-[1600px] mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
+        <!-- Left: Mobile Drawer Trigger + Brand Identity -->
+        <div class="flex items-center gap-2.5 min-w-0 shrink-0">
+          <button
+            id="mobileSidebarToggle"
+            type="button"
+            aria-label="Toggle navigation sidebar"
+            class="lg:hidden p-2 rounded-lg border border-hairline bg-surface hover:bg-subtle text-ink transition-colors cursor-pointer"
+          >
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16" />
+            </svg>
+          </button>
+
+          <div class="h-8 w-8 rounded-full bg-cobalt text-white flex items-center justify-center font-mono text-xs font-semibold tracking-tight shrink-0">
+            JO
+          </div>
+          <div class="min-w-0">
+            <div class="text-sm font-semibold tracking-tight text-ink leading-tight truncate">
+              Job Order Hub
+            </div>
+            <div class="text-[11px] text-inkFaint leading-tight truncate">
+              Owner • Full Access
+            </div>
+          </div>
         </div>
-        <div class="leading-tight">
-          <div class="text-sm font-extrabold text-slate-900 tracking-tight">Job Order Hub</div>
-          <div id="activeSessionLabel" class="text-[11px] text-slate-400 hidden sm:block">Owner • Full Access</div>
+
+        <!-- Center: Global Search Input -->
+        <div class="hidden md:flex flex-1 max-w-md mx-4">
+          <div class="relative w-full">
+            <svg class="w-3.5 h-3.5 text-inkFaint absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M17 10.5a6.5 6.5 0 11-13 0 6.5 6.5 0 0113 0z" />
+            </svg>
+            <input
+              id="globalSearchInput"
+              type="text"
+              placeholder="Search JO ID, rider, grocery, approver..."
+              class="w-full h-9 pl-9 pr-3 rounded-full bg-subtle border border-hairline focus:border-ink focus:bg-surface focus:outline-none text-xs text-ink placeholder:text-inkFaint transition-colors"
+            />
+          </div>
+        </div>
+
+        <!-- Right: + Main Rider JO & + Backup Rider JO -->
+        <div class="flex items-center gap-2 shrink-0">
+          <button
+            id="openMainJoBtn"
+            type="button"
+            class="inline-flex items-center gap-1.5 px-3 sm:px-3.5 py-2 rounded-lg bg-cobalt hover:bg-cobaltHover active:scale-[0.99] text-white text-xs font-medium transition cursor-pointer"
+          >
+            <span>+ Main Rider JO</span>
+          </button>
+          <button
+            id="openBackupJoBtn"
+            type="button"
+            class="inline-flex items-center gap-1.5 px-3 sm:px-3.5 py-2 rounded-lg bg-amberBtn hover:bg-amberBtnHover active:scale-[0.99] text-white text-xs font-medium transition cursor-pointer"
+          >
+            <span>+ Backup Rider JO</span>
+          </button>
         </div>
       </div>
-    </div>
+    </header>
 
-    <!-- Global Search -->
-    <div id="topSearchWrap" class="flex-1 max-w-md hidden md:block">
-      <input type="text" id="topSearch" oninput="window.syncTopSearch(this.value)"
-        placeholder="Search JO ID, rider, grocery, approver..."
-        class="w-full rounded-xl bg-slate-100/80 border border-slate-200/80 px-3.5 py-1.5 text-xs text-slate-700 placeholder:text-slate-400 focus:outline-none focus:bg-white focus:border-blue-500" />
-    </div>
+    <!-- Mobile Sidebar Overlay -->
+    <div id="mobileSidebarBackdrop" class="fixed inset-0 z-40 bg-zinc-950/30 hidden lg:hidden"></div>
 
-    <!-- Right Controls -->
-    <div class="flex items-center gap-2">
-      <button type="button" id="topBtnMain" onclick="window.setView('main')"
-        class="px-3 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold shadow-2xs cursor-pointer">
-        + Main Rider JO
-      </button>
-      <button type="button" id="topBtnBackup" onclick="window.setView('backup')"
-        class="hidden sm:inline-flex px-3 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-xs font-bold shadow-2xs cursor-pointer">
-        + Backup Rider JO
-      </button>
-    </div>
-  </header>
+    <!-- Shell Body: Left Sidebar + Main Dispatch Overview -->
+    <div class="flex-1 max-w-[1600px] w-full mx-auto flex">
+      <!-- Left Sidebar -->
+      <aside
+        id="leftSidebar"
+        class="fixed lg:static inset-y-0 left-0 z-40 w-60 shrink-0 bg-surface border-r border-hairline transform -translate-x-full lg:translate-x-0 transition-transform duration-200 flex flex-col justify-between p-4 select-none"
+      >
+        <div class="space-y-6">
+          <!-- PAGES Section -->
+          <div>
+            <div class="px-2.5 mb-2 text-[10px] font-semibold uppercase tracking-widest text-inkFaint">
+              Pages
+            </div>
+            <nav class="space-y-1" aria-label="Primary pages">
+              <button
+                type="button"
+                data-nav="dashboard"
+                class="nav-item-btn w-full flex items-center justify-between px-3 py-2 rounded-lg text-xs font-medium bg-cobalt/10 text-cobalt cursor-pointer transition-colors"
+              >
+                <span>Dashboard</span>
+                <span id="sidebarDashboardCount" class="px-1.5 py-0.5 rounded-full text-[10px] font-mono tabular-nums bg-cobalt text-white">0</span>
+              </button>
 
-  <div class="min-h-[calc(100vh-3.5rem)] flex">
-    <!-- Left Sidebar -->
-    <aside id="sidebar"
-      class="fixed lg:static inset-y-0 left-0 z-40 w-64 bg-white border-r border-slate-200/90 flex flex-col justify-between overflow-y-auto transform -translate-x-full lg:translate-x-0 transition-transform duration-150 shrink-0">
-      <div class="p-4 space-y-6">
-        <div class="flex items-center justify-between lg:hidden pb-2 border-b border-slate-100">
-          <span class="text-xs font-bold text-slate-700">Navigation</span>
-          <button type="button" onclick="window.toggleSidebar()" class="text-slate-400 hover:text-slate-700 text-xs font-bold cursor-pointer">✕</button>
-        </div>
+              <button
+                type="button"
+                data-nav="main"
+                class="nav-item-btn w-full flex items-center justify-between px-3 py-2 rounded-lg text-xs font-medium text-inkMuted hover:bg-subtle hover:text-ink cursor-pointer transition-colors"
+              >
+                <span>Main Rider JO</span>
+                <span class="px-1.5 py-0.5 rounded text-[10px] font-mono font-semibold bg-blue-50 text-cobalt border border-blue-200">MAIN</span>
+              </button>
 
-        <nav class="space-y-1">
-          <div class="px-2 text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-1">Pages</div>
+              <button
+                type="button"
+                data-nav="backup"
+                class="nav-item-btn w-full flex items-center justify-between px-3 py-2 rounded-lg text-xs font-medium text-inkMuted hover:bg-subtle hover:text-ink cursor-pointer transition-colors"
+              >
+                <span>Backup Rider JO</span>
+                <span class="px-1.5 py-0.5 rounded text-[10px] font-mono font-semibold bg-amber-50 text-amberBtn border border-amber-200">BACKUP</span>
+              </button>
 
-          <button type="button" onclick="window.setView('dashboard')" id="navDash"
-            class="w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-xs font-bold bg-blue-50 text-blue-600 cursor-pointer">
-            <span>Dashboard</span>
-            <span id="navJoCount" class="tabular px-2 py-0.5 rounded-full bg-blue-600 text-white text-[10px]">0</span>
-          </button>
+              <button
+                type="button"
+                data-nav="coworker"
+                class="nav-item-btn w-full flex items-center justify-between px-3 py-2 rounded-lg text-xs font-medium text-inkMuted hover:bg-subtle hover:text-ink cursor-pointer transition-colors"
+              >
+                <span>Coworker Access</span>
+                <span class="px-1.5 py-0.5 rounded text-[10px] font-mono font-semibold bg-subtle text-inkMuted border border-hairline">OWNER</span>
+              </button>
+            </nav>
+          </div>
 
-          <button type="button" onclick="window.setView('main')" id="navMain"
-            class="w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-xs font-semibold text-slate-600 hover:bg-slate-50 hover:text-slate-900 cursor-pointer">
-            <span>Main Rider JO</span>
-            <span class="px-1.5 py-0.5 rounded bg-blue-50 text-blue-700 text-[10px] font-bold">MAIN</span>
-          </button>
-
-          <button type="button" onclick="window.setView('backup')" id="navBackup"
-            class="w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-xs font-semibold text-slate-600 hover:bg-slate-50 hover:text-slate-900 cursor-pointer">
-            <span>Backup Rider JO</span>
-            <span class="px-1.5 py-0.5 rounded bg-amber-50 text-amber-700 text-[10px] font-bold">BACKUP</span>
-          </button>
-
-          <button type="button" onclick="window.setView('access')" id="navAccess"
-            class="w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-xs font-semibold text-slate-600 hover:bg-slate-50 hover:text-slate-900 cursor-pointer">
-            <span>Coworker Access</span>
-            <span class="px-1.5 py-0.5 rounded bg-slate-100 text-slate-700 text-[10px] font-bold">OWNER</span>
-          </button>
-        </nav>
-
-        <!-- Download CSV by Period -->
-        <div id="csvSidebarSection" class="pt-4 border-t border-slate-100 space-y-2">
-          <div class="px-2 text-[11px] font-bold uppercase tracking-wider text-slate-400">Download CSV</div>
-          <div class="grid grid-cols-3 gap-1.5">
-            <button type="button" onclick="window.downloadPeriodCsv('today')"
-              class="px-2 py-2 rounded-xl border border-slate-200 bg-slate-50 hover:bg-blue-50 hover:border-blue-200 hover:text-blue-700 text-[11px] font-bold text-slate-700 text-center cursor-pointer">
-              Day
-            </button>
-            <button type="button" onclick="window.downloadPeriodCsv('week')"
-              class="px-2 py-2 rounded-xl border border-slate-200 bg-slate-50 hover:bg-blue-50 hover:border-blue-200 hover:text-blue-700 text-[11px] font-bold text-slate-700 text-center cursor-pointer">
-              Week
-            </button>
-            <button type="button" onclick="window.downloadPeriodCsv('month')"
-              class="px-2 py-2 rounded-xl border border-slate-200 bg-slate-50 hover:bg-blue-50 hover:border-blue-200 hover:text-blue-700 text-[11px] font-bold text-slate-700 text-center cursor-pointer">
-              Month
+          <!-- DOWNLOAD CSV Section -->
+          <div class="pt-4 border-t border-hairline">
+            <div class="px-2.5 mb-2.5 text-[10px] font-semibold uppercase tracking-widest text-inkFaint">
+              Download CSV
+            </div>
+            <div class="grid grid-cols-3 gap-1.5 mb-2">
+              <button
+                type="button"
+                onclick="exportCsvByPeriod('Day')"
+                class="py-1.5 px-2 rounded-lg border border-hairline bg-surface hover:bg-subtle text-xs font-medium text-ink transition-colors cursor-pointer"
+              >
+                Day
+              </button>
+              <button
+                type="button"
+                onclick="exportCsvByPeriod('Week')"
+                class="py-1.5 px-2 rounded-lg border border-hairline bg-surface hover:bg-subtle text-xs font-medium text-ink transition-colors cursor-pointer"
+              >
+                Week
+              </button>
+              <button
+                type="button"
+                onclick="exportCsvByPeriod('Month')"
+                class="py-1.5 px-2 rounded-lg border border-hairline bg-surface hover:bg-subtle text-xs font-medium text-ink transition-colors cursor-pointer"
+              >
+                Month
+              </button>
+            </div>
+            <button
+              type="button"
+              onclick="exportCsvByPeriod('All')"
+              class="w-full py-2 px-3 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-medium transition-colors cursor-pointer"
+            >
+              Download All Records (CSV)
             </button>
           </div>
-          <button type="button" onclick="window.downloadPeriodCsv('all')"
-            class="w-full px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold cursor-pointer">
-            Download All Records (CSV)
-          </button>
         </div>
-      </div>
 
-      <div class="p-4 border-t border-slate-100 text-[11px] text-slate-400 flex items-center justify-between">
-        <span>PostgreSQL Sync</span>
-        <span id="apiStatusLabel" class="font-bold text-emerald-600">Ready</span>
-      </div>
-    </aside>
+        <!-- Sidebar Utility Footer -->
+        <div class="pt-4 border-t border-hairline space-y-2">
+          <button
+            type="button"
+            onclick="restoreSampleData()"
+            class="w-full py-1.5 px-2.5 rounded-lg border border-hairline bg-alabaster hover:bg-subtle text-[11px] font-medium text-inkMuted hover:text-ink transition-colors cursor-pointer"
+          >
+            Reset Sample Records
+          </button>
+          <p class="text-[10px] text-inkFaint px-1 leading-relaxed">
+            Approvers: Robina, Eric, Pau, Lorran, Mark, Ren, Cossaine
+          </p>
+        </div>
+      </aside>
 
-    <!-- Main Content -->
-    <main class="flex-1 p-4 sm:p-6 lg:p-7 max-w-[1440px] w-full mx-auto space-y-6 min-w-0">
-      <div id="toast" class="hidden rounded-2xl px-4 py-3 text-xs font-semibold border"></div>
-
-      <!-- DASHBOARD -->
-      <section id="dashboardSection" class="space-y-6">
-        <div class="flex flex-wrap items-center justify-between gap-3">
+      <!-- Main Dispatch Overview Canvas -->
+      <main class="flex-1 min-w-0 px-4 sm:px-6 lg:px-8 py-6 space-y-5">
+        <!-- Dispatch Overview Header & Controls -->
+        <section class="flex flex-col xl:flex-row xl:items-center justify-between gap-3.5">
           <div>
-            <div class="flex flex-wrap items-center gap-2">
-              <h1 class="text-xl sm:text-2xl font-extrabold text-slate-900 tracking-tight">Dispatch Overview</h1>
-              <span id="scopeBadge" class="hidden px-2.5 py-0.5 rounded-full bg-blue-50 text-blue-700 border border-blue-200 text-[11px] font-bold"></span>
-            </div>
-            <p class="text-xs text-slate-500 mt-0.5">
-              Date: <span id="dashboardDateLabel" class="font-bold text-slate-700">-</span>
-              • Last synced: <span id="lastSyncedLabel" class="font-semibold text-slate-600">-</span>
+            <h1 class="text-xl sm:text-2xl font-bold tracking-tight text-ink">
+              Dispatch Overview
+            </h1>
+            <p id="syncMetaLine" class="text-xs text-inkFaint font-mono tabular-nums mt-0.5">
+              Date: 2026-12-10 • Last synced: 12:55:39 PM
             </p>
           </div>
 
           <div class="flex flex-wrap items-center gap-2">
-            <div class="flex items-center gap-1 bg-white p-1 rounded-2xl border border-slate-200/90 shadow-2xs">
-              <button type="button" data-range="today" onclick="window.changeRange('today')"
-                class="range-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-blue-600 text-white cursor-pointer">Day</button>
-              <button type="button" data-range="week" onclick="window.changeRange('week')"
-                class="range-btn px-3 py-1.5 rounded-xl text-xs font-semibold text-slate-600 hover:bg-slate-100 cursor-pointer">Week</button>
-              <button type="button" data-range="month" onclick="window.changeRange('month')"
-                class="range-btn px-3 py-1.5 rounded-xl text-xs font-semibold text-slate-600 hover:bg-slate-100 cursor-pointer">Month</button>
-              <button type="button" data-range="all" onclick="window.changeRange('all')"
-                class="range-btn px-3 py-1.5 rounded-xl text-xs font-semibold text-slate-600 hover:bg-slate-100 cursor-pointer">All</button>
-              <input type="date" id="customDate" onchange="window.changeCustomDate(this.value)"
-                class="px-2.5 py-1 rounded-xl border border-slate-200 text-xs text-slate-700" />
+            <!-- Period Switcher ('Day', 'Week', 'Month', 'All') -->
+            <div class="inline-flex items-center rounded-lg bg-surface border border-hairline p-0.5" role="group" aria-label="Time period">
+              <button type="button" data-period="Day" class="period-btn px-2.5 py-1 rounded-md text-xs font-medium bg-cobalt text-white cursor-pointer">Day</button>
+              <button type="button" data-period="Week" class="period-btn px-2.5 py-1 rounded-md text-xs font-medium text-inkMuted hover:text-ink cursor-pointer">Week</button>
+              <button type="button" data-period="Month" class="period-btn px-2.5 py-1 rounded-md text-xs font-medium text-inkMuted hover:text-ink cursor-pointer">Month</button>
+              <button type="button" data-period="All" class="period-btn px-2.5 py-1 rounded-md text-xs font-medium text-inkMuted hover:text-ink cursor-pointer">All</button>
             </div>
 
-            <button type="button" onclick="window.copyShiftSummary()"
-              class="px-3 py-2 rounded-2xl bg-white hover:bg-slate-50 border border-slate-200/90 text-xs font-bold text-slate-700 shadow-2xs cursor-pointer">
+            <!-- Date Picker -->
+            <input
+              id="filterDateInput"
+              type="date"
+              value="2026-12-10"
+              aria-label="Filter by date"
+              class="h-8 px-2.5 rounded-lg bg-surface border border-hairline text-xs font-mono tabular-nums text-ink focus:outline-none focus:border-ink"
+            />
+
+            <!-- Copy Summary -->
+            <button
+              type="button"
+              onclick="copyDispatchSummary()"
+              class="h-8 px-3 rounded-lg bg-surface hover:bg-subtle border border-hairline text-xs font-medium text-ink transition-colors cursor-pointer"
+            >
               Copy Summary
             </button>
 
-            <div id="topCsvGroup" class="flex items-center gap-1.5 bg-white p-1 rounded-2xl border border-slate-200/90 shadow-2xs">
-              <button type="button" onclick="window.downloadPeriodCsv('today')"
-                class="px-3 py-1.5 rounded-xl text-xs font-bold text-slate-700 hover:bg-emerald-50 hover:text-emerald-700 cursor-pointer">
-                ↓ Day CSV
-              </button>
-              <button type="button" onclick="window.downloadPeriodCsv('week')"
-                class="px-3 py-1.5 rounded-xl text-xs font-bold text-slate-700 hover:bg-emerald-50 hover:text-emerald-700 cursor-pointer">
-                ↓ Week CSV
-              </button>
-              <button type="button" onclick="window.downloadPeriodCsv('month')"
-                class="px-3 py-1.5 rounded-xl text-xs font-bold text-slate-700 hover:bg-emerald-50 hover:text-emerald-700 cursor-pointer">
-                ↓ Month CSV
-              </button>
-            </div>
-          </div>
-        </div>
-
-        <!-- Top 4 KPI Cards -->
-        <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
-          <div class="bg-white rounded-2xl border border-slate-200/90 p-5 shadow-2xs">
-            <div class="text-xs font-semibold text-slate-500">Total Job Orders</div>
-            <div id="kpiTotalJo" class="tabular text-2xl font-extrabold text-slate-900 mt-1.5">0</div>
-            <div id="kpiRangeLabel" class="text-[11px] text-slate-400 mt-1">Today (Day)</div>
-          </div>
-
-          <div class="bg-white rounded-2xl border border-slate-200/90 p-5 shadow-2xs">
-            <div class="text-xs font-semibold text-slate-500">Total Drops</div>
-            <div id="kpiTotalDrops" class="tabular text-2xl font-extrabold text-blue-600 mt-1.5">0</div>
-            <div class="text-[11px] text-slate-400 mt-1">Delivered grocery drops</div>
-          </div>
-
-          <div class="bg-white rounded-2xl border border-slate-200/90 p-5 shadow-2xs">
-            <div class="text-xs font-semibold text-slate-500">Ops Approved</div>
-            <div id="kpiApproved" class="tabular text-2xl font-extrabold text-emerald-600 mt-1.5">0</div>
-            <div class="text-[11px] text-slate-400 mt-1">Approved job orders</div>
-          </div>
-
-          <div class="bg-white rounded-2xl border border-slate-200/90 p-5 shadow-2xs">
-            <div class="text-xs font-semibold text-slate-500">Pending / Reject / Not Approved</div>
-            <div id="kpiAction" class="tabular text-2xl font-extrabold text-amber-500 mt-1.5">0</div>
-            <div class="text-[11px] text-slate-400 mt-1">Needs review or follow-up</div>
-          </div>
-        </div>
-
-        <!-- Approver Workload Strip -->
-        <div class="bg-white rounded-2xl border border-slate-200/90 p-4 shadow-2xs space-y-2.5">
-          <div class="flex items-center justify-between gap-2">
-            <div class="text-xs font-extrabold text-slate-800">Approver Queue Monitor <span class="font-normal text-slate-400">(tap an approver to filter)</span></div>
-            <button type="button" id="clearApproverFilterBtn" onclick="window.setApproverFilter('')"
-              class="hidden text-[11px] font-bold text-blue-600 hover:underline cursor-pointer">
-              Show All Approvers
+            <!-- Quick Period CSV Buttons -->
+            <button
+              type="button"
+              onclick="exportCsvByPeriod('Day')"
+              class="h-8 px-2.5 rounded-lg bg-surface hover:bg-subtle border border-hairline text-xs font-medium text-ink transition-colors cursor-pointer"
+            >
+              ↓ Day CSV
+            </button>
+            <button
+              type="button"
+              onclick="exportCsvByPeriod('Week')"
+              class="h-8 px-2.5 rounded-lg bg-surface hover:bg-subtle border border-hairline text-xs font-medium text-ink transition-colors cursor-pointer"
+            >
+              ↓ Week CSV
+            </button>
+            <button
+              type="button"
+              onclick="exportCsvByPeriod('Month')"
+              class="h-8 px-2.5 rounded-lg bg-surface hover:bg-subtle border border-hairline text-xs font-medium text-ink transition-colors cursor-pointer"
+            >
+              ↓ Month CSV
             </button>
           </div>
-          <div id="approverWorkloadGrid" class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-2"></div>
-        </div>
+        </section>
 
-        <!-- Drops Graphs Grid -->
-        <div class="grid grid-cols-1 xl:grid-cols-2 gap-4">
-          <div class="bg-white rounded-2xl border border-slate-200/90 p-5 shadow-2xs space-y-3">
-            <div>
-              <h2 class="text-base font-bold text-slate-900">Drops per Rider per Grocery</h2>
-              <p class="text-xs text-slate-500">Breakdown of total drops grouped by rider and grocery store.</p>
+        <!-- 4-Card KPI Strip -->
+        <section aria-label="Dispatch KPIs" class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+          <!-- 1. Total Job Orders -->
+          <div class="bg-surface border border-hairline rounded-xl p-4 sm:p-5">
+            <div class="text-xs font-medium text-inkMuted">Total Job Orders</div>
+            <div id="kpiTotalOrders" class="mt-2 text-2xl sm:text-3xl font-bold tabular-nums tracking-tight text-ink">0</div>
+            <div id="kpiPeriodSub" class="mt-1.5 text-[11px] text-inkFaint">Today (Day)</div>
+          </div>
+
+          <!-- 2. Total Drops -->
+          <div class="bg-surface border border-hairline rounded-xl p-4 sm:p-5">
+            <div class="text-xs font-medium text-inkMuted">Total Drops</div>
+            <div id="kpiTotalDrops" class="mt-2 text-2xl sm:text-3xl font-bold tabular-nums tracking-tight text-cobalt">0</div>
+            <div class="mt-1.5 text-[11px] text-inkFaint">Delivered grocery drops</div>
+          </div>
+
+          <!-- 3. Ops Approved -->
+          <div class="bg-surface border border-hairline rounded-xl p-4 sm:p-5">
+            <div class="text-xs font-medium text-inkMuted">Ops Approved</div>
+            <div id="kpiOpsApproved" class="mt-2 text-2xl sm:text-3xl font-bold tabular-nums tracking-tight text-emerald-600">0</div>
+            <div id="kpiApprovalPct" class="mt-1.5 text-[11px] text-inkFaint">0% approval rate</div>
+          </div>
+
+          <!-- 4. Pending / Reject / Not Approved -->
+          <div class="bg-surface border border-hairline rounded-xl p-4 sm:p-5">
+            <div class="text-xs font-medium text-inkMuted">Pending / Reject / Not Approved</div>
+            <div id="kpiNeedsAction" class="mt-2 text-2xl sm:text-3xl font-bold tabular-nums tracking-tight text-amberBtn">0</div>
+            <div class="mt-1.5 text-[11px] text-inkFaint">Needs review or follow-up</div>
+          </div>
+        </section>
+
+        <!-- Two Side-by-Side Chart Cards (NO Approver Queue Monitor) -->
+        <section aria-label="Rider drops charts" class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+          <!-- Left Card: Drops per Rider per Grocery -->
+          <div class="bg-surface border border-hairline rounded-xl p-4 sm:p-5 flex flex-col">
+            <div class="mb-3">
+              <h2 class="text-sm sm:text-base font-bold text-ink">Drops per Rider per Grocery</h2>
+              <p class="text-xs text-inkFaint mt-0.5">Breakdown of total drops grouped by rider and grocery store.</p>
             </div>
-            <div class="h-64 bg-slate-50/70 rounded-xl border border-slate-200/70 p-3 relative">
-              <canvas id="dropsChart"></canvas>
-              <div id="dropsChartEmpty" class="hidden absolute inset-0 flex items-center justify-center text-xs text-slate-400">
+            <div class="relative flex-1 min-h-[240px]">
+              <canvas id="mainRiderDropsChart"></canvas>
+              <div id="mainRiderChartEmpty" class="hidden h-[240px] flex items-center justify-center text-xs text-inkFaint">
                 No rider drop data for this filter.
               </div>
             </div>
           </div>
 
-          <div class="bg-white rounded-2xl border border-slate-200/90 p-5 shadow-2xs space-y-3">
-            <div>
-              <h2 class="text-base font-bold text-slate-900">Drops per Backup Rider per Grocery</h2>
-              <p class="text-xs text-slate-500">Breakdown of total drops grouped by backup rider and grocery store.</p>
+          <!-- Right Card: Drops per Backup Rider per Grocery -->
+          <div class="bg-surface border border-hairline rounded-xl p-4 sm:p-5 flex flex-col">
+            <div class="mb-3">
+              <h2 class="text-sm sm:text-base font-bold text-ink">Drops per Backup Rider per Grocery</h2>
+              <p class="text-xs text-inkFaint mt-0.5">Breakdown of total drops grouped by backup rider and grocery store.</p>
             </div>
-            <div class="h-64 bg-slate-50/70 rounded-xl border border-slate-200/70 p-3 relative">
-              <canvas id="backupDropsChart"></canvas>
-              <div id="backupDropsChartEmpty" class="hidden absolute inset-0 flex items-center justify-center text-xs text-slate-400">
+            <div class="relative flex-1 min-h-[240px]">
+              <canvas id="backupRiderDropsChart"></canvas>
+              <div id="backupRiderChartEmpty" class="hidden h-[240px] flex items-center justify-center text-xs text-inkFaint">
                 No backup rider drop data for this filter.
               </div>
             </div>
           </div>
-        </div>
+        </section>
 
-        <!-- Monitoring Records Card -->
-        <div class="bg-white rounded-2xl border border-slate-200/90 p-5 shadow-2xs space-y-4">
-          <div class="flex flex-wrap items-center justify-between gap-3">
+        <!-- Monitoring Records Section -->
+        <section aria-label="Monitoring Records" class="bg-surface border border-hairline rounded-xl p-4 sm:p-5 space-y-4">
+          <div class="flex flex-col md:flex-row md:items-center justify-between gap-3">
             <div>
-              <h2 class="text-base font-bold text-slate-900">Monitoring Records</h2>
-              <p id="tableHint" class="text-xs text-slate-500">Click Edit on any row to update fields or delete.</p>
+              <h2 class="text-base sm:text-lg font-bold text-ink">Monitoring Records</h2>
+              <p class="text-xs text-inkFaint">Click Edit on any row to update fields or delete.</p>
             </div>
 
             <div class="flex flex-wrap items-center gap-2">
-              <input type="text" id="searchBox" oninput="window.renderTable()" placeholder="Search JO#, rider, grocery..."
-                class="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs text-slate-800 w-52 focus:outline-none focus:bg-white focus:border-blue-500" />
-              <select id="statusFilter" onchange="window.renderTable()"
-                class="rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700">
+              <input
+                id="recordsSearchInput"
+                type="text"
+                placeholder="Search JO#, rider, grocery..."
+                class="h-9 w-full sm:w-52 px-3 rounded-lg bg-surface border border-hairline focus:border-ink focus:outline-none text-xs text-ink placeholder:text-inkFaint"
+              />
+              <select
+                id="recordsStatusSelect"
+                aria-label="Filter by status"
+                class="h-9 px-3 rounded-lg bg-surface border border-hairline focus:border-ink focus:outline-none text-xs text-ink cursor-pointer"
+              >
                 <option value="ALL">All Status</option>
-                <option value="Pending">Pending</option>
                 <option value="Approved">Approved</option>
+                <option value="Pending">Pending</option>
+                <option value="Rejected">Rejected</option>
                 <option value="Not Approved">Not Approved</option>
-                <option value="Reject">Reject</option>
               </select>
             </div>
           </div>
 
-          <!-- Quick Filter Chips -->
-          <div class="flex flex-wrap items-center gap-1.5">
-            <button type="button" data-chip="ALL" onclick="window.setQuickChip('ALL')"
-              class="chip-btn px-3 py-1 rounded-full text-[11px] font-bold bg-slate-900 text-white cursor-pointer">All</button>
-            <button type="button" data-chip="ACTION" onclick="window.setQuickChip('ACTION')"
-              class="chip-btn px-3 py-1 rounded-full text-[11px] font-semibold bg-amber-50 text-amber-800 border border-amber-200 hover:bg-amber-100 cursor-pointer">Needs Action</button>
-            <button type="button" data-chip="Approved" onclick="window.setQuickChip('Approved')"
-              class="chip-btn px-3 py-1 rounded-full text-[11px] font-semibold bg-emerald-50 text-emerald-800 border border-emerald-200 hover:bg-emerald-100 cursor-pointer">Approved</button>
-            <button type="button" data-chip="MAIN" onclick="window.setQuickChip('MAIN')"
-              class="chip-btn px-3 py-1 rounded-full text-[11px] font-semibold bg-blue-50 text-blue-800 border border-blue-200 hover:bg-blue-100 cursor-pointer">Main Rider</button>
-            <button type="button" data-chip="BACKUP" onclick="window.setQuickChip('BACKUP')"
-              class="chip-btn px-3 py-1 rounded-full text-[11px] font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 cursor-pointer">Backup Rider</button>
+          <!-- Status Filter Pills: All, Needs Action, Approved, Main Rider, Backup Rider -->
+          <div class="flex flex-wrap items-center gap-2" id="quickPillGroup">
+            <button type="button" data-pill="ALL" class="pill-btn px-3.5 py-1 rounded-full text-xs font-medium bg-ink text-white cursor-pointer transition-colors">
+              All
+            </button>
+            <button type="button" data-pill="NEEDS_ACTION" class="pill-btn px-3.5 py-1 rounded-full text-xs font-medium bg-amber-50 text-amberBtn border border-amber-200 hover:bg-amber-100 cursor-pointer transition-colors">
+              Needs Action
+            </button>
+            <button type="button" data-pill="APPROVED" class="pill-btn px-3.5 py-1 rounded-full text-xs font-medium bg-emerald-50 text-okText border border-okBorder hover:bg-emerald-100 cursor-pointer transition-colors">
+              Approved
+            </button>
+            <button type="button" data-pill="MAIN_RIDER" class="pill-btn px-3.5 py-1 rounded-full text-xs font-medium bg-blue-50 text-cobalt border border-blue-200 hover:bg-blue-100 cursor-pointer transition-colors">
+              Main Rider
+            </button>
+            <button type="button" data-pill="BACKUP_RIDER" class="pill-btn px-3.5 py-1 rounded-full text-xs font-medium bg-amber-50/70 text-amber-800 border border-amber-200 hover:bg-amber-100 cursor-pointer transition-colors">
+              Backup Rider
+            </button>
           </div>
 
-          <div class="overflow-x-auto rounded-xl border border-slate-200">
+          <!-- Desktop Table -->
+          <div class="hidden md:block overflow-x-auto border border-hairline rounded-lg">
             <table class="w-full text-left border-collapse">
               <thead>
-                <tr class="bg-slate-50 border-b border-slate-200 text-[11px] font-bold uppercase text-slate-500">
-                  <th class="py-3 px-3">Date</th>
-                  <th class="py-3 px-3">JO ID</th>
-                  <th class="py-3 px-3">Type</th>
-                  <th class="py-3 px-3">Grocery</th>
-                  <th class="py-3 px-3">Rider(s)</th>
-                  <th class="py-3 px-3">Drops</th>
-                  <th class="py-3 px-3">Ops Approval</th>
-                  <th class="py-3 px-3">Audit</th>
-                  <th class="py-3 px-3">Approver</th>
-                  <th class="py-3 px-3">Remarks</th>
-                  <th id="thEdit" class="py-3 px-3 text-right">Edit</th>
+                <tr class="border-b border-hairline bg-alabaster text-[11px] font-semibold uppercase tracking-wider text-inkFaint">
+                  <th class="py-2.5 px-3.5">JO #</th>
+                  <th class="py-2.5 px-3">Type</th>
+                  <th class="py-2.5 px-3">Grocery Store</th>
+                  <th class="py-2.5 px-3">Rider</th>
+                  <th class="py-2.5 px-3 text-right">Drops</th>
+                  <th class="py-2.5 px-3">Approver</th>
+                  <th class="py-2.5 px-3">Status</th>
+                  <th class="py-2.5 px-3.5 text-right">Actions</th>
                 </tr>
               </thead>
-              <tbody id="recordsBody" class="divide-y divide-slate-100 text-xs bg-white">
-                <tr><td colspan="11" class="py-8 text-center text-slate-400">No records found.</td></tr>
-              </tbody>
+              <tbody id="recordsTableBody" class="divide-y divide-hairline text-xs"></tbody>
             </table>
           </div>
-        </div>
 
-        <!-- Recent Activity / Audit Trail -->
-        <div class="bg-white rounded-2xl border border-slate-200/90 p-5 shadow-2xs space-y-3">
-          <div class="flex items-center justify-between gap-2">
-            <div>
-              <h2 class="text-base font-bold text-slate-900">Recent Activity &amp; Audit Trail</h2>
-              <p class="text-xs text-slate-500">Live log of creations, approvals, edits, and deletions.</p>
-            </div>
-            <button type="button" onclick="window.loadAuditLogs()"
-              class="px-3 py-1.5 rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100 text-xs font-bold text-slate-700 cursor-pointer">
-              Refresh Log
+          <!-- Mobile Cards -->
+          <div id="recordsMobileCards" class="md:hidden divide-y divide-hairline border border-hairline rounded-lg overflow-hidden"></div>
+
+          <!-- Empty Records State -->
+          <div id="recordsEmptyState" class="hidden py-10 px-4 text-center border border-dashed border-hairline rounded-lg bg-alabaster/60">
+            <p class="text-xs font-medium text-ink">No dispatch records match the current filter.</p>
+            <button
+              type="button"
+              onclick="resetAllFilters()"
+              class="mt-2.5 px-3 py-1.5 rounded-lg border border-hairline bg-surface hover:bg-subtle text-xs font-medium text-ink cursor-pointer"
+            >
+              Reset Filters
             </button>
           </div>
-          <div id="auditLogList" class="divide-y divide-slate-100 border border-slate-200 rounded-xl overflow-hidden text-xs">
-            <div class="py-6 text-center text-slate-400">Loading activity log...</div>
-          </div>
-        </div>
-      </section>
-
-      <!-- ENCODING FORM -->
-      <section id="formSection" class="hidden max-w-xl mx-auto">
-        <form id="joForm" novalidate class="bg-white rounded-2xl border border-slate-200/90 p-6 shadow-2xs space-y-4">
-          <div class="flex items-center justify-between border-b border-slate-100 pb-3">
-            <div>
-              <h2 id="formHeading" class="text-lg font-extrabold text-slate-900">Main Rider JO</h2>
-              <p class="text-xs text-slate-500">Save job order details directly to PostgreSQL.</p>
-            </div>
-            <button type="button" id="backToDashBtn" onclick="window.setView('dashboard')" class="text-xs font-bold text-slate-500 hover:text-slate-800 cursor-pointer">
-              ← Dashboard
-            </button>
-          </div>
-
-          <div id="formErrorBox" class="hidden rounded-xl bg-rose-50 border border-rose-200 px-3.5 py-2.5 text-xs font-semibold text-rose-700"></div>
-          <div id="duplicateJoWarning" class="hidden rounded-xl bg-amber-50 border border-amber-200 px-3.5 py-2.5 text-xs font-semibold text-amber-800"></div>
-
-          <div id="formTypeTabs" class="flex gap-2 p-1 rounded-xl bg-slate-100">
-            <button type="button" id="switchFormMain" onclick="window.setView('main')"
-              class="flex-1 py-1.5 rounded-lg text-xs font-bold bg-white text-slate-900 shadow-2xs cursor-pointer">
-              Main Rider JO
-            </button>
-            <button type="button" id="switchFormBackup" onclick="window.setView('backup')"
-              class="flex-1 py-1.5 rounded-lg text-xs font-semibold text-slate-600 hover:text-slate-900 cursor-pointer">
-              Backup Rider JO
-            </button>
-          </div>
-
-          <div>
-            <label for="jo_number" class="block text-xs font-bold text-slate-700 mb-1">Job Order ID *</label>
-            <input type="text" id="jo_number" oninput="window.checkDuplicateJo(this.value)" placeholder="e.g. JO-2026-001"
-              class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm uppercase" />
-          </div>
-
-          <div>
-            <label for="grocery_name" class="block text-xs font-bold text-slate-700 mb-1">Grocery Name *</label>
-            <input type="text" id="grocery_name" placeholder="Enter grocery name"
-              class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm" />
-          </div>
-
-          <div>
-            <label for="number_of_drops" class="block text-xs font-bold text-slate-700 mb-1">Number of Drops *</label>
-            <input type="number" id="number_of_drops" min="1" step="1" placeholder="e.g. 4"
-              class="tabular w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm" />
-          </div>
-
-          <div id="mainRiderField">
-            <label for="rider_name_main" class="block text-xs font-bold text-slate-700 mb-1">Rider Name *</label>
-            <input type="text" id="rider_name_main" placeholder="Enter rider name"
-              class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm" />
-          </div>
-
-          <div id="backupRiderFields" class="hidden space-y-4">
-            <div>
-              <label for="primary_rider_name" class="block text-xs font-bold text-slate-700 mb-1">Primary Rider Name *</label>
-              <input type="text" id="primary_rider_name" placeholder="Enter primary rider"
-                class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm" />
-            </div>
-            <div>
-              <label for="secondary_rider_name" class="block text-xs font-bold text-slate-700 mb-1">Secondary Rider Name *</label>
-              <input type="text" id="secondary_rider_name" placeholder="Enter secondary rider"
-                class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm" />
-            </div>
-          </div>
-
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <div>
-              <label for="ops_approval" class="block text-xs font-bold text-slate-700 mb-1">Ops Approval *</label>
-              <select id="ops_approval" class="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm">
-                <option value="" disabled selected>Select</option>
-                <option value="Pending">Pending</option>
-                <option value="Approved">Approved</option>
-                <option value="Not Approved">Not Approved</option>
-                <option value="Reject">Reject</option>
-              </select>
-            </div>
-
-            <div id="auditField">
-              <label for="audit_verification" class="block text-xs font-bold text-slate-700 mb-1">Audit Verification *</label>
-              <select id="audit_verification" class="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm">
-                <option value="" disabled selected>Select</option>
-                <option value="Pending">Pending</option>
-                <option value="Approved">Approved</option>
-                <option value="Not Approved">Not Approved</option>
-              </select>
-            </div>
-          </div>
-
-          <div>
-            <label for="approver_name" class="block text-xs font-bold text-slate-700 mb-1">Approver *</label>
-            <select id="approver_name" class="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm">
-              <option value="" disabled selected>Select</option>
-              <option value="Robina">Robina</option>
-              <option value="Eric">Eric</option>
-              <option value="Pau">Pau</option>
-              <option value="Lorran">Lorran</option>
-              <option value="Mark">Mark</option>
-              <option value="Ren">Ren</option>
-              <option value="Cossaine">Cossaine</option>
-            </select>
-          </div>
-
-          <div>
-            <label for="remarks" class="block text-xs font-bold text-slate-700 mb-1">Remarks</label>
-            <textarea id="remarks" rows="2" placeholder="Optional remarks..."
-              class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm"></textarea>
-          </div>
-
-          <div class="flex gap-3 pt-1">
-            <button type="submit" id="submitBtn" class="flex-1 bg-blue-600 hover:bg-blue-700 text-white font-bold py-3 rounded-xl text-sm cursor-pointer">
-              Submit Job Order
-            </button>
-            <button type="button" id="cancelFormBtn" onclick="window.setView('dashboard')" class="px-4 bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold rounded-xl text-sm cursor-pointer">
-              Cancel
-            </button>
-          </div>
-        </form>
-      </section>
-
-      <!-- COWORKER ACCESS CONTROL (OWNER ONLY) -->
-      <section id="accessSection" class="hidden space-y-5">
-        <div class="flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <h1 class="text-xl sm:text-2xl font-extrabold text-slate-900 tracking-tight">Coworker Access Control</h1>
-            <p class="text-xs text-slate-500 mt-0.5">Server-backed coworker links: choose what each coworker can see or do, and revoke anytime.</p>
-          </div>
-          <button type="button" onclick="window.setView('dashboard')" class="px-3.5 py-2 rounded-xl bg-white border border-slate-200 text-xs font-bold text-slate-700 hover:bg-slate-50 cursor-pointer">
-            ← Back to Dashboard
-          </button>
-        </div>
-
-        <div class="bg-white rounded-2xl border border-slate-200/90 p-5 shadow-2xs space-y-4">
-          <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
-            <div>
-              <h2 class="text-sm font-extrabold text-slate-900">Create Coworker Link</h2>
-              <p class="text-[11px] text-slate-500">Saved in PostgreSQL. Coworkers only see checked pages/actions and never see Coworker Access.</p>
-            </div>
-            <div class="flex flex-wrap gap-1.5">
-              <button type="button" onclick="window.applyQuickTemplate('viewer')" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-[11px] font-bold text-slate-700 cursor-pointer">View Only</button>
-              <button type="button" onclick="window.applyQuickTemplate('encoder')" class="px-2.5 py-1 rounded-lg bg-blue-50 hover:bg-blue-100 text-[11px] font-bold text-blue-700 cursor-pointer">JO Encoder</button>
-              <button type="button" onclick="window.applyQuickTemplate('approver')" class="px-2.5 py-1 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-[11px] font-bold text-emerald-700 cursor-pointer">Ops Approver</button>
-            </div>
-          </div>
-
-          <div class="grid grid-cols-1 md:grid-cols-12 gap-3">
-            <div class="md:col-span-4">
-              <label for="customCwName" class="block text-xs font-bold text-slate-700 mb-1">Coworker Name *</label>
-              <input type="text" id="customCwName" oninput="window.renderPermissionPreview()" placeholder="e.g. Robina / Eric"
-                class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs text-slate-800 focus:outline-none focus:border-blue-500" />
-            </div>
-
-            <div class="md:col-span-4">
-              <label for="customScopeApprover" class="block text-xs font-bold text-slate-700 mb-1">Limit to Approver (Optional)</label>
-              <select id="customScopeApprover" onchange="window.renderPermissionPreview()"
-                class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs text-slate-800">
-                <option value="">All Approvers</option>
-                <option value="Robina">Robina</option>
-                <option value="Eric">Eric</option>
-                <option value="Pau">Pau</option>
-                <option value="Lorran">Lorran</option>
-                <option value="Mark">Mark</option>
-                <option value="Ren">Ren</option>
-                <option value="Cossaine">Cossaine</option>
-              </select>
-            </div>
-
-            <div class="md:col-span-4">
-              <label for="customScopeGrocery" class="block text-xs font-bold text-slate-700 mb-1">Limit to Grocery (Optional)</label>
-              <input type="text" id="customScopeGrocery" oninput="window.renderPermissionPreview()" placeholder="e.g. Landmark Makati"
-                class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs text-slate-800 focus:outline-none focus:border-blue-500" />
-            </div>
-          </div>
-
-          <div class="flex flex-wrap gap-2.5">
-            <label class="inline-flex items-center gap-2 px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs font-semibold text-slate-700 cursor-pointer">
-              <input type="checkbox" id="custom_can_dashboard" checked onchange="window.renderPermissionPreview()" class="h-4 w-4 rounded text-blue-600" />
-              <span>Dashboard</span>
-            </label>
-            <label class="inline-flex items-center gap-2 px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs font-semibold text-slate-700 cursor-pointer">
-              <input type="checkbox" id="custom_can_main_jo" onchange="window.renderPermissionPreview()" class="h-4 w-4 rounded text-blue-600" />
-              <span>Main Rider JO</span>
-            </label>
-            <label class="inline-flex items-center gap-2 px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs font-semibold text-slate-700 cursor-pointer">
-              <input type="checkbox" id="custom_can_backup_jo" onchange="window.renderPermissionPreview()" class="h-4 w-4 rounded text-blue-600" />
-              <span>Backup Rider JO</span>
-            </label>
-            <label class="inline-flex items-center gap-2 px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs font-semibold text-slate-700 cursor-pointer">
-              <input type="checkbox" id="custom_can_edit" onchange="window.renderPermissionPreview()" class="h-4 w-4 rounded text-blue-600" />
-              <span>Edit Records</span>
-            </label>
-            <label class="inline-flex items-center gap-2 px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs font-semibold text-slate-700 cursor-pointer">
-              <input type="checkbox" id="custom_can_delete" onchange="window.renderPermissionPreview()" class="h-4 w-4 rounded text-blue-600" />
-              <span>Delete Records</span>
-            </label>
-            <label class="inline-flex items-center gap-2 px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs font-semibold text-slate-700 cursor-pointer">
-              <input type="checkbox" id="custom_can_export" onchange="window.renderPermissionPreview()" class="h-4 w-4 rounded text-blue-600" />
-              <span>Download CSV</span>
-            </label>
-          </div>
-
-          <div id="plainEnglishPermBox" class="rounded-xl bg-slate-50 border border-slate-200/80 px-3.5 py-2.5 text-xs text-slate-600"></div>
-
-          <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 pt-1">
-            <input type="text" id="customShareUrlBox" readonly placeholder="Click Generate & Copy Link to create a server-backed link..."
-              class="flex-1 rounded-xl bg-slate-100 border border-slate-200 px-3 py-2 text-[11px] font-mono text-slate-600 select-all" />
-            <button type="button" onclick="window.createAndCopyLink()"
-              class="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold whitespace-nowrap cursor-pointer">
-              Generate &amp; Copy Link
-            </button>
-          </div>
-        </div>
-
-        <!-- Active & Revoked Server Links -->
-        <div class="bg-white rounded-2xl border border-slate-200/90 p-5 shadow-2xs space-y-3">
-          <div class="flex items-center justify-between gap-2">
-            <div>
-              <h2 class="text-sm font-extrabold text-slate-900">Coworker Links (PostgreSQL)</h2>
-              <p class="text-[11px] text-slate-500">Copy a link or revoke it to disable access immediately.</p>
-            </div>
-            <span id="serverLinksCount" class="px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-700 text-[11px] font-bold">0</span>
-          </div>
-          <div id="serverLinksList" class="divide-y divide-slate-100 border border-slate-200 rounded-xl overflow-hidden text-xs">
-            <div class="py-6 text-center text-slate-400">No coworker links created yet.</div>
-          </div>
-        </div>
-      </section>
-    </main>
+        </section>
+      </main>
+    </div>
   </div>
 
-  <!-- EDIT MODAL -->
-  <div id="editModal" class="hidden fixed inset-0 z-50 bg-slate-900/50 flex items-center justify-center p-4">
-    <div class="bg-white rounded-2xl border border-slate-200 shadow-xl w-full max-w-lg p-6 space-y-4 max-h-[90vh] overflow-y-auto">
-      <div class="flex items-center justify-between border-b border-slate-100 pb-3">
-        <h3 class="text-base font-extrabold text-slate-900">Edit Record</h3>
-        <button type="button" onclick="window.closeEditModal()" class="text-slate-400 hover:text-slate-700 font-bold cursor-pointer">✕</button>
+  <!-- Create / Edit Job Order Modal -->
+  <div id="joModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-zinc-950/35 backdrop-blur-[1px]">
+    <div class="bg-surface border border-hairlineStrong rounded-xl w-full max-w-md shadow-xl overflow-hidden">
+      <div class="px-5 py-3.5 border-b border-hairline flex items-center justify-between">
+        <div>
+          <span id="modalTypeBadge" class="inline-block text-[10px] font-mono font-semibold uppercase tracking-wider px-2 py-0.5 rounded bg-blue-50 text-cobalt border border-blue-200 mb-1">
+            MAIN RIDER JO
+          </span>
+          <h3 id="joModalTitle" class="text-sm font-bold text-ink">New Main Rider Job Order</h3>
+        </div>
+        <button type="button" onclick="closeJoModal()" class="text-inkFaint hover:text-ink px-1.5 py-0.5 text-sm cursor-pointer">✕</button>
       </div>
 
-      <form id="editForm" class="space-y-3">
-        <input type="hidden" id="editId" />
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          <div>
-            <label class="block text-xs font-bold text-slate-700 mb-1">Date</label>
-            <input type="date" id="editDate" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs" />
-          </div>
-          <div>
-            <label class="block text-xs font-bold text-slate-700 mb-1">JO ID</label>
-            <input type="text" id="editJo" required class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs uppercase" />
-          </div>
-        </div>
+      <form id="joForm" class="p-5 space-y-3.5">
+        <input type="hidden" id="editRecordId" />
+        <input type="hidden" id="riderModeField" value="MAIN" />
 
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <div class="grid grid-cols-2 gap-3">
           <div>
-            <label class="block text-xs font-bold text-slate-700 mb-1">Grocery</label>
-            <input type="text" id="editGrocery" required class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs" />
+            <label for="joCodeInput" class="block text-xs font-medium text-ink mb-1">JO #</label>
+            <input
+              id="joCodeInput"
+              type="text"
+              required
+              placeholder="JO-1042"
+              class="w-full h-9 px-3 rounded-lg border border-hairline bg-alabaster focus:bg-surface focus:border-ink text-xs font-mono text-ink focus:outline-none"
+            />
           </div>
           <div>
-            <label class="block text-xs font-bold text-slate-700 mb-1">Drops</label>
-            <input type="number" id="editDrops" min="1" step="1" required class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs" />
-          </div>
-        </div>
-
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          <div>
-            <label class="block text-xs font-bold text-slate-700 mb-1">Rider Name</label>
-            <input type="text" id="editRider" required class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs" />
-          </div>
-          <div>
-            <label class="block text-xs font-bold text-slate-700 mb-1">Secondary Rider</label>
-            <input type="text" id="editSecondaryRider" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs" />
-          </div>
-        </div>
-
-        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
-          <div>
-            <label class="block text-xs font-bold text-slate-700 mb-1">Ops Approval</label>
-            <select id="editOps" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs">
-              <option value="Pending">Pending</option>
-              <option value="Approved">Approved</option>
-              <option value="Not Approved">Not Approved</option>
-              <option value="Reject">Reject</option>
-            </select>
-          </div>
-          <div>
-            <label class="block text-xs font-bold text-slate-700 mb-1">Audit</label>
-            <select id="editAudit" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs">
-              <option value="">-</option>
-              <option value="Pending">Pending</option>
-              <option value="Approved">Approved</option>
-              <option value="Not Approved">Not Approved</option>
-            </select>
-          </div>
-          <div>
-            <label class="block text-xs font-bold text-slate-700 mb-1">Approver</label>
-            <select id="editApprover" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs">
-              <option value="">Select</option>
-              <option value="Robina">Robina</option>
-              <option value="Eric">Eric</option>
-              <option value="Pau">Pau</option>
-              <option value="Lorran">Lorran</option>
-              <option value="Mark">Mark</option>
-              <option value="Ren">Ren</option>
-              <option value="Cossaine">Cossaine</option>
-            </select>
+            <label for="joDropsInput" class="block text-xs font-medium text-ink mb-1">Drops</label>
+            <input
+              id="joDropsInput"
+              type="number"
+              min="1"
+              max="200"
+              required
+              value="3"
+              class="w-full h-9 px-3 rounded-lg border border-hairline bg-alabaster focus:bg-surface focus:border-ink text-xs font-mono tabular-nums text-ink focus:outline-none"
+            />
           </div>
         </div>
 
         <div>
-          <label class="block text-xs font-bold text-slate-700 mb-1">Remarks</label>
-          <textarea id="editRemarks" rows="2" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs"></textarea>
+          <label for="joGroceryInput" class="block text-xs font-medium text-ink mb-1">Grocery Store</label>
+          <input
+            id="joGroceryInput"
+            type="text"
+            required
+            list="storeOptions"
+            placeholder="e.g. S&R Shaw"
+            class="w-full h-9 px-3 rounded-lg border border-hairline bg-alabaster focus:bg-surface focus:border-ink text-xs text-ink focus:outline-none"
+          />
+          <datalist id="storeOptions">
+            <option value="S&R Shaw"></option>
+            <option value="Shopwise Alabang"></option>
+            <option value="Landmark Makati"></option>
+            <option value="S&R Circuit"></option>
+            <option value="Landmark BGC"></option>
+            <option value="Robinsons Supermarket"></option>
+          </datalist>
         </div>
 
-        <div class="flex items-center justify-between pt-2">
-          <button type="button" id="deleteModalBtn" onclick="window.deleteRecord()" class="px-3.5 py-2 rounded-xl bg-rose-50 text-rose-700 border border-rose-200 text-xs font-bold cursor-pointer">
-            Delete
-          </button>
-          <div class="flex gap-2">
-            <button type="button" onclick="window.closeEditModal()" class="px-4 py-2 rounded-xl bg-slate-100 text-slate-700 text-xs font-semibold cursor-pointer">Cancel</button>
-            <button type="submit" class="px-4 py-2 rounded-xl bg-blue-600 text-white text-xs font-bold cursor-pointer">Save Changes</button>
+        <div>
+          <label id="riderNameLabel" for="joRiderInput" class="block text-xs font-medium text-ink mb-1">Main Rider Name</label>
+          <input
+            id="joRiderInput"
+            type="text"
+            required
+            placeholder="e.g. Arjay Baligod"
+            class="w-full h-9 px-3 rounded-lg border border-hairline bg-alabaster focus:bg-surface focus:border-ink text-xs text-ink focus:outline-none"
+          />
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label for="joApproverSelect" class="block text-xs font-medium text-ink mb-1">Approver</label>
+            <select
+              id="joApproverSelect"
+              class="w-full h-9 px-2.5 rounded-lg border border-hairline bg-alabaster focus:bg-surface focus:border-ink text-xs text-ink focus:outline-none"
+            >
+              <option value="Robina">Robina</option>
+              <option value="Eric">Eric</option>
+              <option value="Pau">Pau</option>
+              <option value="Lorran">Lorran</option>
+              <option value="Mark">Mark</option>
+              <option value="Ren">Ren</option>
+              <option value="Cossaine">Cossaine</option>
+            </select>
           </div>
+          <div>
+            <label for="joStatusSelect" class="block text-xs font-medium text-ink mb-1">Status</label>
+            <select
+              id="joStatusSelect"
+              class="w-full h-9 px-2.5 rounded-lg border border-hairline bg-alabaster focus:bg-surface focus:border-ink text-xs text-ink focus:outline-none"
+            >
+              <option value="Pending">Pending</option>
+              <option value="Approved">Approved</option>
+              <option value="Rejected">Rejected</option>
+              <option value="Not Approved">Not Approved</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="pt-2 border-t border-hairline flex items-center justify-end gap-2">
+          <button
+            type="button"
+            onclick="closeJoModal()"
+            class="px-3 py-1.5 rounded-lg border border-hairline bg-subtle hover:bg-zinc-200/70 text-xs font-medium text-ink cursor-pointer"
+          >
+            Cancel
+          </button>
+          <button
+            type="submit"
+            class="px-4 py-1.5 rounded-lg bg-ink hover:bg-zinc-800 text-xs font-medium text-white cursor-pointer"
+          >
+            Save Order
+          </button>
         </div>
       </form>
     </div>
   </div>
 
+  <!-- Toast Notification -->
+  <div id="toastBanner" class="fixed bottom-4 right-4 z-50 hidden px-3.5 py-2 rounded-lg bg-ink text-white text-xs font-medium shadow-lg"></div>
+
   <script>
-    (function () {
-      const APPROVERS = ["Robina", "Eric", "Pau", "Lorran", "Mark", "Ren", "Cossaine"];
-      const RANGE_LABELS = {
-        today: "Today (Day)",
-        week: "Last 7 days (Week)",
-        month: "Last 30 days (Month)",
-        all: "All records",
-        custom: "Selected date",
-      };
-
-      const urlParams = new URLSearchParams(window.location.search);
-      const shareToken = (urlParams.get("share") || "").trim();
-
-      let activeSession = {
-        isShared: Boolean(shareToken),
-        actorName: shareToken ? "Coworker" : "Owner",
-        scopeApprover: "",
-        scopeGrocery: "",
-        permissions: shareToken
-          ? { can_dashboard: false, can_main_jo: false, can_backup_jo: false, can_edit: false, can_delete: false, can_export: false }
-          : { can_dashboard: true, can_main_jo: true, can_backup_jo: true, can_edit: true, can_delete: true, can_export: true },
-      };
-
-      async function apiFetch(url, options = {}) {
-        const headers = Object.assign({}, options.headers || {});
-        if (shareToken) headers["x-share-token"] = shareToken;
-        return fetch(url, Object.assign({}, options, { headers }));
+    const SAMPLE_RECORDS = [
+      {
+        id: 'rec-1',
+        joCode: 'JO-401',
+        riderType: 'MAIN',
+        riderName: 'Arjay Baligod',
+        grocery: 'S&R Shaw',
+        drops: 4,
+        approver: 'Robina',
+        status: 'Approved',
+        date: '2026-12-10',
+        periodBucket: 'Day'
+      },
+      {
+        id: 'rec-2',
+        joCode: 'JO-402',
+        riderType: 'MAIN',
+        riderName: 'Daniel Begil',
+        grocery: 'Shopwise Alabang',
+        drops: 3,
+        approver: 'Robina',
+        status: 'Pending',
+        date: '2026-12-10',
+        periodBucket: 'Day'
+      },
+      {
+        id: 'rec-3',
+        joCode: 'JO-403',
+        riderType: 'MAIN',
+        riderName: 'John Andrew Bernardino',
+        grocery: 'Landmark Makati',
+        drops: 3,
+        approver: 'Robina',
+        status: 'Approved',
+        date: '2026-12-10',
+        periodBucket: 'Day'
+      },
+      {
+        id: 'rec-4',
+        joCode: 'JO-404',
+        riderType: 'MAIN',
+        riderName: 'Richard Gonzales',
+        grocery: 'S&R Circuit',
+        drops: 2,
+        approver: 'Robina',
+        status: 'Not Approved',
+        date: '2026-12-10',
+        periodBucket: 'Day'
+      },
+      {
+        id: 'rec-5',
+        joCode: 'JO-405',
+        riderType: 'MAIN',
+        riderName: 'Arnel Icotanim',
+        grocery: 'Landmark BGC',
+        drops: 2,
+        approver: 'Robina',
+        status: 'Pending',
+        date: '2026-12-10',
+        periodBucket: 'Day'
+      },
+      {
+        id: 'rec-6',
+        joCode: 'JO-406',
+        riderType: 'MAIN',
+        riderName: 'Ian Louvette Iguiron',
+        grocery: 'S&R Shaw',
+        drops: 2,
+        approver: 'Robina',
+        status: 'Approved',
+        date: '2026-12-10',
+        periodBucket: 'Day'
+      },
+      {
+        id: 'rec-7',
+        joCode: 'JO-407',
+        riderType: 'BACKUP',
+        riderName: 'Jun Castro',
+        grocery: 'S&R Shaw',
+        drops: 2,
+        approver: 'Robina',
+        status: 'Rejected',
+        date: '2026-12-10',
+        periodBucket: 'Day'
       }
+    ];
 
-      function getCurrentDateOnly() {
-        return new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Manila" });
-      }
+    let records = loadRecords();
+    let activePeriod = 'Day';
+    let activePill = 'ALL';
+    let mainChartInstance = null;
+    let backupChartInstance = null;
 
-      function addDaysToDateOnly(dateStr, deltaDays) {
-        const [y, m, d] = dateStr.split("-").map(Number);
-        const dt = new Date(Date.UTC(y, m - 1, d + deltaDays));
-        return dt.toISOString().slice(0, 10);
-      }
-
-      let view = "dashboard";
-      let range = "today";
-      let customDate = "";
-      let activeDateOnly = getCurrentDateOnly();
-      let records = [];
-      let approverFilter = "";
-      let quickChip = "ALL";
-      let chart = null;
-      let backupChart = null;
-
-      function updateDateDisplay() {
-        const el = document.getElementById("dashboardDateLabel");
-        if (el) el.textContent = activeDateOnly;
-      }
-
-      function toast(msg, isErr = false) {
-        const el = document.getElementById("toast");
-        if (!el) return;
-        el.textContent = msg;
-        el.className = isErr
-          ? "rounded-2xl px-4 py-3 text-xs font-semibold border bg-rose-50 text-rose-700 border-rose-200"
-          : "rounded-2xl px-4 py-3 text-xs font-semibold border bg-emerald-50 text-emerald-700 border-emerald-200";
-        el.classList.remove("hidden");
-        clearTimeout(toast._t);
-        toast._t = setTimeout(() => el.classList.add("hidden"), 4000);
-      }
-
-      function showFormError(msg) {
-        const box = document.getElementById("formErrorBox");
-        if (!box) return;
-        box.textContent = msg;
-        box.classList.remove("hidden");
-        box.scrollIntoView({ behavior: "smooth", block: "nearest" });
-      }
-
-      function clearFormError() {
-        const box = document.getElementById("formErrorBox");
-        if (!box) return;
-        box.textContent = "";
-        box.classList.add("hidden");
-      }
-
-      window.checkDuplicateJo = function (val) {
-        const warnEl = document.getElementById("duplicateJoWarning");
-        if (!warnEl) return;
-        const clean = String(val || "").trim().toUpperCase();
-        if (!clean) { warnEl.classList.add("hidden"); return; }
-        const matches = records.filter((r) => String(r.jo_number || "").trim().toUpperCase() === clean);
-        if (matches.length) {
-          warnEl.textContent = `Heads up: ${clean} already appears ${matches.length} time(s) in the current view.`;
-          warnEl.classList.remove("hidden");
-        } else {
-          warnEl.classList.add("hidden");
+    function loadRecords() {
+      try {
+        const raw = localStorage.getItem('joh_overview_v1');
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed) && parsed.length > 0) return parsed;
         }
-      };
+      } catch (_) {}
+      return SAMPLE_RECORDS.slice();
+    }
 
-      function esc(s) {
-        return String(s || "")
-          .replace(/&/g, "&amp;")
-          .replace(/</g, "&lt;")
-          .replace(/>/g, "&gt;")
-          .replace(/"/g, "&quot;");
-      }
+    function saveRecords() {
+      try {
+        localStorage.setItem('joh_overview_v1', JSON.stringify(records));
+      } catch (_) {}
+    }
 
-      function firstAllowedPage() {
-        const p = activeSession.permissions;
-        if (p.can_dashboard) return "dashboard";
-        if (p.can_main_jo) return "main";
-        if (p.can_backup_jo) return "backup";
-        return "none";
-      }
+    function restoreSampleData() {
+      records = SAMPLE_RECORDS.slice();
+      saveRecords();
+      renderAll();
+      showToast('Sample dispatch records restored');
+    }
 
-      function applySessionUI() {
-        const p = activeSession.permissions;
-        updateDateDisplay();
-        document.getElementById("activeSessionLabel").textContent = activeSession.isShared
-          ? `${activeSession.actorName} • Shared Access`
-          : "Owner • Full Access";
+    function showToast(msg) {
+      const el = document.getElementById('toastBanner');
+      el.textContent = msg;
+      el.classList.remove('hidden');
+      clearTimeout(window.__toastTimer);
+      window.__toastTimer = setTimeout(() => el.classList.add('hidden'), 2300);
+    }
 
-        const scopeBadge = document.getElementById("scopeBadge");
-        const scopes = [];
-        if (activeSession.scopeApprover) scopes.push(`Approver: ${activeSession.scopeApprover}`);
-        if (activeSession.scopeGrocery) scopes.push(`Grocery: ${activeSession.scopeGrocery}`);
-        if (scopes.length) {
-          scopeBadge.textContent = scopes.join(" • ");
-          scopeBadge.classList.remove("hidden");
-        } else {
-          scopeBadge.classList.add("hidden");
+    function escapeHtml(value) {
+      return String(value || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function getScopedRecords() {
+      const topSearch = (document.getElementById('globalSearchInput')?.value || '').trim().toLowerCase();
+      const recSearch = (document.getElementById('recordsSearchInput')?.value || '').trim().toLowerCase();
+      const statusSel = document.getElementById('recordsStatusSelect')?.value || 'ALL';
+      const dateVal = document.getElementById('filterDateInput')?.value || '';
+
+      return records.filter((r) => {
+        if (activePeriod === 'Day' && dateVal && r.date && r.date !== dateVal) {
+          return false;
         }
+        if (activePill === 'NEEDS_ACTION' && r.status === 'Approved') return false;
+        if (activePill === 'APPROVED' && r.status !== 'Approved') return false;
+        if (activePill === 'MAIN_RIDER' && r.riderType !== 'MAIN') return false;
+        if (activePill === 'BACKUP_RIDER' && r.riderType !== 'BACKUP') return false;
 
-        document.getElementById("topSearchWrap").classList.toggle("hidden", !p.can_dashboard);
-        document.getElementById("navDash").classList.toggle("hidden", !p.can_dashboard);
-        document.getElementById("navMain").classList.toggle("hidden", !p.can_main_jo);
-        document.getElementById("navBackup").classList.toggle("hidden", !p.can_backup_jo);
-        document.getElementById("navAccess").classList.toggle("hidden", activeSession.isShared);
+        if (statusSel !== 'ALL' && r.status !== statusSel) return false;
 
-        document.getElementById("topBtnMain").classList.toggle("hidden", !p.can_main_jo);
-        document.getElementById("topBtnBackup").classList.toggle("hidden", !p.can_backup_jo || window.innerWidth < 640);
-        document.getElementById("csvSidebarSection").classList.toggle("hidden", !p.can_export);
-        document.getElementById("topCsvGroup").classList.toggle("hidden", !p.can_export);
-        document.getElementById("thEdit").classList.toggle("hidden", !p.can_edit);
-        document.getElementById("deleteModalBtn").classList.toggle("hidden", !p.can_delete);
-
-        document.getElementById("formTypeTabs").classList.toggle("hidden", !(p.can_main_jo && p.can_backup_jo));
-        document.getElementById("backToDashBtn").classList.toggle("hidden", !p.can_dashboard);
-        document.getElementById("cancelFormBtn").classList.toggle("hidden", !p.can_dashboard);
-
-        document.getElementById("tableHint").textContent = p.can_edit
-          ? "Click Edit on any row to update fields or delete."
-          : "Read-only monitoring view.";
-
-        const startPage = firstAllowedPage();
-        if (startPage === "none") {
-          document.getElementById("dashboardSection").classList.add("hidden");
-          document.getElementById("formSection").classList.add("hidden");
-          document.getElementById("accessSection").classList.add("hidden");
-          toast("Access denied or link revoked. Contact the Owner for a valid link.", true);
-          return;
+        const combinedQuery = `${topSearch} ${recSearch}`.trim();
+        if (combinedQuery) {
+          const terms = combinedQuery.split(/\s+/);
+          const hay = `${r.joCode} ${r.riderName} ${r.grocery} ${r.approver} ${r.status} ${r.riderType}`.toLowerCase();
+          if (!terms.every((t) => hay.includes(t))) return false;
         }
-        window.setView(startPage);
+        return true;
+      });
+    }
+
+    function renderKPIs(scoped) {
+      const totalOrders = scoped.length;
+      const totalDrops = scoped.reduce((sum, r) => sum + (Number(r.drops) || 0), 0);
+      const approvedCount = scoped.filter((r) => r.status === 'Approved').length;
+      const needsActionCount = scoped.filter((r) =>
+        r.status === 'Pending' || r.status === 'Rejected' || r.status === 'Not Approved'
+      ).length;
+      const approvalPct = totalOrders > 0 ? Math.round((approvedCount / totalOrders) * 100) : 0;
+
+      document.getElementById('kpiTotalOrders').textContent = totalOrders;
+      document.getElementById('kpiTotalDrops').textContent = totalDrops;
+      document.getElementById('kpiOpsApproved').textContent = approvedCount;
+      document.getElementById('kpiApprovalPct').textContent = `${approvalPct}% approval rate`;
+      document.getElementById('kpiNeedsAction').textContent = needsActionCount;
+      document.getElementById('sidebarDashboardCount').textContent = records.length;
+
+      const periodLabels = {
+        Day: 'Today (Day)',
+        Week: 'Current Week',
+        Month: 'Current Month',
+        All: 'All Records'
+      };
+      document.getElementById('kpiPeriodSub').textContent = periodLabels[activePeriod] || 'Filtered';
+    }
+
+    function buildBarChart(canvasId, emptyId, existingChart, rows, barColor) {
+      const canvas = document.getElementById(canvasId);
+      const emptyBox = document.getElementById(emptyId);
+      if (!canvas || typeof Chart === 'undefined') return existingChart;
+
+      if (existingChart) {
+        existingChart.destroy();
       }
 
-      function getBuilderPerms() {
-        return {
-          can_dashboard: Boolean(document.getElementById("custom_can_dashboard")?.checked),
-          can_main_jo: Boolean(document.getElementById("custom_can_main_jo")?.checked),
-          can_backup_jo: Boolean(document.getElementById("custom_can_backup_jo")?.checked),
-          can_edit: Boolean(document.getElementById("custom_can_edit")?.checked),
-          can_delete: Boolean(document.getElementById("custom_can_delete")?.checked),
-          can_export: Boolean(document.getElementById("custom_can_export")?.checked),
-        };
+      if (!rows || rows.length === 0) {
+        canvas.classList.add('hidden');
+        emptyBox.classList.remove('hidden');
+        return null;
       }
 
-      window.applyQuickTemplate = function (key) {
-        const map = {
-          viewer: { can_dashboard: true, can_main_jo: false, can_backup_jo: false, can_edit: false, can_delete: false, can_export: false },
-          encoder: { can_dashboard: false, can_main_jo: true, can_backup_jo: true, can_edit: false, can_delete: false, can_export: false },
-          approver: { can_dashboard: true, can_main_jo: false, can_backup_jo: false, can_edit: true, can_delete: false, can_export: true },
-        };
-        const t = map[key];
-        if (!t) return;
-        Object.keys(t).forEach((k) => {
-          const el = document.getElementById(`custom_${k}`);
-          if (el) el.checked = t[k];
-        });
-        window.renderPermissionPreview();
-      };
+      canvas.classList.remove('hidden');
+      emptyBox.classList.add('hidden');
 
-      window.renderPermissionPreview = function () {
-        const box = document.getElementById("plainEnglishPermBox");
-        if (!box) return;
-        const name = (document.getElementById("customCwName")?.value || "").trim() || "Coworker";
-        const perms = getBuilderPerms();
-        const scopeApp = (document.getElementById("customScopeApprover")?.value || "").trim();
-        const scopeGroc = (document.getElementById("customScopeGrocery")?.value || "").trim();
+      const labels = rows.map((item) => `${item.rider} • ${item.grocery}`);
+      const values = rows.map((item) => item.drops);
 
-        const can = [];
-        if (perms.can_dashboard) can.push("view Dashboard");
-        if (perms.can_main_jo) can.push("add Main Rider JOs");
-        if (perms.can_backup_jo) can.push("add Backup Rider JOs");
-        if (perms.can_edit) can.push("edit records");
-        if (perms.can_delete) can.push("delete records");
-        if (perms.can_export) can.push("download CSV");
-
-        const scopes = [];
-        if (scopeApp) scopes.push(`approver "${scopeApp}"`);
-        if (scopeGroc) scopes.push(`grocery "${scopeGroc}"`);
-
-        box.innerHTML = `<b>${esc(name)}</b> can <b>${esc(can.length ? can.join(", ") : "access nothing")}</b> (Coworker Access is hidden).${scopes.length ? ` Scoped to ${esc(scopes.join(" and "))}.` : ""}`;
-      };
-
-      function buildShareUrlFromToken(token) {
-        const url = new URL(window.location.origin + window.location.pathname);
-        url.searchParams.set("share", token);
-        return url.toString();
-      }
-
-      window.createAndCopyLink = async function () {
-        if (activeSession.isShared) return;
-        const name = (document.getElementById("customCwName")?.value || "").trim() || "Coworker";
-        const perms = getBuilderPerms();
-        if (!perms.can_dashboard && !perms.can_main_jo && !perms.can_backup_jo) {
-          return toast("Check at least one page first.", true);
-        }
-        const res = await apiFetch("/api/share-links", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            coworker_name: name,
-            permissions: perms,
-            scope_approver: (document.getElementById("customScopeApprover")?.value || "").trim() || null,
-            scope_grocery: (document.getElementById("customScopeGrocery")?.value || "").trim() || null,
-          }),
-        });
-        const data = await res.json().catch(() => ({}));
-        if (!res.ok) return toast(data.error || "Failed to create link.", true);
-
-        const fullUrl = buildShareUrlFromToken(data.link.token);
-        document.getElementById("customShareUrlBox").value = fullUrl;
-        await loadServerLinks();
-        try {
-          await navigator.clipboard.writeText(fullUrl);
-          toast(`Generated & copied link for ${name}.`);
-        } catch (_e) {
-          toast(`Generated link for ${name}.`);
-        }
-      };
-
-      window.copyServerLink = async function (token, name) {
-        const fullUrl = buildShareUrlFromToken(token);
-        try {
-          await navigator.clipboard.writeText(fullUrl);
-          toast(`Copied link for ${name}.`);
-        } catch (_e) {
-          toast(fullUrl);
-        }
-      };
-
-      window.revokeServerLink = async function (id, name) {
-        const res = await apiFetch(`/api/share-links/${id}/revoke`, { method: "PATCH" });
-        const data = await res.json().catch(() => ({}));
-        if (!res.ok) return toast(data.error || "Failed to revoke link.", true);
-        toast(`Revoked access link for ${name}.`);
-        await loadServerLinks();
-      };
-
-      async function loadServerLinks() {
-        if (activeSession.isShared) return;
-        const countEl = document.getElementById("serverLinksCount");
-        const listEl = document.getElementById("serverLinksList");
-        try {
-          const res = await apiFetch("/api/share-links");
-          if (!res.ok) return;
-          const data = await res.json();
-          const links = data.links || [];
-          countEl.textContent = String(links.length);
-          if (!links.length) {
-            listEl.innerHTML = `<div class="py-6 text-center text-slate-400">No coworker links created yet.</div>`;
-            return;
-          }
-          listEl.innerHTML = links.map((l) => {
-            const p = l.permissions || {};
-            const tags = [];
-            if (p.can_dashboard) tags.push("Dashboard");
-            if (p.can_main_jo) tags.push("Main JO");
-            if (p.can_backup_jo) tags.push("Backup JO");
-            if (p.can_edit) tags.push("Edit");
-            if (p.can_delete) tags.push("Delete");
-            if (p.can_export) tags.push("CSV");
-            if (l.scope_approver) tags.push(`Approver: ${l.scope_approver}`);
-            if (l.scope_grocery) tags.push(`Grocery: ${l.scope_grocery}`);
-
-            const fullUrl = buildShareUrlFromToken(l.token);
-            const statusBadge = l.is_active
-              ? `<span class="px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 text-[10px] font-bold">ACTIVE</span>`
-              : `<span class="px-2 py-0.5 rounded-full bg-rose-50 text-rose-700 text-[10px] font-bold">REVOKED</span>`;
-
-            return `
-              <div class="p-3.5 bg-white flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 ${l.is_active ? "" : "opacity-60"}">
-                <div class="min-w-0">
-                  <div class="flex items-center gap-2">
-                    <span class="font-bold text-slate-900">${esc(l.coworker_name)}</span>
-                    ${statusBadge}
-                  </div>
-                  <div class="text-[11px] font-semibold text-blue-700 mt-0.5">${esc(tags.join(" • ") || "No Access")}</div>
-                  <div class="text-[11px] font-mono text-slate-400 truncate mt-0.5">${esc(fullUrl)}</div>
-                </div>
-                <div class="flex items-center gap-1.5 shrink-0">
-                  <button type="button" onclick="window.copyServerLink('${esc(l.token)}', '${esc(l.coworker_name)}')"
-                    class="px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold cursor-pointer">Copy</button>
-                  ${l.is_active ? `<button type="button" onclick="window.revokeServerLink(${l.id}, '${esc(l.coworker_name)}')"
-                    class="px-2.5 py-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 font-bold cursor-pointer">Revoke</button>` : ""}
-                </div>
-              </div>`;
-          }).join("");
-        } catch (_e) {}
-      }
-
-      window.loadAuditLogs = async function () {
-        if (!activeSession.permissions.can_dashboard) return;
-        const listEl = document.getElementById("auditLogList");
-        if (!listEl) return;
-        try {
-          const res = await apiFetch("/api/audit-logs?limit=20");
-          if (!res.ok) return;
-          const data = await res.json();
-          const logs = data.logs || [];
-          if (!logs.length) {
-            listEl.innerHTML = `<div class="py-6 text-center text-slate-400">No activity recorded yet.</div>`;
-            return;
-          }
-          listEl.innerHTML = logs.map((item) => {
-            const dt = new Date(item.created_at).toLocaleString("en-US", { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" });
-            const detail = item.changes ? JSON.stringify(item.changes) : "";
-            return `
-              <div class="px-4 py-2.5 bg-white flex flex-col sm:flex-row sm:items-center justify-between gap-1.5">
-                <div class="min-w-0">
-                  <span class="font-bold text-slate-900">${esc(item.actor_name)}</span>
-                  <span class="mx-1.5 px-1.5 py-0.5 rounded bg-slate-100 text-[10px] font-bold text-slate-700">${esc(item.action)}</span>
-                  <span class="font-bold text-blue-700">${esc(item.jo_number || "")}</span>
-                  ${detail ? `<span class="text-slate-500 ml-1.5">${esc(detail)}</span>` : ""}
-                </div>
-                <span class="text-[11px] text-slate-400 shrink-0 tabular">${esc(dt)}</span>
-              </div>`;
-          }).join("");
-        } catch (_e) {}
-      };
-
-      function filterRowsByPeriod(rows, period) {
-        if (!Array.isArray(rows) || !rows.length) return [];
-        const todayStr = getCurrentDateOnly();
-        const start7Str = addDaysToDateOnly(todayStr, -7);
-        const start30Str = addDaysToDateOnly(todayStr, -30);
-
-        return rows.filter((r) => {
-          const dStr = String(r.delivery_date || "").slice(0, 10);
-          if (!dStr) return period === "all";
-          if (period === "today") return dStr === todayStr;
-          if (period === "week") return dStr >= start7Str;
-          if (period === "month") return dStr >= start30Str;
-          return true;
-        });
-      }
-
-      function rowsToCsv(rows) {
-        const headers = ["Date", "JO ID", "Type", "Grocery", "Primary Rider", "Secondary Rider", "Drops", "Ops Approval", "Audit", "Approver", "Remarks"];
-        const lines = [headers.join(",")];
-        rows.forEach((r) => {
-          lines.push([
-            String(r.delivery_date || "").slice(0, 10),
-            r.jo_number,
-            r.form_type,
-            r.grocery_name,
-            r.rider_name,
-            r.secondary_rider_name || "",
-            r.number_of_drops,
-            r.ops_approval_status || "Pending",
-            r.audit_approval || "",
-            r.ops_approver || "",
-            r.remarks || "",
-          ].map((v) => `"${String(v ?? "").replace(/"/g, '""')}"`).join(","));
-        });
-        return lines.join("\n");
-      }
-
-      window.downloadPeriodCsv = async function (period) {
-        if (!activeSession.permissions.can_export) {
-          return toast("CSV download is not enabled for your access link.", true);
-        }
-        try {
-          let sourceRows = records;
-          if (range !== "all" && period !== range) {
-            const res = await apiFetch("/api/dashboard?range=all");
-            if (res.ok) {
-              const allData = await res.json();
-              sourceRows = allData.records || [];
+      return new Chart(canvas.getContext('2d'), {
+        type: 'bar',
+        data: {
+          labels,
+          datasets: [
+            {
+              label: 'Drops',
+              data: values,
+              backgroundColor: barColor,
+              borderRadius: 4,
+              maxBarThickness: 54
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { display: false },
+            tooltip: {
+              backgroundColor: '#18181B',
+              titleColor: '#FFFFFF',
+              bodyColor: '#E4E4E7',
+              padding: 10,
+              cornerRadius: 6
+            }
+          },
+          scales: {
+            x: {
+              grid: { display: false },
+              border: { color: '#E5E5E0' },
+              ticks: {
+                color: '#52525B',
+                maxRotation: 22,
+                minRotation: 0,
+                font: { size: 10.5, family: 'Inter, sans-serif' }
+              }
+            },
+            y: {
+              beginAtZero: true,
+              border: { display: false },
+              grid: { color: '#E5E5E0' },
+              ticks: {
+                stepSize: 1,
+                color: '#71717A',
+                font: { size: 10.5, family: 'JetBrains Mono, monospace' }
+              }
             }
           }
-          const filtered = filterRowsByPeriod(sourceRows, period);
-          if (!filtered.length) return toast(`No records found for ${period}.`, true);
-          const csv = rowsToCsv(filtered);
-          const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
-          const url = URL.createObjectURL(blob);
-          const a = document.createElement("a");
-          a.href = url;
-          a.download = `job-orders-${period}-${getCurrentDateOnly()}.csv`;
-          a.click();
-          URL.revokeObjectURL(url);
-          toast(`Downloaded ${filtered.length} record(s) for ${period}.`);
-        } catch (err) {
-          toast(err.message || "Failed to export CSV.", true);
         }
-      };
-
-      window.copyShiftSummary = async function () {
-        const totalJo = records.length;
-        const totalDrops = records.reduce((sum, r) => sum + Number(r.number_of_drops || 0), 0);
-        const approved = records.filter((r) => r.ops_approval_status === "Approved").length;
-        const actionNeeded = records.filter((r) => ["Pending", "Reject", "Not Approved"].includes(r.ops_approval_status)).length;
-        const text = [
-          `Job Order Summary (${activeDateOnly} • ${RANGE_LABELS[range] || range})`,
-          `• Total JOs: ${totalJo}`,
-          `• Total Drops: ${totalDrops}`,
-          `• Approved: ${approved}`,
-          `• Pending / Reject / Not Approved: ${actionNeeded}`,
-        ].join("\n");
-        try {
-          await navigator.clipboard.writeText(text);
-          toast("Copied summary to clipboard.");
-        } catch (_e) {
-          toast(text);
-        }
-      };
-
-      window.syncTopSearch = function (val) {
-        const box = document.getElementById("searchBox");
-        if (box) { box.value = val; window.renderTable(); }
-      };
-
-      window.toggleSidebar = function () {
-        document.getElementById("sidebar")?.classList.toggle("-translate-x-full");
-      };
-
-      window.setView = function (next) {
-        const p = activeSession.permissions;
-        if (next === "dashboard" && !p.can_dashboard) next = firstAllowedPage();
-        if (next === "main" && !p.can_main_jo) next = firstAllowedPage();
-        if (next === "backup" && !p.can_backup_jo) next = firstAllowedPage();
-        if (next === "access" && activeSession.isShared) next = firstAllowedPage();
-        if (next === "none") return;
-
-        view = next;
-        clearFormError();
-        document.getElementById("duplicateJoWarning")?.classList.add("hidden");
-
-        const isDash = next === "dashboard";
-        const isAccess = next === "access";
-        const isForm = next === "main" || next === "backup";
-
-        document.getElementById("dashboardSection").classList.toggle("hidden", !isDash);
-        document.getElementById("formSection").classList.toggle("hidden", !isForm);
-        document.getElementById("accessSection").classList.toggle("hidden", !isAccess);
-
-        const activeNav = "w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-xs font-bold bg-blue-50 text-blue-600 cursor-pointer";
-        const idleNav = "w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-xs font-semibold text-slate-600 hover:bg-slate-50 hover:text-slate-900 cursor-pointer";
-
-        document.getElementById("navDash").className = isDash ? activeNav : idleNav;
-        document.getElementById("navMain").className = next === "main" ? activeNav : idleNav;
-        document.getElementById("navBackup").className = next === "backup" ? activeNav : idleNav;
-        document.getElementById("navAccess").className = isAccess ? activeNav : idleNav;
-
-        if (isForm) {
-          const isMain = next === "main";
-          document.getElementById("formHeading").textContent = isMain ? "Main Rider JO" : "Backup Rider JO";
-          document.getElementById("switchFormMain").className = isMain
-            ? "flex-1 py-1.5 rounded-lg text-xs font-bold bg-white text-slate-900 shadow-2xs cursor-pointer"
-            : "flex-1 py-1.5 rounded-lg text-xs font-semibold text-slate-600 hover:text-slate-900 cursor-pointer";
-          document.getElementById("switchFormBackup").className = !isMain
-            ? "flex-1 py-1.5 rounded-lg text-xs font-bold bg-white text-slate-900 shadow-2xs cursor-pointer"
-            : "flex-1 py-1.5 rounded-lg text-xs font-semibold text-slate-600 hover:text-slate-900 cursor-pointer";
-
-          document.getElementById("mainRiderField").classList.toggle("hidden", !isMain);
-          document.getElementById("auditField").classList.toggle("hidden", !isMain);
-          document.getElementById("backupRiderFields").classList.toggle("hidden", isMain);
-
-          if (activeSession.scopeGrocery && !document.getElementById("grocery_name").value) {
-            document.getElementById("grocery_name").value = activeSession.scopeGrocery;
-          }
-          if (activeSession.scopeApprover && !document.getElementById("approver_name").value) {
-            document.getElementById("approver_name").value = activeSession.scopeApprover;
-          }
-          setTimeout(() => document.getElementById("jo_number")?.focus(), 25);
-        } else if (isAccess) {
-          window.renderPermissionPreview();
-          loadServerLinks();
-        } else {
-          window.loadDashboard();
-        }
-
-        const sb = document.getElementById("sidebar");
-        if (sb && !sb.classList.contains("-translate-x-full") && window.innerWidth < 1024) {
-          sb.classList.add("-translate-x-full");
-        }
-      };
-
-      window.changeRange = function (r) {
-        range = r;
-        customDate = "";
-        document.getElementById("customDate").value = "";
-        document.querySelectorAll(".range-btn").forEach((b) => {
-          b.className = b.dataset.range === r
-            ? "range-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-blue-600 text-white cursor-pointer"
-            : "range-btn px-3 py-1.5 rounded-xl text-xs font-semibold text-slate-600 hover:bg-slate-100 cursor-pointer";
-        });
-        document.getElementById("kpiRangeLabel").textContent = RANGE_LABELS[r] || "Today (Day)";
-        window.loadDashboard();
-      };
-
-      window.changeCustomDate = function (val) {
-        if (!val) return;
-        range = "custom";
-        customDate = val;
-        document.querySelectorAll(".range-btn").forEach((b) => {
-          b.className = "range-btn px-3 py-1.5 rounded-xl text-xs font-semibold text-slate-600 hover:bg-slate-100 cursor-pointer";
-        });
-        document.getElementById("kpiRangeLabel").textContent = `Date: ${val}`;
-        window.loadDashboard();
-      };
-
-      window.setApproverFilter = function (name) {
-        approverFilter = approverFilter === name ? "" : name;
-        document.getElementById("clearApproverFilterBtn")?.classList.toggle("hidden", !approverFilter);
-        renderApproverWorkload();
-        window.renderTable();
-      };
-
-      window.setQuickChip = function (chip) {
-        quickChip = chip;
-        document.querySelectorAll(".chip-btn").forEach((btn) => {
-          const active = btn.dataset.chip === chip;
-          btn.className = active
-            ? "chip-btn px-3 py-1 rounded-full text-[11px] font-bold bg-slate-900 text-white cursor-pointer"
-            : "chip-btn px-3 py-1 rounded-full text-[11px] font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 cursor-pointer";
-        });
-        window.renderTable();
-      };
-
-      function renderApproverWorkload() {
-        const grid = document.getElementById("approverWorkloadGrid");
-        if (!grid) return;
-        const visibleApprovers = activeSession.scopeApprover ? [activeSession.scopeApprover] : APPROVERS;
-        grid.innerHTML = visibleApprovers.map((person) => {
-          const mine = records.filter((r) => String(r.ops_approver || "").toLowerCase() === person.toLowerCase());
-          const approved = mine.filter((r) => r.ops_approval_status === "Approved").length;
-          const action = mine.filter((r) => ["Pending", "Reject", "Not Approved"].includes(r.ops_approval_status)).length;
-          const selected = approverFilter.toLowerCase() === person.toLowerCase();
-          return `
-            <button type="button" onclick="window.setApproverFilter('${person}')"
-              class="text-left rounded-xl border p-2.5 transition cursor-pointer ${selected ? "border-blue-600 bg-blue-50/70" : "border-slate-200/80 bg-slate-50/60 hover:bg-white"}">
-              <div class="flex items-center justify-between">
-                <span class="text-xs font-extrabold text-slate-900">${esc(person)}</span>
-                <span class="tabular text-xs font-bold text-blue-600">${mine.length}</span>
-              </div>
-              <div class="text-[10px] text-slate-500 mt-1 flex items-center justify-between tabular">
-                <span class="text-emerald-700 font-semibold">${approved} ok</span>
-                <span class="text-amber-700 font-semibold">${action} open</span>
-              </div>
-            </button>`;
-        }).join("");
-      }
-
-      function renderBarChart(instanceRef, canvasId, emptyId, rows, color) {
-        if (typeof Chart === "undefined") return instanceRef;
-        if (instanceRef) instanceRef.destroy();
-        const emptyEl = document.getElementById(emptyId);
-        const canvas = document.getElementById(canvasId);
-        if (!canvas) return null;
-
-        if (!rows || !rows.length) {
-          if (emptyEl) emptyEl.classList.remove("hidden");
-          return null;
-        }
-        if (emptyEl) emptyEl.classList.add("hidden");
-
-        return new Chart(canvas.getContext("2d"), {
-          type: "bar",
-          data: {
-            labels: rows.map((r) => `${r.rider_name} • ${r.grocery_name}`),
-            datasets: [{ label: "Drops", data: rows.map((r) => Number(r.total_drops)), backgroundColor: color, borderRadius: 6 }],
-          },
-          options: {
-            responsive: true,
-            maintainAspectRatio: false,
-            plugins: { legend: { display: false } },
-            scales: { y: { beginAtZero: true, ticks: { precision: 0 } } },
-          },
-        });
-      }
-
-      window.renderTable = function () {
-        const canEdit = activeSession.permissions.can_edit;
-        const q = document.getElementById("searchBox").value.trim().toLowerCase();
-        const sf = document.getElementById("statusFilter").value;
-        const tbody = document.getElementById("recordsBody");
-        const colSpan = canEdit ? 11 : 10;
-
-        const list = records.filter((r) => {
-          const st = r.ops_approval_status || "Pending";
-          if (sf !== "ALL" && st !== sf) return false;
-          if (approverFilter && String(r.ops_approver || "").toLowerCase() !== approverFilter.toLowerCase()) return false;
-          if (quickChip === "ACTION" && !["Pending", "Reject", "Not Approved"].includes(st)) return false;
-          if (quickChip === "Approved" && st !== "Approved") return false;
-          if (quickChip === "MAIN" && r.form_type !== "MAIN") return false;
-          if (quickChip === "BACKUP" && r.form_type !== "BACKUP") return false;
-          if (!q) return true;
-          return [r.jo_number, r.grocery_name, r.rider_name, r.secondary_rider_name, r.ops_approver, r.remarks]
-            .filter(Boolean).join(" ").toLowerCase().includes(q);
-        });
-
-        if (!list.length) {
-          tbody.innerHTML = `<tr><td colspan="${colSpan}" class="py-8 text-center text-slate-400">No records found.</td></tr>`;
-          return;
-        }
-
-        tbody.innerHTML = list.map((r) => {
-          const st = r.ops_approval_status || "Pending";
-          const riders = r.secondary_rider_name
-            ? `<div><b>${esc(r.rider_name)}</b></div><div class="text-amber-700 text-[11px]">${esc(r.secondary_rider_name)}</div>`
-            : `<b>${esc(r.rider_name)}</b>`;
-          const approverOpts = APPROVERS.map((a) => `<option value="${a}" ${r.ops_approver === a ? "selected" : ""}>${a}</option>`).join("");
-
-          const opsCell = canEdit
-            ? `<select onchange="window.quickPatch(${r.id}, { ops_approval_status: this.value })" class="rounded-lg border border-slate-200 bg-white px-2 py-1 text-xs font-semibold">
-                <option value="Pending" ${st === "Pending" ? "selected" : ""}>Pending</option>
-                <option value="Approved" ${st === "Approved" ? "selected" : ""}>Approved</option>
-                <option value="Not Approved" ${st === "Not Approved" ? "selected" : ""}>Not Approved</option>
-                <option value="Reject" ${st === "Reject" ? "selected" : ""}>Reject</option>
-              </select>`
-            : `<span class="font-semibold text-slate-700">${esc(st)}</span>`;
-
-          const approverCell = canEdit
-            ? `<select onchange="window.quickPatch(${r.id}, { approver_name: this.value })" class="rounded-lg border border-slate-200 bg-white px-2 py-1 text-xs">
-                <option value="">Select</option>
-                ${approverOpts}
-              </select>`
-            : `<span class="text-slate-600">${esc(r.ops_approver || "-")}</span>`;
-
-          const editCell = canEdit
-            ? `<td class="py-3 px-3 text-right whitespace-nowrap">
-                <button type="button" onclick="window.openEdit(${r.id})" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-blue-50 text-slate-700 hover:text-blue-700 font-semibold cursor-pointer">Edit</button>
-              </td>`
-            : "";
-
-          return `
-            <tr class="hover:bg-slate-50">
-              <td class="tabular py-3 px-3 text-slate-500 whitespace-nowrap">${esc(String(r.delivery_date || "").slice(0, 10))}</td>
-              <td class="py-3 px-3 font-bold text-slate-900 whitespace-nowrap">${esc(r.jo_number)}</td>
-              <td class="py-3 px-3 whitespace-nowrap">${esc(r.form_type)}</td>
-              <td class="py-3 px-3">${esc(r.grocery_name)}</td>
-              <td class="py-3 px-3">${riders}</td>
-              <td class="tabular py-3 px-3 font-bold">${Number(r.number_of_drops)}</td>
-              <td class="py-3 px-3 whitespace-nowrap">${opsCell}</td>
-              <td class="py-3 px-3 whitespace-nowrap">${esc(r.audit_approval || "-")}</td>
-              <td class="py-3 px-3 whitespace-nowrap">${approverCell}</td>
-              <td class="py-3 px-3 text-slate-500 max-w-xs truncate">${esc(r.remarks || "-")}</td>
-              ${editCell}
-            </tr>`;
-        }).join("");
-      };
-
-      window.quickPatch = async function (id, body) {
-        if (!activeSession.permissions.can_edit) return;
-        const res = await apiFetch(`/api/job-orders/${id}`, {
-          method: "PATCH",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(body),
-        });
-        const data = await res.json().catch(() => ({}));
-        if (!res.ok) { toast(data.error || "Update failed", true); return window.loadDashboard(); }
-        toast("Updated.");
-        window.loadDashboard();
-      };
-
-      window.openEdit = function (id) {
-        if (!activeSession.permissions.can_edit) return;
-        const r = records.find((x) => Number(x.id) === Number(id));
-        if (!r) return;
-        document.getElementById("editId").value = r.id;
-        document.getElementById("editDate").value = String(r.delivery_date || "").slice(0, 10);
-        document.getElementById("editJo").value = r.jo_number || "";
-        document.getElementById("editGrocery").value = r.grocery_name || "";
-        document.getElementById("editDrops").value = Number(r.number_of_drops || 1);
-        document.getElementById("editRider").value = r.rider_name || "";
-        document.getElementById("editSecondaryRider").value = r.secondary_rider_name || "";
-        document.getElementById("editOps").value = r.ops_approval_status || "Pending";
-        document.getElementById("editAudit").value = r.audit_approval || "";
-        document.getElementById("editApprover").value = r.ops_approver || "";
-        document.getElementById("editRemarks").value = r.remarks || "";
-        document.getElementById("editModal").classList.remove("hidden");
-      };
-
-      window.closeEditModal = function () {
-        document.getElementById("editModal").classList.add("hidden");
-      };
-
-      document.getElementById("editForm").addEventListener("submit", async (e) => {
-        e.preventDefault();
-        if (!activeSession.permissions.can_edit) return;
-        const id = Number(document.getElementById("editId").value);
-        const payload = {
-          delivery_date: document.getElementById("editDate").value ? document.getElementById("editDate").value.slice(0, 10) : null,
-          jo_number: document.getElementById("editJo").value.trim().toUpperCase(),
-          grocery_name: document.getElementById("editGrocery").value.trim(),
-          number_of_drops: Number(document.getElementById("editDrops").value),
-          rider_name: document.getElementById("editRider").value.trim(),
-          secondary_rider_name: document.getElementById("editSecondaryRider").value.trim() || null,
-          ops_approval_status: document.getElementById("editOps").value,
-          audit_approval: document.getElementById("editAudit").value || null,
-          approver_name: document.getElementById("editApprover").value || null,
-          remarks: document.getElementById("editRemarks").value.trim() || null,
-        };
-        const res = await apiFetch(`/api/job-orders/${id}`, {
-          method: "PATCH",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(payload),
-        });
-        const data = await res.json().catch(() => ({}));
-        if (!res.ok) return toast(data.error || "Save failed", true);
-        window.closeEditModal();
-        toast("Record saved.");
-        window.loadDashboard();
       });
+    }
 
-      window.deleteRecord = async function () {
-        if (!activeSession.permissions.can_delete) return toast("Delete is disabled for your link.", true);
-        const id = document.getElementById("editId").value;
-        const res = await apiFetch(`/api/job-orders/${id}`, { method: "DELETE" });
-        const data = await res.json().catch(() => ({}));
-        if (!res.ok) return toast(data.error || "Delete failed", true);
-        window.closeEditModal();
-        toast("Record deleted.");
-        window.loadDashboard();
-      };
+    function renderCharts(scoped) {
+      const mainMap = {};
+      const backupMap = {};
 
-      document.getElementById("joForm").addEventListener("submit", async (e) => {
-        e.preventDefault();
-        clearFormError();
-        const isMain = view === "main";
-        const joInputVal = document.getElementById("jo_number").value.trim().toUpperCase();
-        const groceryVal = document.getElementById("grocery_name").value.trim();
-        const dropsVal = Number(document.getElementById("number_of_drops").value);
-        const mainRiderVal = document.getElementById("rider_name_main").value.trim();
-        const primaryRiderVal = document.getElementById("primary_rider_name").value.trim();
-        const secondaryRiderVal = document.getElementById("secondary_rider_name").value.trim();
-        const opsVal = document.getElementById("ops_approval").value;
-        const auditVal = document.getElementById("audit_verification").value;
-        const approverVal = document.getElementById("approver_name").value;
-        const remarksVal = document.getElementById("remarks").value.trim();
-
-        if (!joInputVal) return showFormError("Please enter Job Order ID.");
-        if (!groceryVal) return showFormError("Please enter Grocery Name.");
-        if (!Number.isFinite(dropsVal) || dropsVal < 1) return showFormError("Please enter a valid Number of Drops (1 or more).");
-
-        if (isMain) {
-          if (!mainRiderVal) return showFormError("Please enter Rider Name.");
-          if (!opsVal) return showFormError("Please select Ops Approval.");
-          if (!auditVal) return showFormError("Please select Audit Verification.");
-          if (!approverVal) return showFormError("Please select Approver.");
+      scoped.forEach((r) => {
+        const key = `${r.riderName}|||${r.grocery}`;
+        const drops = Number(r.drops) || 0;
+        if (r.riderType === 'BACKUP') {
+          backupMap[key] = (backupMap[key] || 0) + drops;
         } else {
-          if (!primaryRiderVal) return showFormError("Please enter Primary Rider Name.");
-          if (!secondaryRiderVal) return showFormError("Please enter Secondary Rider Name.");
-          if (!opsVal) return showFormError("Please select Ops Approval.");
-          if (!approverVal) return showFormError("Please select Approver.");
-        }
-
-        const payload = {
-          delivery_date: getCurrentDateOnly(),
-          form_type: isMain ? "MAIN" : "BACKUP",
-          jo_number: joInputVal,
-          grocery_name: groceryVal,
-          number_of_drops: Math.round(dropsVal),
-          rider_name: isMain ? mainRiderVal : primaryRiderVal,
-          primary_rider_name: isMain ? null : primaryRiderVal,
-          secondary_rider_name: isMain ? null : secondaryRiderVal,
-          ops_approval: opsVal,
-          audit_verification: isMain ? auditVal : null,
-          approver_name: approverVal,
-          remarks: remarksVal || null,
-        };
-
-        const btn = document.getElementById("submitBtn");
-        btn.disabled = true;
-        btn.textContent = "Submitting...";
-        try {
-          const res = await apiFetch("/api/job-orders", {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify(payload),
-          });
-          const data = await res.json().catch(() => ({}));
-          if (!res.ok) throw new Error(data.error || `Submit failed (${res.status})`);
-          e.target.reset();
-          clearFormError();
-          document.getElementById("duplicateJoWarning")?.classList.add("hidden");
-          if (!activeSession.permissions.can_dashboard) {
-            toast(`Saved ${payload.jo_number}. Ready for next JO.`);
-          } else {
-            window.setView("dashboard");
-            toast(`Saved ${payload.jo_number}.`);
-          }
-        } catch (err) {
-          showFormError(err.message || "Failed to submit job order.");
-          toast(err.message || "Failed to submit job order.", true);
-        } finally {
-          btn.disabled = false;
-          btn.textContent = "Submit Job Order";
+          mainMap[key] = (mainMap[key] || 0) + drops;
         }
       });
 
-      window.loadDashboard = async function () {
-        if (!activeSession.permissions.can_dashboard) return;
-        const statusEl = document.getElementById("apiStatusLabel");
-        activeDateOnly = getCurrentDateOnly();
-        updateDateDisplay();
+      const toRows = (map) =>
+        Object.entries(map)
+          .map(([key, drops]) => {
+            const [rider, grocery] = key.split('|||');
+            return { rider, grocery, drops };
+          })
+          .sort((a, b) => b.drops - a.drops);
 
-        try {
-          const queryRange = range === "month" ? "all" : range;
-          const qs = new URLSearchParams({ range: queryRange });
-          if (range === "custom" && customDate) qs.set("date", customDate);
-          const res = await apiFetch(`/api/dashboard?${qs.toString()}`);
-          if (!res.ok) {
-            const errData = await res.json().catch(() => ({}));
-            throw new Error(errData.error || `Dashboard error (${res.status})`);
-          }
-          const data = await res.json();
-          if (statusEl) { statusEl.textContent = "Connected"; statusEl.className = "font-bold text-emerald-600"; }
+      mainChartInstance = buildBarChart(
+        'mainRiderDropsChart',
+        'mainRiderChartEmpty',
+        mainChartInstance,
+        toRows(mainMap),
+        '#2563EB'
+      );
 
-          const syncEl = document.getElementById("lastSyncedLabel");
-          if (syncEl) {
-            syncEl.textContent = new Date().toLocaleTimeString("en-US", { hour: "2-digit", minute: "2-digit", second: "2-digit" });
-          }
+      backupChartInstance = buildBarChart(
+        'backupRiderDropsChart',
+        'backupRiderChartEmpty',
+        backupChartInstance,
+        toRows(backupMap),
+        '#D97706'
+      );
+    }
 
-          const rawRecords = data.records || [];
-          records = range === "month" ? filterRowsByPeriod(rawRecords, "month") : rawRecords;
+    function statusChip(status) {
+      if (status === 'Approved') {
+        return '<span class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-medium bg-okBg text-okText border border-okBorder">Approved</span>';
+      }
+      if (status === 'Rejected' || status === 'Not Approved') {
+        return `<span class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-medium bg-badBg text-badText border border-badBorder">${escapeHtml(status)}</span>`;
+      }
+      return '<span class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-medium bg-warnBg text-warnText border border-warnBorder">Pending</span>';
+    }
 
-          const totalJo = records.length;
-          const totalDrops = records.reduce((sum, r) => sum + Number(r.number_of_drops || 0), 0);
-          const opsApproved = records.filter((r) => r.ops_approval_status === "Approved").length;
-          const pendingOrReject = records.filter((r) => ["Pending", "Reject", "Not Approved"].includes(r.ops_approval_status)).length;
+    function typeChip(riderType) {
+      if (riderType === 'BACKUP') {
+        return '<span class="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-mono font-semibold bg-amber-50 text-amberBtn border border-amber-200">BACKUP</span>';
+      }
+      return '<span class="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-mono font-semibold bg-blue-50 text-cobalt border border-blue-200">MAIN</span>';
+    }
 
-          document.getElementById("kpiTotalJo").textContent = totalJo;
-          document.getElementById("navJoCount").textContent = totalJo;
-          document.getElementById("kpiTotalDrops").textContent = totalDrops;
-          document.getElementById("kpiApproved").textContent = opsApproved;
-          document.getElementById("kpiAction").textContent = pendingOrReject;
+    function renderRecords(scoped) {
+      const tbody = document.getElementById('recordsTableBody');
+      const mobileList = document.getElementById('recordsMobileCards');
+      const emptyEl = document.getElementById('recordsEmptyState');
 
-          renderApproverWorkload();
-
-          const aggMap = new Map();
-          const backupAggMap = new Map();
-
-          records.forEach((r) => {
-            const drops = Number(r.number_of_drops || 0);
-            const key = `${r.rider_name}|||${r.grocery_name}`;
-            aggMap.set(key, {
-              rider_name: r.rider_name,
-              grocery_name: r.grocery_name,
-              total_drops: (aggMap.get(key)?.total_drops || 0) + drops,
-            });
-
-            const backupRider = String(r.secondary_rider_name || "").trim();
-            if (r.form_type === "BACKUP" || backupRider) {
-              const bRider = backupRider || r.rider_name;
-              const bKey = `${bRider}|||${r.grocery_name}`;
-              backupAggMap.set(bKey, {
-                rider_name: bRider,
-                grocery_name: r.grocery_name,
-                total_drops: (backupAggMap.get(bKey)?.total_drops || 0) + drops,
-              });
-            }
-          });
-
-          const allRiderRows = Array.from(aggMap.values()).sort((a, b) => b.total_drops - a.total_drops);
-          const backupRiderRows = Array.from(backupAggMap.values()).sort((a, b) => b.total_drops - a.total_drops);
-
-          chart = renderBarChart(chart, "dropsChart", "dropsChartEmpty", allRiderRows, "#2563eb");
-          backupChart = renderBarChart(backupChart, "backupDropsChart", "backupDropsChartEmpty", backupRiderRows, "#d97706");
-          window.renderTable();
-          window.loadAuditLogs();
-        } catch (err) {
-          if (statusEl) { statusEl.textContent = "Error"; statusEl.className = "font-bold text-rose-600"; }
-          toast(err.message || "Failed to load dashboard.", true);
-        }
-      };
-
-      async function boot() {
-        try {
-          const res = await apiFetch("/api/session");
-          if (res.ok) {
-            const data = await res.json();
-            activeSession = {
-              isShared: Boolean(data.isShared),
-              actorName: data.actorName || "Owner",
-              scopeApprover: data.scopeApprover || "",
-              scopeGrocery: data.scopeGrocery || "",
-              permissions: data.permissions || activeSession.permissions,
-            };
-          } else {
-            activeSession.permissions = {
-              can_dashboard: false, can_main_jo: false, can_backup_jo: false,
-              can_edit: false, can_delete: false, can_export: false,
-            };
-          }
-        } catch (_e) {}
-        applySessionUI();
+      if (!scoped.length) {
+        tbody.innerHTML = '';
+        mobileList.innerHTML = '';
+        emptyEl.classList.remove('hidden');
+        return;
       }
 
-      boot();
+      emptyEl.classList.add('hidden');
 
-      setInterval(() => {
-        const latestDate = getCurrentDateOnly();
-        if (latestDate !== activeDateOnly) {
-          activeDateOnly = latestDate;
-          updateDateDisplay();
-          if (range === "today" && activeSession.permissions.can_dashboard) {
-            window.loadDashboard();
-            return;
-          }
+      tbody.innerHTML = scoped.map((r) => {
+        const nextStatus = r.status === 'Approved' ? 'Pending' : 'Approved';
+        return `
+          <tr class="hover:bg-alabaster/70 transition-colors">
+            <td class="py-3 px-3.5 font-mono font-semibold text-ink whitespace-nowrap">${escapeHtml(r.joCode)}</td>
+            <td class="py-3 px-3 whitespace-nowrap">${typeChip(r.riderType)}</td>
+            <td class="py-3 px-3 font-medium text-ink">${escapeHtml(r.grocery)}</td>
+            <td class="py-3 px-3 text-ink">${escapeHtml(r.riderName)}</td>
+            <td class="py-3 px-3 text-right font-mono tabular-nums font-semibold text-ink">${Number(r.drops) || 0}</td>
+            <td class="py-3 px-3 text-inkMuted">${escapeHtml(r.approver)}</td>
+            <td class="py-3 px-3 whitespace-nowrap">${statusChip(r.status)}</td>
+            <td class="py-3 px-3.5 text-right whitespace-nowrap">
+              <div class="inline-flex items-center gap-1">
+                <button
+                  type="button"
+                  onclick="setRecordStatus('${r.id}', '${nextStatus}')"
+                  class="px-2 py-1 rounded border border-hairline bg-surface hover:bg-subtle text-[11px] font-medium text-ink cursor-pointer"
+                >
+                  ${r.status === 'Approved' ? 'Pending' : 'Approve'}
+                </button>
+                <button
+                  type="button"
+                  onclick="editRecord('${r.id}')"
+                  class="px-2 py-1 rounded border border-hairline bg-surface hover:bg-subtle text-[11px] font-medium text-ink cursor-pointer"
+                >
+                  Edit
+                </button>
+                <button
+                  type="button"
+                  onclick="deleteRecord('${r.id}')"
+                  class="px-2 py-1 rounded border border-hairline bg-surface hover:bg-badBg hover:text-badText hover:border-badBorder text-[11px] font-medium text-inkFaint cursor-pointer"
+                >
+                  Delete
+                </button>
+              </div>
+            </td>
+          </tr>
+        `;
+      }).join('');
+
+      mobileList.innerHTML = scoped.map((r) => {
+        const nextStatus = r.status === 'Approved' ? 'Pending' : 'Approved';
+        return `
+          <div class="p-3.5 bg-surface space-y-2">
+            <div class="flex items-center justify-between gap-2">
+              <div class="flex items-center gap-2">
+                <span class="font-mono text-xs font-semibold text-ink">${escapeHtml(r.joCode)}</span>
+                ${typeChip(r.riderType)}
+              </div>
+              ${statusChip(r.status)}
+            </div>
+            <div class="flex items-baseline justify-between gap-2">
+              <div class="text-xs font-semibold text-ink">${escapeHtml(r.grocery)}</div>
+              <div class="text-xs font-mono tabular-nums text-ink">${Number(r.drops) || 0} drops</div>
+            </div>
+            <div class="text-[11px] text-inkMuted flex items-center justify-between">
+              <span>Rider: <strong class="font-medium text-ink">${escapeHtml(r.riderName)}</strong></span>
+              <span>Approver: <strong class="font-medium text-ink">${escapeHtml(r.approver)}</strong></span>
+            </div>
+            <div class="pt-1 flex items-center justify-end gap-1.5">
+              <button
+                type="button"
+                onclick="setRecordStatus('${r.id}', '${nextStatus}')"
+                class="px-2.5 py-1 rounded border border-hairline bg-subtle text-[11px] font-medium text-ink cursor-pointer"
+              >
+                ${r.status === 'Approved' ? 'Pending' : 'Approve'}
+              </button>
+              <button
+                type="button"
+                onclick="editRecord('${r.id}')"
+                class="px-2.5 py-1 rounded border border-hairline bg-subtle text-[11px] font-medium text-ink cursor-pointer"
+              >
+                Edit
+              </button>
+              <button
+                type="button"
+                onclick="deleteRecord('${r.id}')"
+                class="px-2.5 py-1 rounded border border-badBorder bg-badBg text-[11px] font-medium text-badText cursor-pointer"
+              >
+                Delete
+              </button>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function renderAll() {
+      const scoped = getScopedRecords();
+      renderKPIs(scoped);
+      renderCharts(scoped);
+      renderRecords(scoped);
+    }
+
+    function openJoModal(mode) {
+      document.getElementById('editRecordId').value = '';
+      document.getElementById('joForm').reset();
+      document.getElementById('riderModeField').value = mode;
+
+      const isBackup = mode === 'BACKUP';
+      document.getElementById('modalTypeBadge').textContent = isBackup ? 'BACKUP RIDER JO' : 'MAIN RIDER JO';
+      document.getElementById('modalTypeBadge').className = isBackup
+        ? 'inline-block text-[10px] font-mono font-semibold uppercase tracking-wider px-2 py-0.5 rounded bg-amber-50 text-amberBtn border border-amber-200 mb-1'
+        : 'inline-block text-[10px] font-mono font-semibold uppercase tracking-wider px-2 py-0.5 rounded bg-blue-50 text-cobalt border border-blue-200 mb-1';
+      document.getElementById('joModalTitle').textContent = isBackup
+        ? 'New Backup Rider Job Order'
+        : 'New Main Rider Job Order';
+      document.getElementById('riderNameLabel').textContent = isBackup
+        ? 'Backup Rider Name'
+        : 'Main Rider Name';
+      document.getElementById('joCodeInput').value = `JO-${401 + records.length}`;
+      document.getElementById('joDropsInput').value = '2';
+      document.getElementById('joApproverSelect').value = 'Robina';
+      document.getElementById('joStatusSelect').value = 'Pending';
+
+      const modal = document.getElementById('joModal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+      document.getElementById('joGroceryInput').focus();
+    }
+
+    function editRecord(id) {
+      const target = records.find((r) => r.id === id);
+      if (!target) return;
+
+      const isBackup = target.riderType === 'BACKUP';
+      document.getElementById('editRecordId').value = target.id;
+      document.getElementById('riderModeField').value = target.riderType;
+      document.getElementById('modalTypeBadge').textContent = isBackup ? 'EDIT BACKUP RIDER JO' : 'EDIT MAIN RIDER JO';
+      document.getElementById('joModalTitle').textContent = `Edit ${target.joCode}`;
+      document.getElementById('riderNameLabel').textContent = isBackup ? 'Backup Rider Name' : 'Main Rider Name';
+      document.getElementById('joCodeInput').value = target.joCode;
+      document.getElementById('joDropsInput').value = target.drops;
+      document.getElementById('joGroceryInput').value = target.grocery;
+      document.getElementById('joRiderInput').value = target.riderName;
+      document.getElementById('joApproverSelect').value = target.approver;
+      document.getElementById('joStatusSelect').value = target.status;
+
+      const modal = document.getElementById('joModal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeJoModal() {
+      const modal = document.getElementById('joModal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function setRecordStatus(id, nextStatus) {
+      records = records.map((r) => (r.id === id ? { ...r, status: nextStatus } : r));
+      saveRecords();
+      renderAll();
+      showToast(`Status updated to ${nextStatus}`);
+    }
+
+    function deleteRecord(id) {
+      records = records.filter((r) => r.id !== id);
+      saveRecords();
+      renderAll();
+      showToast('Record deleted');
+    }
+
+    function resetAllFilters() {
+      activePeriod = 'All';
+      activePill = 'ALL';
+      document.querySelectorAll('.period-btn').forEach((btn) => {
+        const active = btn.dataset.period === 'All';
+        btn.className = active
+          ? 'period-btn px-2.5 py-1 rounded-md text-xs font-medium bg-cobalt text-white cursor-pointer'
+          : 'period-btn px-2.5 py-1 rounded-md text-xs font-medium text-inkMuted hover:text-ink cursor-pointer';
+      });
+      setActivePillButton('ALL');
+      document.getElementById('globalSearchInput').value = '';
+      document.getElementById('recordsSearchInput').value = '';
+      document.getElementById('recordsStatusSelect').value = 'ALL';
+      renderAll();
+    }
+
+    function setActivePillButton(pillKey) {
+      activePill = pillKey;
+      document.querySelectorAll('.pill-btn').forEach((btn) => {
+        const key = btn.dataset.pill;
+        if (key === pillKey) {
+          btn.className = 'pill-btn px-3.5 py-1 rounded-full text-xs font-medium bg-ink text-white cursor-pointer transition-colors';
+        } else if (key === 'NEEDS_ACTION') {
+          btn.className = 'pill-btn px-3.5 py-1 rounded-full text-xs font-medium bg-amber-50 text-amberBtn border border-amber-200 hover:bg-amber-100 cursor-pointer transition-colors';
+        } else if (key === 'APPROVED') {
+          btn.className = 'pill-btn px-3.5 py-1 rounded-full text-xs font-medium bg-emerald-50 text-okText border border-okBorder hover:bg-emerald-100 cursor-pointer transition-colors';
+        } else if (key === 'MAIN_RIDER') {
+          btn.className = 'pill-btn px-3.5 py-1 rounded-full text-xs font-medium bg-blue-50 text-cobalt border border-blue-200 hover:bg-blue-100 cursor-pointer transition-colors';
+        } else if (key === 'BACKUP_RIDER') {
+          btn.className = 'pill-btn px-3.5 py-1 rounded-full text-xs font-medium bg-amber-50/70 text-amber-800 border border-amber-200 hover:bg-amber-100 cursor-pointer transition-colors';
+        } else {
+          btn.className = 'pill-btn px-3.5 py-1 rounded-full text-xs font-medium bg-subtle text-ink border border-hairline hover:bg-zinc-200/70 cursor-pointer transition-colors';
         }
-        if (view === "dashboard" && activeSession.permissions.can_dashboard && !document.hidden) {
-          window.loadDashboard();
+      });
+    }
+
+    function copyDispatchSummary() {
+      const scoped = getScopedRecords();
+      const total = scoped.length;
+      const drops = scoped.reduce((sum, r) => sum + (Number(r.drops) || 0), 0);
+      const approved = scoped.filter((r) => r.status === 'Approved').length;
+      const pending = scoped.filter((r) => r.status !== 'Approved').length;
+      const text = [
+        `Dispatch Overview (${activePeriod})`,
+        `Total JOs: ${total} | Total Drops: ${drops}`,
+        `Ops Approved: ${approved} | Pending/Action: ${pending}`
+      ].join('\n');
+
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(() => showToast('Summary copied'));
+      } else {
+        showToast('Summary ready');
+      }
+    }
+
+    function exportCsvByPeriod(periodLabel) {
+      const rows = periodLabel === 'All' ? records : getScopedRecords();
+      const headers = ['JO #', 'Rider Type', 'Grocery Store', 'Rider', 'Drops', 'Approver', 'Status', 'Date'];
+      const csv = [
+        headers.join(','),
+        ...rows.map((r) => [
+          r.joCode,
+          r.riderType,
+          r.grocery,
+          r.riderName,
+          r.drops,
+          r.approver,
+          r.status,
+          r.date
+        ].map((v) => `"${String(v ?? '').replace(/"/g, '""')}"`).join(','))
+      ].join('\n');
+
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `job-orders-${periodLabel.toLowerCase()}.csv`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      showToast(`Exported ${periodLabel} CSV (${rows.length} rows)`);
+    }
+
+    function toggleMobileSidebar(open) {
+      const sidebar = document.getElementById('leftSidebar');
+      const backdrop = document.getElementById('mobileSidebarBackdrop');
+      const shouldOpen = typeof open === 'boolean' ? open : sidebar.classList.contains('-translate-x-full');
+      if (shouldOpen) {
+        sidebar.classList.remove('-translate-x-full');
+        backdrop.classList.remove('hidden');
+      } else {
+        sidebar.classList.add('-translate-x-full');
+        backdrop.classList.add('hidden');
+      }
+    }
+
+    // Event Bindings
+    document.getElementById('openMainJoBtn').addEventListener('click', () => openJoModal('MAIN'));
+    document.getElementById('openBackupJoBtn').addEventListener('click', () => openJoModal('BACKUP'));
+    document.getElementById('mobileSidebarToggle').addEventListener('click', () => toggleMobileSidebar());
+    document.getElementById('mobileSidebarBackdrop').addEventListener('click', () => toggleMobileSidebar(false));
+
+    document.querySelectorAll('.nav-item-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const nav = btn.dataset.nav;
+        document.querySelectorAll('.nav-item-btn').forEach((b) => {
+          b.className = 'nav-item-btn w-full flex items-center justify-between px-3 py-2 rounded-lg text-xs font-medium text-inkMuted hover:bg-subtle hover:text-ink cursor-pointer transition-colors';
+        });
+        btn.className = 'nav-item-btn w-full flex items-center justify-between px-3 py-2 rounded-lg text-xs font-medium bg-cobalt/10 text-cobalt cursor-pointer transition-colors';
+
+        if (nav === 'main') {
+          setActivePillButton('MAIN_RIDER');
+        } else if (nav === 'backup') {
+          setActivePillButton('BACKUP_RIDER');
+        } else if (nav === 'coworker') {
+          showToast('Owner role active • Full dispatch access enabled');
+          setActivePillButton('ALL');
+        } else {
+          setActivePillButton('ALL');
         }
-      }, 20000);
-    })();
+        renderAll();
+        toggleMobileSidebar(false);
+      });
+    });
+
+    document.querySelectorAll('.period-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        activePeriod = btn.dataset.period;
+        document.querySelectorAll('.period-btn').forEach((b) => {
+          const active = b.dataset.period === activePeriod;
+          b.className = active
+            ? 'period-btn px-2.5 py-1 rounded-md text-xs font-medium bg-cobalt text-white cursor-pointer'
+            : 'period-btn px-2.5 py-1 rounded-md text-xs font-medium text-inkMuted hover:text-ink cursor-pointer';
+        });
+        renderAll();
+      });
+    });
+
+    document.querySelectorAll('.pill-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        setActivePillButton(btn.dataset.pill);
+        renderAll();
+      });
+    });
+
+    document.getElementById('globalSearchInput').addEventListener('input', (e) => {
+      document.getElementById('recordsSearchInput').value = e.target.value;
+      renderAll();
+    });
+
+    document.getElementById('recordsSearchInput').addEventListener('input', (e) => {
+      document.getElementById('globalSearchInput').value = e.target.value;
+      renderAll();
+    });
+
+    document.getElementById('recordsStatusSelect').addEventListener('change', renderAll);
+    document.getElementById('filterDateInput').addEventListener('change', renderAll);
+
+    document.getElementById('joForm').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const editId = document.getElementById('editRecordId').value;
+      const entry = {
+        joCode: document.getElementById('joCodeInput').value.trim(),
+        riderType: document.getElementById('riderModeField').value || 'MAIN',
+        grocery: document.getElementById('joGroceryInput').value.trim(),
+        riderName: document.getElementById('joRiderInput').value.trim(),
+        drops: Math.max(1, Number(document.getElementById('joDropsInput').value) || 1),
+        approver: document.getElementById('joApproverSelect').value,
+        status: document.getElementById('joStatusSelect').value,
+        date: document.getElementById('filterDateInput').value || '2026-12-10',
+        periodBucket: 'Day'
+      };
+
+      if (editId) {
+        records = records.map((r) => (r.id === editId ? { ...r, ...entry } : r));
+        showToast(`Updated ${entry.joCode}`);
+      } else {
+        records.unshift({
+          id: `rec-${Date.now()}`,
+          ...entry
+        });
+        showToast(`Added ${entry.joCode}`);
+      }
+
+      saveRecords();
+      closeJoModal();
+      renderAll();
+    });
+
+    document.getElementById('joModal').addEventListener('click', (e) => {
+      if (e.target.id === 'joModal') closeJoModal();
+    });
+
+    renderAll();
   </script>
 </body>
 </html>
