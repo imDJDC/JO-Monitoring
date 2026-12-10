@@ -86,7 +86,12 @@
             JO
           </div>
           <div class="min-w-0">
-            <div class="text-sm font-semibold tracking-tight text-ink truncate">Job Order Hub</div>
+            <div class="flex items-center gap-2">
+              <span class="text-sm font-semibold tracking-tight text-ink truncate">Job Order Hub</span>
+              <span id="dbStatusBadge" class="hidden sm:inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-mono bg-subtle text-inkMuted border border-hairline">
+                Syncing...
+              </span>
+            </div>
             <div class="text-[11px] text-inkFaint truncate">Owner • Full Access</div>
           </div>
         </div>
@@ -209,8 +214,9 @@
           </div>
         </div>
 
-        <div class="p-4 border-t border-hairline text-[11px] text-inkFaint font-mono tabular-nums">
+        <div class="p-4 border-t border-hairline text-[11px] text-inkFaint font-mono tabular-nums space-y-0.5">
           <div>MNL <span id="sidebarClock" class="text-ink">--:--:--</span></div>
+          <div>Auto-reset: 12:00 AM MNL</div>
         </div>
       </aside>
 
@@ -221,7 +227,7 @@
           <div>
             <h1 id="pageTitle" class="text-lg font-semibold tracking-tight text-ink">Dispatch Overview</h1>
             <p id="syncStamp" class="text-xs text-inkFaint font-mono tabular-nums mt-0.5">
-              Date: 2026-12-10 • Last synced: --:--:--
+              Date: ----/--/-- • Last synced: --:--:--
             </p>
           </div>
 
@@ -236,9 +242,16 @@
             <input
               id="datePicker"
               type="date"
-              value="2026-12-10"
               class="h-8 px-2.5 rounded-md border border-hairline bg-surface text-xs font-mono text-ink focus:outline-none focus:border-ink"
             />
+
+            <button
+              type="button"
+              onclick="jumpToToday()"
+              class="h-8 px-2.5 rounded-md border border-hairline bg-surface hover:bg-subtle text-xs font-medium text-ink cursor-pointer"
+            >
+              Today
+            </button>
 
             <button
               type="button"
@@ -374,6 +387,7 @@
               <thead>
                 <tr class="border-b border-hairline bg-alabaster/40 text-[11px] font-medium uppercase tracking-wider text-inkFaint">
                   <th class="py-2.5 px-4">JO ID</th>
+                  <th class="py-2.5 px-3">Date</th>
                   <th class="py-2.5 px-3">Grocery</th>
                   <th class="py-2.5 px-3">Main Rider</th>
                   <th class="py-2.5 px-3">Backup Rider</th>
@@ -400,7 +414,7 @@
       <div class="px-5 py-3.5 border-b border-hairline flex items-center justify-between">
         <div>
           <h3 id="modalTitle" class="text-sm font-semibold text-ink">Encode Job Order</h3>
-          <p class="text-[11px] text-inkFaint">Manual JO entry • Format: JO-######XXXXXX</p>
+          <p class="text-[11px] text-inkFaint">Manual JO entry • Saves permanently to database</p>
         </div>
         <button type="button" onclick="closeOrderModal()" class="text-inkFaint hover:text-ink text-sm px-1.5 py-0.5 cursor-pointer">✕</button>
       </div>
@@ -521,108 +535,172 @@
   <div id="toast" class="fixed bottom-4 right-4 z-50 hidden px-3.5 py-2 rounded-md bg-ink text-white text-xs font-medium shadow-md"></div>
 
   <script>
-    const INITIAL_RECORDS = [
-      {
-        id: 'rec-1',
-        joId: 'JO-263422XAWF54',
-        grocery: 'S&R Shaw',
-        mainRider: 'Arjay Baligod',
-        backupRider: '',
-        drops: 4,
-        approver: 'Robina',
-        status: 'Approved',
-        date: '2026-12-10'
-      },
-      {
-        id: 'rec-2',
-        joId: 'JO-819405KMPQ29',
-        grocery: 'Shopwise Alabang',
-        mainRider: 'Daniel Begil',
-        backupRider: '',
-        drops: 3,
-        approver: 'Robina',
-        status: 'Pending',
-        date: '2026-12-10'
-      },
-      {
-        id: 'rec-3',
-        joId: 'JO-504812RTVN88',
-        grocery: 'Landmark Makati',
-        mainRider: 'John Andrew Bernardino',
-        backupRider: '',
-        drops: 3,
-        approver: 'Robina',
-        status: 'Approved',
-        date: '2026-12-10'
-      },
-      {
-        id: 'rec-4',
-        joId: 'JO-392017ZLHG61',
-        grocery: 'S&R Circuit',
-        mainRider: 'Richard Gonzales',
-        backupRider: '',
-        drops: 2,
-        approver: 'Robina',
-        status: 'Pending',
-        date: '2026-12-10'
-      },
-      {
-        id: 'rec-5',
-        joId: 'JO-746190BWYD33',
-        grocery: 'Landmark BGC',
-        mainRider: 'Arnel Icotanim',
-        backupRider: '',
-        drops: 2,
-        approver: 'Robina',
-        status: 'Approved',
-        date: '2026-12-10'
-      },
-      {
-        id: 'rec-6',
-        joId: 'JO-615829NQJX74',
-        grocery: 'S&R Shaw',
-        mainRider: 'Ian Louvette Iguiron',
-        backupRider: '',
-        drops: 2,
-        approver: 'Robina',
-        status: 'Pending',
-        date: '2026-12-10'
-      },
-      {
-        id: 'rec-7',
-        joId: 'JO-928314CVFS19',
-        grocery: 'Robinsons Galleria',
-        mainRider: 'Carlo Mendoza',
-        backupRider: '',
-        drops: 0,
-        approver: 'Robina',
-        status: 'Rejected',
-        date: '2026-12-10'
-      }
-    ];
+    const API_ENDPOINT = '/api/job-orders';
+    const STORAGE_KEY = 'joh_persistent_records_v2';
 
-    let records = loadRecords();
+    function getManilaDateISO(dateObj = new Date()) {
+      const parts = new Intl.DateTimeFormat('en-CA', {
+        timeZone: 'Asia/Manila',
+        year: 'numeric',
+        month: '2-digit',
+        day: '2-digit'
+      }).formatToParts(dateObj);
+      const y = parts.find((p) => p.type === 'year')?.value;
+      const m = parts.find((p) => p.type === 'month')?.value;
+      const d = parts.find((p) => p.type === 'day')?.value;
+      return `${y}-${m}-${d}`;
+    }
+
+    let currentManilaToday = getManilaDateISO();
+    let records = [];
     let activeNav = 'DASHBOARD';
     let activeRange = 'DAY';
     let activePill = 'ALL';
     let mainChart = null;
     let backupChart = null;
+    let dbConnected = false;
 
-    function loadRecords() {
-      try {
-        const raw = localStorage.getItem('joh_minimal_manual_jo_v1');
-        if (raw) {
-          const parsed = JSON.parse(raw);
-          if (Array.isArray(parsed) && parsed.length > 0) return parsed;
-        }
-      } catch (_) {}
-      return INITIAL_RECORDS.slice();
+    function normalizeRecord(raw) {
+      const dateStr = (raw.date || raw.jo_date || raw.created_at || currentManilaToday)
+        .toString()
+        .slice(0, 10);
+      return {
+        id: String(raw.id ?? `rec-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`),
+        joId: raw.joId || raw.jo_id || raw.jo_number || '',
+        grocery: raw.grocery || raw.grocery_name || '',
+        mainRider: raw.mainRider || raw.main_rider || '',
+        backupRider: raw.backupRider || raw.backup_rider || '',
+        drops: Number(raw.drops ?? raw.drop_count ?? 0) || 0,
+        approver: raw.approver || raw.ops_approver || 'Robina',
+        status: raw.status || 'Pending',
+        date: dateStr
+      };
     }
 
-    function saveRecords() {
+    function readLocalCache() {
       try {
-        localStorage.setItem('joh_minimal_manual_jo_v1', JSON.stringify(records));
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed)) return parsed.map(normalizeRecord);
+        }
       } catch (_) {}
+      return [];
+    }
+
+    function writeLocalCache(list) {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(list));
+      } catch (_) {}
+    }
+
+    function setDbBadge(online) {
+      dbConnected = online;
+      const badge = document.getElementById('dbStatusBadge');
+      if (!badge) return;
+      if (online) {
+        badge.textContent = 'PostgreSQL Saved';
+        badge.className = 'hidden sm:inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-mono bg-okBg text-okText border border-okBorder';
+      } else {
+        badge.textContent = 'Local Backup';
+        badge.className = 'hidden sm:inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-mono bg-warnBg text-warnText border border-warnBorder';
+      }
+    }
+
+    async function fetchRecordsFromServer() {
+      try {
+        const res = await fetch(API_ENDPOINT, { headers: { Accept: 'application/json' } });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const data = await res.json();
+        const rows = Array.isArray(data) ? data : (Array.isArray(data.records) ? data.records : []);
+        records = rows.map(normalizeRecord);
+        writeLocalCache(records);
+        setDbBadge(true);
+      } catch (_) {
+        records = readLocalCache();
+        setDbBadge(false);
+      }
+      renderAll();
+    }
+
+    async function createRecordOnServer(payload) {
+      try {
+        const res = await fetch(API_ENDPOINT, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            jo_id: payload.joId,
+            joId: payload.joId,
+            grocery: payload.grocery,
+            main_rider: payload.mainRider,
+            mainRider: payload.mainRider,
+            backup_rider: payload.backupRider,
+            backupRider: payload.backupRider,
+            drops: payload.drops,
+            approver: payload.approver,
+            status: payload.status,
+            date: payload.date
+          })
+        });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const saved = await res.json();
+        const item = normalizeRecord(saved.record || saved);
+        records.unshift(item);
+        writeLocalCache(records);
+        setDbBadge(true);
+        return;
+      } catch (_) {
+        records.unshift({ id: `rec-${Date.now()}`, ...payload });
+        writeLocalCache(records);
+        setDbBadge(false);
+      }
+    }
+
+    async function updateRecordOnServer(id, payload) {
+      try {
+        const res = await fetch(`${API_ENDPOINT}/${encodeURIComponent(id)}`, {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            jo_id: payload.joId,
+            joId: payload.joId,
+            grocery: payload.grocery,
+            main_rider: payload.mainRider,
+            mainRider: payload.mainRider,
+            backup_rider: payload.backupRider,
+            backupRider: payload.backupRider,
+            drops: payload.drops,
+            approver: payload.approver,
+            status: payload.status,
+            date: payload.date
+          })
+        });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const updated = await res.json();
+        const item = normalizeRecord(updated.record || updated);
+        records = records.map((r) => (r.id === id ? item : r));
+        writeLocalCache(records);
+        setDbBadge(true);
+        return;
+      } catch (_) {
+        records = records.map((r) => (r.id === id ? { ...r, ...payload } : r));
+        writeLocalCache(records);
+        setDbBadge(false);
+      }
+    }
+
+    async function deleteRecordOnServer(id) {
+      try {
+        const res = await fetch(`${API_ENDPOINT}/${encodeURIComponent(id)}`, {
+          method: 'DELETE'
+        });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        setDbBadge(true);
+      } catch (_) {
+        setDbBadge(false);
+      }
+      records = records.filter((r) => r.id !== id);
+      writeLocalCache(records);
     }
 
     function showToast(msg) {
@@ -630,11 +708,27 @@
       el.textContent = msg;
       el.classList.remove('hidden');
       clearTimeout(window.__toastTimer);
-      window.__toastTimer = setTimeout(() => el.classList.add('hidden'), 2300);
+      window.__toastTimer = setTimeout(() => el.classList.add('hidden'), 2400);
     }
 
-    function updateClockAndSync() {
+    function updateClockAndDayRollover() {
       const now = new Date();
+      const liveToday = getManilaDateISO(now);
+      const picker = document.getElementById('datePicker');
+
+      // Automatic next-day refresh at 12:00 AM Manila time
+      if (liveToday !== currentManilaToday) {
+        const wasOnPreviousToday = picker.value === currentManilaToday;
+        currentManilaToday = liveToday;
+        if (wasOnPreviousToday) {
+          picker.value = liveToday;
+          activeRange = 'DAY';
+          syncRangeButtons();
+          renderAll();
+          showToast(`New day (${liveToday}) • Today's view refreshed`);
+        }
+      }
+
       const timeStr = new Intl.DateTimeFormat('en-PH', {
         timeZone: 'Asia/Manila',
         hour: '2-digit',
@@ -646,29 +740,58 @@
       const clockEl = document.getElementById('sidebarClock');
       if (clockEl) clockEl.textContent = timeStr;
 
-      const dateVal = document.getElementById('datePicker').value || '2026-12-10';
+      const selectedDate = picker.value || currentManilaToday;
+      const isToday = selectedDate === currentManilaToday;
       document.getElementById('syncStamp').textContent =
-        `Date: ${dateVal} • Last synced: ${timeStr}`;
+        `Date: ${selectedDate}${isToday ? ' (Today)' : ''} • Last synced: ${timeStr}`;
+    }
+
+    function jumpToToday() {
+      currentManilaToday = getManilaDateISO();
+      document.getElementById('datePicker').value = currentManilaToday;
+      activeRange = 'DAY';
+      syncRangeButtons();
+      updateClockAndDayRollover();
+      renderAll();
+    }
+
+    function syncRangeButtons() {
+      document.querySelectorAll('.range-btn').forEach((b) => {
+        const active = b.dataset.range === activeRange;
+        b.className = active
+          ? 'range-btn px-2.5 py-1 rounded text-xs font-medium bg-ink text-white cursor-pointer'
+          : 'range-btn px-2.5 py-1 rounded text-xs font-medium text-inkMuted hover:text-ink cursor-pointer';
+      });
     }
 
     function toggleSidebar() {
       document.getElementById('sidebar').classList.toggle('-translate-x-full');
     }
 
+    function isDateInRange(recordDateStr, anchorDateStr, range) {
+      if (range === 'ALL' || !recordDateStr) return true;
+      if (range === 'DAY') return recordDateStr === anchorDateStr;
+      if (range === 'MONTH') return recordDateStr.slice(0, 7) === anchorDateStr.slice(0, 7);
+      if (range === 'WEEK') {
+        const anchor = new Date(`${anchorDateStr}T00:00:00`);
+        const target = new Date(`${recordDateStr}T00:00:00`);
+        const diffDays = Math.floor((anchor - target) / 86400000);
+        return diffDays >= 0 && diffDays < 7;
+      }
+      return true;
+    }
+
     function getScopedRecords() {
-      const selectedDate = document.getElementById('datePicker').value;
+      const selectedDate = document.getElementById('datePicker').value || currentManilaToday;
       const topQuery = (document.getElementById('topSearchInput')?.value || '').trim().toLowerCase();
 
       return records.filter((r) => {
         if (activeNav === 'MAIN' && (!r.mainRider || !r.mainRider.trim())) return false;
         if (activeNav === 'BACKUP' && (!r.backupRider || !r.backupRider.trim())) return false;
-
-        if (activeRange === 'DAY' && selectedDate && r.date && r.date !== selectedDate) {
-          return false;
-        }
+        if (!isDateInRange(r.date, selectedDate, activeRange)) return false;
 
         if (topQuery) {
-          const hay = `${r.joId} ${r.grocery} ${r.mainRider} ${r.backupRider} ${r.approver} ${r.status}`.toLowerCase();
+          const hay = `${r.joId} ${r.grocery} ${r.mainRider} ${r.backupRider} ${r.approver} ${r.status} ${r.date}`.toLowerCase();
           if (!hay.includes(topQuery)) return false;
         }
         return true;
@@ -685,11 +808,10 @@
         if (activePill === 'Approved' && r.status !== 'Approved') return false;
         if (activePill === 'MAIN' && (!r.mainRider || !r.mainRider.trim())) return false;
         if (activePill === 'BACKUP' && (!r.backupRider || !r.backupRider.trim())) return false;
-
         if (statusSel !== 'ALL' && r.status !== statusSel) return false;
 
         if (search) {
-          const hay = `${r.joId} ${r.grocery} ${r.mainRider} ${r.backupRider} ${r.approver}`.toLowerCase();
+          const hay = `${r.joId} ${r.grocery} ${r.mainRider} ${r.backupRider} ${r.approver} ${r.date}`.toLowerCase();
           if (!hay.includes(search)) return false;
         }
         return true;
@@ -710,11 +832,12 @@
       document.getElementById('kpiApprovalRate').textContent = `${rate}% approval rate`;
       document.getElementById('kpiActionNeeded').textContent = actionNeeded;
 
+      const selectedDate = document.getElementById('datePicker').value || currentManilaToday;
       const captionMap = {
-        DAY: 'Today (Day)',
+        DAY: selectedDate === currentManilaToday ? 'Today (Day)' : `Date: ${selectedDate}`,
         WEEK: 'Last 7 Days (Week)',
-        MONTH: 'Current Month',
-        ALL: 'All Records'
+        MONTH: `Month (${selectedDate.slice(0, 7)})`,
+        ALL: 'All Saved Records'
       };
       document.getElementById('kpiRangeCaption').textContent = captionMap[activeRange] || 'Today (Day)';
     }
@@ -736,9 +859,7 @@
       const labels = Object.keys(grouped);
       const values = labels.map((k) => grouped[k]);
 
-      if (existingChart) {
-        existingChart.destroy();
-      }
+      if (existingChart) existingChart.destroy();
 
       if (labels.length === 0) {
         emptyEl.classList.remove('hidden');
@@ -818,14 +939,15 @@
         `${list.length} ${list.length === 1 ? 'record' : 'records'}`;
 
       if (list.length === 0) {
-        tbody.innerHTML = '<tr><td colspan="8" class="py-8 px-4 text-center text-xs text-inkFaint">No monitoring records match the current filter.</td></tr>';
-        mobile.innerHTML = '<div class="py-8 px-4 text-center text-xs text-inkFaint">No monitoring records match the current filter.</div>';
+        tbody.innerHTML = '<tr><td colspan="9" class="py-8 px-4 text-center text-xs text-inkFaint">No monitoring records for this date/filter. Switch to Week, Month, or All to view previous days.</td></tr>';
+        mobile.innerHTML = '<div class="py-8 px-4 text-center text-xs text-inkFaint">No monitoring records for this date/filter. Switch to Week, Month, or All to view previous days.</div>';
         return;
       }
 
       tbody.innerHTML = list.map((r) => `
         <tr class="hover:bg-alabaster/70 transition-colors">
           <td class="py-3 px-4 font-mono font-medium text-ink whitespace-nowrap">${escapeHtml(r.joId)}</td>
+          <td class="py-3 px-3 font-mono text-[11px] text-inkFaint whitespace-nowrap">${escapeHtml(r.date)}</td>
           <td class="py-3 px-3 text-ink font-medium">${escapeHtml(r.grocery)}</td>
           <td class="py-3 px-3 text-ink">${escapeHtml(r.mainRider || '—')}</td>
           <td class="py-3 px-3 text-inkMuted">${escapeHtml(r.backupRider || '—')}</td>
@@ -836,14 +958,14 @@
             <div class="inline-flex items-center gap-1">
               <button
                 type="button"
-                onclick="openEditOrderModal('${r.id}')"
+                onclick="openEditOrderModal('${escapeHtml(r.id)}')"
                 class="px-2 py-1 rounded border border-hairline bg-surface hover:bg-subtle text-[11px] font-medium text-ink cursor-pointer"
               >
                 Edit
               </button>
               <button
                 type="button"
-                onclick="deleteOrder('${r.id}')"
+                onclick="deleteOrder('${escapeHtml(r.id)}')"
                 class="px-2 py-1 rounded border border-hairline bg-surface hover:bg-badBg hover:text-badText hover:border-badBorder text-[11px] font-medium text-inkFaint cursor-pointer"
               >
                 Delete
@@ -857,7 +979,10 @@
         <div class="p-4 space-y-2">
           <div class="flex items-start justify-between gap-2">
             <div>
-              <div class="font-mono text-xs font-semibold text-ink">${escapeHtml(r.joId)}</div>
+              <div class="flex items-center gap-2">
+                <span class="font-mono text-xs font-semibold text-ink">${escapeHtml(r.joId)}</span>
+                <span class="font-mono text-[11px] text-inkFaint">${escapeHtml(r.date)}</span>
+              </div>
               <div class="text-sm font-medium text-ink">${escapeHtml(r.grocery)}</div>
             </div>
             ${statusBadge(r.status)}
@@ -872,14 +997,14 @@
             <div class="flex items-center gap-1.5">
               <button
                 type="button"
-                onclick="openEditOrderModal('${r.id}')"
+                onclick="openEditOrderModal('${escapeHtml(r.id)}')"
                 class="px-2.5 py-1 rounded border border-hairline bg-subtle text-xs font-medium text-ink cursor-pointer"
               >
                 Edit
               </button>
               <button
                 type="button"
-                onclick="deleteOrder('${r.id}')"
+                onclick="deleteOrder('${escapeHtml(r.id)}')"
                 class="px-2.5 py-1 rounded border border-badBorder bg-badBg text-xs font-medium text-badText cursor-pointer"
               >
                 Delete
@@ -898,11 +1023,8 @@
       document.getElementById('joIdInput').value = '';
       document.getElementById('dropsInput').value = '1';
       document.getElementById('statusInput').value = 'Pending';
-      if (type === 'BACKUP') {
-        document.getElementById('backupRiderInput').placeholder = 'Required backup rider name';
-      } else {
-        document.getElementById('backupRiderInput').placeholder = 'Backup rider name (optional)';
-      }
+      document.getElementById('backupRiderInput').placeholder =
+        type === 'BACKUP' ? 'Required backup rider name' : 'Backup rider name (optional)';
 
       const modal = document.getElementById('orderModal');
       modal.classList.remove('hidden');
@@ -934,9 +1056,8 @@
       modal.classList.remove('flex');
     }
 
-    function deleteOrder(id) {
-      records = records.filter((r) => r.id !== id);
-      saveRecords();
+    async function deleteOrder(id) {
+      await deleteRecordOnServer(id);
       renderAll();
       showToast('Record deleted');
     }
@@ -947,8 +1068,9 @@
       const drops = scoped.reduce((sum, r) => sum + (Number(r.drops) || 0), 0);
       const approved = scoped.filter((r) => r.status === 'Approved').length;
       const open = scoped.filter((r) => r.status !== 'Approved').length;
+      const selectedDate = document.getElementById('datePicker').value || currentManilaToday;
       const text = [
-        `JOB ORDER HUB (${activeRange})`,
+        `JOB ORDER HUB (${activeRange} • ${selectedDate})`,
         `Total JOs: ${total} | Drops: ${drops}`,
         `Approved: ${approved} | Pending/Action: ${open}`
       ].join('\n');
@@ -961,28 +1083,33 @@
     }
 
     function exportCsv(scope) {
-      const headers = ['JO ID', 'Grocery', 'Main Rider', 'Backup Rider', 'Drops', 'Approver', 'Status', 'Date'];
+      const selectedDate = document.getElementById('datePicker').value || currentManilaToday;
+      const rows = scope === 'all'
+        ? records
+        : records.filter((r) => isDateInRange(r.date, selectedDate, scope.toUpperCase()));
+
+      const headers = ['JO ID', 'Date', 'Grocery', 'Main Rider', 'Backup Rider', 'Drops', 'Approver', 'Status'];
       const lines = [
         headers.join(','),
-        ...records.map((r) => [
+        ...rows.map((r) => [
           r.joId,
+          r.date || '',
           r.grocery,
           r.mainRider || '',
           r.backupRider || '',
           Number(r.drops) || 0,
           r.approver || '',
-          r.status || '',
-          r.date || ''
+          r.status || ''
         ].map((v) => `"${String(v).replace(/"/g, '""')}"`).join(','))
       ];
       const blob = new Blob([lines.join('\n')], { type: 'text/csv;charset=utf-8;' });
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = `job-order-hub-${scope}.csv`;
+      a.download = `job-order-hub-${scope}-${selectedDate}.csv`;
       a.click();
       URL.revokeObjectURL(url);
-      showToast(`Exported ${scope.toUpperCase()} CSV`);
+      showToast(`Exported ${scope.toUpperCase()} CSV (${rows.length})`);
     }
 
     function escapeHtml(str) {
@@ -1002,9 +1129,10 @@
       renderTable();
     }
 
-    document.getElementById('orderForm').addEventListener('submit', (e) => {
+    document.getElementById('orderForm').addEventListener('submit', async (e) => {
       e.preventDefault();
       const editId = document.getElementById('editOrderId').value;
+      const existing = editId ? records.find((r) => r.id === editId) : null;
       const payload = {
         joId: document.getElementById('joIdInput').value.trim(),
         grocery: document.getElementById('groceryInput').value.trim(),
@@ -1013,21 +1141,17 @@
         drops: Math.max(0, Number(document.getElementById('dropsInput').value) || 0),
         approver: document.getElementById('approverInput').value,
         status: document.getElementById('statusInput').value,
-        date: document.getElementById('datePicker').value || '2026-12-10'
+        date: existing ? existing.date : (document.getElementById('datePicker').value || currentManilaToday)
       };
 
       if (editId) {
-        records = records.map((r) => (r.id === editId ? { ...r, ...payload } : r));
+        await updateRecordOnServer(editId, payload);
         showToast(`Updated ${payload.joId}`);
       } else {
-        records.unshift({
-          id: `rec-${Date.now()}`,
-          ...payload
-        });
-        showToast(`Added ${payload.joId}`);
+        await createRecordOnServer(payload);
+        showToast(`Saved ${payload.joId}`);
       }
 
-      saveRecords();
       closeOrderModal();
       renderAll();
     });
@@ -1055,12 +1179,7 @@
     document.querySelectorAll('.range-btn').forEach((btn) => {
       btn.addEventListener('click', () => {
         activeRange = btn.dataset.range;
-        document.querySelectorAll('.range-btn').forEach((b) => {
-          const active = b.dataset.range === activeRange;
-          b.className = active
-            ? 'range-btn px-2.5 py-1 rounded text-xs font-medium bg-ink text-white cursor-pointer'
-            : 'range-btn px-2.5 py-1 rounded text-xs font-medium text-inkMuted hover:text-ink cursor-pointer';
-        });
+        syncRangeButtons();
         renderAll();
       });
     });
@@ -1086,7 +1205,7 @@
     });
 
     document.getElementById('datePicker').addEventListener('change', () => {
-      updateClockAndSync();
+      updateClockAndDayRollover();
       renderAll();
     });
     document.getElementById('topSearchInput').addEventListener('input', (e) => {
@@ -1106,9 +1225,11 @@
       if (e.target.id === 'orderModal') closeOrderModal();
     });
 
-    updateClockAndSync();
-    setInterval(updateClockAndSync, 1000);
-    renderAll();
+    // Boot with today's live Manila date
+    document.getElementById('datePicker').value = currentManilaToday;
+    updateClockAndDayRollover();
+    setInterval(updateClockAndDayRollover, 1000);
+    fetchRecordsFromServer();
   </script>
 </body>
 </html>
