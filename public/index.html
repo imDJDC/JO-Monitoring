@@ -4,14 +4,11 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Job Order Hub // Dispatch Overview</title>
-  <!-- Inter & JetBrains Mono Fonts -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
-  <!-- Tailwind CSS -->
-  <script src="https://cdn.tailwindcss.com"></script>
-  <!-- Chart.js -->
-  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
   <script>
     tailwind.config = {
       theme: {
@@ -29,10 +26,6 @@
             ink: '#18181B',
             inkMuted: '#52525B',
             inkFaint: '#71717A',
-            cobalt: '#2563EB',
-            cobaltHover: '#1D4ED8',
-            amberBtn: '#D97706',
-            amberBtnHover: '#B45309',
             okBg: '#ECFDF3',
             okText: '#166534',
             okBorder: '#BBF7D0',
@@ -72,65 +65,63 @@
     }
   </style>
 </head>
-<body class="min-h-screen bg-alabaster text-ink antialiased selection:bg-ink selection:text-white overflow-x-hidden">
+<body class="min-h-screen bg-alabaster text-ink antialiased selection:bg-ink selection:text-white">
   <div class="min-h-screen flex flex-col">
     <!-- Top Bar -->
     <header class="sticky top-0 z-30 bg-surface/95 backdrop-blur border-b border-hairline">
-      <div class="max-w-[1600px] mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
-        <!-- Left: Mobile Drawer Trigger + Brand Identity -->
-        <div class="flex items-center gap-2.5 min-w-0 shrink-0">
+      <div class="max-w-[1440px] mx-auto px-4 sm:px-6 h-14 flex items-center justify-between gap-3">
+        <div class="flex items-center gap-3 min-w-0">
           <button
-            id="mobileSidebarToggle"
             type="button"
-            aria-label="Toggle navigation sidebar"
-            class="lg:hidden p-2 rounded-lg border border-hairline bg-surface hover:bg-subtle text-ink transition-colors cursor-pointer"
+            onclick="toggleSidebar()"
+            aria-label="Toggle navigation"
+            class="lg:hidden h-8 w-8 rounded-md border border-hairline bg-subtle hover:bg-zinc-200/70 flex items-center justify-center text-ink cursor-pointer"
           >
             <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16" />
+              <path stroke-linecap="round" stroke-linejoin="round" d="M3.75 6.75h16.5M3.75 12h16.5m-16.5 5.25h16.5" />
             </svg>
           </button>
 
-          <div class="h-8 w-8 rounded-full bg-cobalt text-white flex items-center justify-center font-mono text-xs font-semibold tracking-tight shrink-0">
+          <div class="h-8 w-8 rounded-md bg-ink text-white flex items-center justify-center font-mono text-xs font-semibold tracking-tight shrink-0">
             JO
           </div>
           <div class="min-w-0">
-            <div class="text-sm font-semibold tracking-tight text-ink leading-tight truncate">
-              Job Order Hub
-            </div>
-            <div class="text-[11px] text-inkFaint leading-tight truncate">
-              Owner • Full Access
-            </div>
+            <div class="text-sm font-semibold tracking-tight text-ink truncate">Job Order Hub</div>
+            <div class="text-[11px] text-inkFaint truncate">Owner • Full Access</div>
           </div>
         </div>
 
-        <!-- Center: Global Search Input -->
         <div class="hidden md:flex flex-1 max-w-md mx-4">
           <div class="relative w-full">
-            <svg class="w-3.5 h-3.5 text-inkFaint absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M17 10.5a6.5 6.5 0 11-13 0 6.5 6.5 0 0113 0z" />
-            </svg>
             <input
-              id="globalSearchInput"
+              id="topSearchInput"
               type="text"
               placeholder="Search JO ID, rider, grocery, approver..."
-              class="w-full h-9 pl-9 pr-3 rounded-full bg-subtle border border-hairline focus:border-ink focus:bg-surface focus:outline-none text-xs text-ink placeholder:text-inkFaint transition-colors"
+              class="w-full h-8 pl-3 pr-7 rounded-md bg-subtle border border-hairline text-xs text-ink placeholder:text-inkFaint focus:outline-none focus:bg-surface focus:border-ink"
             />
+            <button
+              id="clearTopSearchBtn"
+              type="button"
+              title="Clear search"
+              class="hidden absolute right-2 top-1/2 -translate-y-1/2 text-[11px] text-inkFaint hover:text-ink cursor-pointer"
+            >
+              ✕
+            </button>
           </div>
         </div>
 
-        <!-- Right: + Main Rider JO & + Backup Rider JO -->
         <div class="flex items-center gap-2 shrink-0">
           <button
-            id="openMainJoBtn"
             type="button"
-            class="inline-flex items-center gap-1.5 px-3 sm:px-3.5 py-2 rounded-lg bg-cobalt hover:bg-cobaltHover active:scale-[0.99] text-white text-xs font-medium transition cursor-pointer"
+            onclick="openNewOrderModal('MAIN')"
+            class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-ink hover:bg-zinc-800 text-white text-xs font-medium transition-colors cursor-pointer"
           >
             <span>+ Main Rider JO</span>
           </button>
           <button
-            id="openBackupJoBtn"
             type="button"
-            class="inline-flex items-center gap-1.5 px-3 sm:px-3.5 py-2 rounded-lg bg-amberBtn hover:bg-amberBtnHover active:scale-[0.99] text-white text-xs font-medium transition cursor-pointer"
+            onclick="openNewOrderModal('BACKUP')"
+            class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-subtle hover:bg-zinc-200/70 text-ink border border-hairline text-xs font-medium transition-colors cursor-pointer"
           >
             <span>+ Backup Rider JO</span>
           </button>
@@ -138,260 +129,224 @@
       </div>
     </header>
 
-    <!-- Mobile Sidebar Overlay -->
-    <div id="mobileSidebarBackdrop" class="fixed inset-0 z-40 bg-zinc-950/30 hidden lg:hidden"></div>
-
-    <!-- Shell Body: Left Sidebar + Main Dispatch Overview -->
-    <div class="flex-1 max-w-[1600px] w-full mx-auto flex">
+    <div class="flex-1 max-w-[1440px] w-full mx-auto flex">
       <!-- Left Sidebar -->
       <aside
-        id="leftSidebar"
-        class="fixed lg:static inset-y-0 left-0 z-40 w-60 shrink-0 bg-surface border-r border-hairline transform -translate-x-full lg:translate-x-0 transition-transform duration-200 flex flex-col justify-between p-4 select-none"
+        id="sidebar"
+        class="fixed lg:static inset-y-14 left-0 z-40 w-60 shrink-0 bg-surface border-r border-hairline transform -translate-x-full lg:translate-x-0 transition-transform duration-150 flex flex-col justify-between"
       >
-        <div class="space-y-6">
-          <!-- PAGES Section -->
+        <div class="p-4 space-y-6">
           <div>
-            <div class="px-2.5 mb-2 text-[10px] font-semibold uppercase tracking-widest text-inkFaint">
-              Pages
-            </div>
-            <nav class="space-y-1" aria-label="Primary pages">
+            <div class="px-2.5 mb-2 text-[10px] font-semibold uppercase tracking-wider text-inkFaint">Pages</div>
+            <nav class="space-y-1">
               <button
                 type="button"
-                data-nav="dashboard"
-                class="nav-item-btn w-full flex items-center justify-between px-3 py-2 rounded-lg text-xs font-medium bg-cobalt/10 text-cobalt cursor-pointer transition-colors"
+                data-nav="DASHBOARD"
+                class="nav-item w-full flex items-center justify-between px-2.5 py-2 rounded-md text-xs font-medium bg-ink text-white cursor-pointer"
               >
                 <span>Dashboard</span>
-                <span id="sidebarDashboardCount" class="px-1.5 py-0.5 rounded-full text-[10px] font-mono tabular-nums bg-cobalt text-white">0</span>
+                <span id="navCountAll" class="font-mono text-[11px] tabular-nums">0</span>
               </button>
-
               <button
                 type="button"
-                data-nav="main"
-                class="nav-item-btn w-full flex items-center justify-between px-3 py-2 rounded-lg text-xs font-medium text-inkMuted hover:bg-subtle hover:text-ink cursor-pointer transition-colors"
+                data-nav="MAIN"
+                class="nav-item w-full flex items-center justify-between px-2.5 py-2 rounded-md text-xs font-medium text-inkMuted hover:bg-subtle hover:text-ink cursor-pointer"
               >
                 <span>Main Rider JO</span>
-                <span class="px-1.5 py-0.5 rounded text-[10px] font-mono font-semibold bg-blue-50 text-cobalt border border-blue-200">MAIN</span>
+                <span class="px-1.5 py-0.5 rounded bg-subtle text-ink border border-hairline font-mono text-[10px]">MAIN</span>
               </button>
-
               <button
                 type="button"
-                data-nav="backup"
-                class="nav-item-btn w-full flex items-center justify-between px-3 py-2 rounded-lg text-xs font-medium text-inkMuted hover:bg-subtle hover:text-ink cursor-pointer transition-colors"
+                data-nav="BACKUP"
+                class="nav-item w-full flex items-center justify-between px-2.5 py-2 rounded-md text-xs font-medium text-inkMuted hover:bg-subtle hover:text-ink cursor-pointer"
               >
                 <span>Backup Rider JO</span>
-                <span class="px-1.5 py-0.5 rounded text-[10px] font-mono font-semibold bg-amber-50 text-amberBtn border border-amber-200">BACKUP</span>
+                <span class="px-1.5 py-0.5 rounded bg-subtle text-ink border border-hairline font-mono text-[10px]">BACKUP</span>
               </button>
-
               <button
                 type="button"
-                data-nav="coworker"
-                class="nav-item-btn w-full flex items-center justify-between px-3 py-2 rounded-lg text-xs font-medium text-inkMuted hover:bg-subtle hover:text-ink cursor-pointer transition-colors"
+                onclick="showToast('Owner role active • Full dispatch & export access')"
+                class="w-full flex items-center justify-between px-2.5 py-2 rounded-md text-xs font-medium text-inkMuted hover:bg-subtle hover:text-ink cursor-pointer"
               >
                 <span>Coworker Access</span>
-                <span class="px-1.5 py-0.5 rounded text-[10px] font-mono font-semibold bg-subtle text-inkMuted border border-hairline">OWNER</span>
+                <span class="px-1.5 py-0.5 rounded bg-subtle text-ink border border-hairline font-mono text-[10px]">OWNER</span>
               </button>
             </nav>
           </div>
 
-          <!-- DOWNLOAD CSV Section -->
           <div class="pt-4 border-t border-hairline">
-            <div class="px-2.5 mb-2.5 text-[10px] font-semibold uppercase tracking-widest text-inkFaint">
-              Download CSV
-            </div>
-            <div class="grid grid-cols-3 gap-1.5 mb-2">
+            <div class="px-2.5 mb-2 text-[10px] font-semibold uppercase tracking-wider text-inkFaint">Download CSV</div>
+            <div class="grid grid-cols-3 gap-1.5 px-1">
               <button
                 type="button"
-                onclick="exportCsvByPeriod('Day')"
-                class="py-1.5 px-2 rounded-lg border border-hairline bg-surface hover:bg-subtle text-xs font-medium text-ink transition-colors cursor-pointer"
+                onclick="exportCsv('day')"
+                class="py-1.5 rounded border border-hairline bg-subtle hover:bg-zinc-200/70 text-[11px] font-medium text-ink cursor-pointer"
               >
                 Day
               </button>
               <button
                 type="button"
-                onclick="exportCsvByPeriod('Week')"
-                class="py-1.5 px-2 rounded-lg border border-hairline bg-surface hover:bg-subtle text-xs font-medium text-ink transition-colors cursor-pointer"
+                onclick="exportCsv('week')"
+                class="py-1.5 rounded border border-hairline bg-subtle hover:bg-zinc-200/70 text-[11px] font-medium text-ink cursor-pointer"
               >
                 Week
               </button>
               <button
                 type="button"
-                onclick="exportCsvByPeriod('Month')"
-                class="py-1.5 px-2 rounded-lg border border-hairline bg-surface hover:bg-subtle text-xs font-medium text-ink transition-colors cursor-pointer"
+                onclick="exportCsv('month')"
+                class="py-1.5 rounded border border-hairline bg-subtle hover:bg-zinc-200/70 text-[11px] font-medium text-ink cursor-pointer"
               >
                 Month
               </button>
             </div>
             <button
               type="button"
-              onclick="exportCsvByPeriod('All')"
-              class="w-full py-2 px-3 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-medium transition-colors cursor-pointer"
+              onclick="exportCsv('all')"
+              class="mt-2 w-full py-2 px-3 rounded-md bg-ink hover:bg-zinc-800 text-white text-xs font-medium transition-colors cursor-pointer"
             >
               Download All Records (CSV)
             </button>
           </div>
         </div>
 
-        <!-- Sidebar Utility Footer -->
-        <div class="pt-4 border-t border-hairline space-y-2">
-          <button
-            type="button"
-            onclick="restoreSampleData()"
-            class="w-full py-1.5 px-2.5 rounded-lg border border-hairline bg-alabaster hover:bg-subtle text-[11px] font-medium text-inkMuted hover:text-ink transition-colors cursor-pointer"
-          >
-            Reset Sample Records
-          </button>
-          <p class="text-[10px] text-inkFaint px-1 leading-relaxed">
-            Approvers: Robina, Eric, Pau, Lorran, Mark, Ren, Cossaine
-          </p>
+        <div class="p-4 border-t border-hairline text-[11px] text-inkFaint font-mono tabular-nums">
+          <div>MNL <span id="sidebarClock" class="text-ink">--:--:--</span></div>
         </div>
       </aside>
 
-      <!-- Main Dispatch Overview Canvas -->
-      <main class="flex-1 min-w-0 px-4 sm:px-6 lg:px-8 py-6 space-y-5">
-        <!-- Dispatch Overview Header & Controls -->
-        <section class="flex flex-col xl:flex-row xl:items-center justify-between gap-3.5">
+      <!-- Main Workspace -->
+      <main class="flex-1 min-w-0 px-4 sm:px-6 py-5 space-y-5">
+        <!-- Header & Scope Controls -->
+        <div class="flex flex-col xl:flex-row xl:items-center justify-between gap-3">
           <div>
-            <h1 class="text-xl sm:text-2xl font-bold tracking-tight text-ink">
-              Dispatch Overview
-            </h1>
-            <p id="syncMetaLine" class="text-xs text-inkFaint font-mono tabular-nums mt-0.5">
-              Date: 2026-12-10 • Last synced: 12:55:39 PM
+            <h1 id="pageTitle" class="text-lg font-semibold tracking-tight text-ink">Dispatch Overview</h1>
+            <p id="syncStamp" class="text-xs text-inkFaint font-mono tabular-nums mt-0.5">
+              Date: 2026-12-10 • Last synced: --:--:--
             </p>
           </div>
 
-          <div class="flex flex-wrap items-center gap-2">
-            <!-- Period Switcher ('Day', 'Week', 'Month', 'All') -->
-            <div class="inline-flex items-center rounded-lg bg-surface border border-hairline p-0.5" role="group" aria-label="Time period">
-              <button type="button" data-period="Day" class="period-btn px-2.5 py-1 rounded-md text-xs font-medium bg-cobalt text-white cursor-pointer">Day</button>
-              <button type="button" data-period="Week" class="period-btn px-2.5 py-1 rounded-md text-xs font-medium text-inkMuted hover:text-ink cursor-pointer">Week</button>
-              <button type="button" data-period="Month" class="period-btn px-2.5 py-1 rounded-md text-xs font-medium text-inkMuted hover:text-ink cursor-pointer">Month</button>
-              <button type="button" data-period="All" class="period-btn px-2.5 py-1 rounded-md text-xs font-medium text-inkMuted hover:text-ink cursor-pointer">All</button>
+          <div class="flex flex-wrap items-center gap-1.5">
+            <div class="inline-flex rounded-md border border-hairline bg-surface p-0.5" id="rangeGroup">
+              <button type="button" data-range="DAY" class="range-btn px-2.5 py-1 rounded text-xs font-medium bg-ink text-white cursor-pointer">Day</button>
+              <button type="button" data-range="WEEK" class="range-btn px-2.5 py-1 rounded text-xs font-medium text-inkMuted hover:text-ink cursor-pointer">Week</button>
+              <button type="button" data-range="MONTH" class="range-btn px-2.5 py-1 rounded text-xs font-medium text-inkMuted hover:text-ink cursor-pointer">Month</button>
+              <button type="button" data-range="ALL" class="range-btn px-2.5 py-1 rounded text-xs font-medium text-inkMuted hover:text-ink cursor-pointer">All</button>
             </div>
 
-            <!-- Date Picker -->
             <input
-              id="filterDateInput"
+              id="datePicker"
               type="date"
               value="2026-12-10"
-              aria-label="Filter by date"
-              class="h-8 px-2.5 rounded-lg bg-surface border border-hairline text-xs font-mono tabular-nums text-ink focus:outline-none focus:border-ink"
+              class="h-8 px-2.5 rounded-md border border-hairline bg-surface text-xs font-mono text-ink focus:outline-none focus:border-ink"
             />
 
-            <!-- Copy Summary -->
             <button
               type="button"
-              onclick="copyDispatchSummary()"
-              class="h-8 px-3 rounded-lg bg-surface hover:bg-subtle border border-hairline text-xs font-medium text-ink transition-colors cursor-pointer"
+              onclick="copySummary()"
+              class="h-8 px-3 rounded-md border border-hairline bg-surface hover:bg-subtle text-xs font-medium text-ink cursor-pointer"
             >
               Copy Summary
             </button>
 
-            <!-- Quick Period CSV Buttons -->
             <button
               type="button"
-              onclick="exportCsvByPeriod('Day')"
-              class="h-8 px-2.5 rounded-lg bg-surface hover:bg-subtle border border-hairline text-xs font-medium text-ink transition-colors cursor-pointer"
+              onclick="exportCsv('day')"
+              class="h-8 px-2.5 rounded-md border border-hairline bg-surface hover:bg-subtle text-xs font-medium text-ink cursor-pointer"
             >
               ↓ Day CSV
             </button>
             <button
               type="button"
-              onclick="exportCsvByPeriod('Week')"
-              class="h-8 px-2.5 rounded-lg bg-surface hover:bg-subtle border border-hairline text-xs font-medium text-ink transition-colors cursor-pointer"
+              onclick="exportCsv('week')"
+              class="h-8 px-2.5 rounded-md border border-hairline bg-surface hover:bg-subtle text-xs font-medium text-ink cursor-pointer"
             >
               ↓ Week CSV
             </button>
             <button
               type="button"
-              onclick="exportCsvByPeriod('Month')"
-              class="h-8 px-2.5 rounded-lg bg-surface hover:bg-subtle border border-hairline text-xs font-medium text-ink transition-colors cursor-pointer"
+              onclick="exportCsv('month')"
+              class="h-8 px-2.5 rounded-md border border-hairline bg-surface hover:bg-subtle text-xs font-medium text-ink cursor-pointer"
             >
               ↓ Month CSV
             </button>
           </div>
-        </section>
+        </div>
 
         <!-- 4-Card KPI Strip -->
-        <section aria-label="Dispatch KPIs" class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
-          <!-- 1. Total Job Orders -->
-          <div class="bg-surface border border-hairline rounded-xl p-4 sm:p-5">
+        <section class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3.5">
+          <div class="bg-surface border border-hairline rounded-lg p-4">
             <div class="text-xs font-medium text-inkMuted">Total Job Orders</div>
-            <div id="kpiTotalOrders" class="mt-2 text-2xl sm:text-3xl font-bold tabular-nums tracking-tight text-ink">0</div>
-            <div id="kpiPeriodSub" class="mt-1.5 text-[11px] text-inkFaint">Today (Day)</div>
+            <div id="kpiTotalOrders" class="mt-2 text-2xl font-semibold tabular-nums tracking-tight text-ink">0</div>
+            <div id="kpiRangeCaption" class="mt-1 text-[11px] text-inkFaint">Today (Day)</div>
           </div>
 
-          <!-- 2. Total Drops -->
-          <div class="bg-surface border border-hairline rounded-xl p-4 sm:p-5">
+          <div class="bg-surface border border-hairline rounded-lg p-4">
             <div class="text-xs font-medium text-inkMuted">Total Drops</div>
-            <div id="kpiTotalDrops" class="mt-2 text-2xl sm:text-3xl font-bold tabular-nums tracking-tight text-cobalt">0</div>
-            <div class="mt-1.5 text-[11px] text-inkFaint">Delivered grocery drops</div>
+            <div id="kpiTotalDrops" class="mt-2 text-2xl font-semibold tabular-nums tracking-tight text-ink">0</div>
+            <div class="mt-1 text-[11px] text-inkFaint">Delivered grocery drops</div>
           </div>
 
-          <!-- 3. Ops Approved -->
-          <div class="bg-surface border border-hairline rounded-xl p-4 sm:p-5">
+          <div class="bg-surface border border-hairline rounded-lg p-4">
             <div class="text-xs font-medium text-inkMuted">Ops Approved</div>
-            <div id="kpiOpsApproved" class="mt-2 text-2xl sm:text-3xl font-bold tabular-nums tracking-tight text-emerald-600">0</div>
-            <div id="kpiApprovalPct" class="mt-1.5 text-[11px] text-inkFaint">0% approval rate</div>
+            <div id="kpiApproved" class="mt-2 text-2xl font-semibold tabular-nums tracking-tight text-okText">0</div>
+            <div id="kpiApprovalRate" class="mt-1 text-[11px] text-inkFaint font-mono tabular-nums">0% approval rate</div>
           </div>
 
-          <!-- 4. Pending / Reject / Not Approved -->
-          <div class="bg-surface border border-hairline rounded-xl p-4 sm:p-5">
+          <div class="bg-surface border border-hairline rounded-lg p-4">
             <div class="text-xs font-medium text-inkMuted">Pending / Reject / Not Approved</div>
-            <div id="kpiNeedsAction" class="mt-2 text-2xl sm:text-3xl font-bold tabular-nums tracking-tight text-amberBtn">0</div>
-            <div class="mt-1.5 text-[11px] text-inkFaint">Needs review or follow-up</div>
+            <div id="kpiActionNeeded" class="mt-2 text-2xl font-semibold tabular-nums tracking-tight text-warnText">0</div>
+            <div class="mt-1 text-[11px] text-inkFaint">Needs review or follow-up</div>
           </div>
         </section>
 
-        <!-- Two Side-by-Side Chart Cards (NO Approver Queue Monitor) -->
-        <section aria-label="Rider drops charts" class="grid grid-cols-1 lg:grid-cols-2 gap-4">
-          <!-- Left Card: Drops per Rider per Grocery -->
-          <div class="bg-surface border border-hairline rounded-xl p-4 sm:p-5 flex flex-col">
+        <!-- Side-by-Side Rider Drop Charts -->
+        <section class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+          <div class="bg-surface border border-hairline rounded-lg p-4 flex flex-col">
             <div class="mb-3">
-              <h2 class="text-sm sm:text-base font-bold text-ink">Drops per Rider per Grocery</h2>
-              <p class="text-xs text-inkFaint mt-0.5">Breakdown of total drops grouped by rider and grocery store.</p>
+              <h2 class="text-sm font-semibold text-ink">Drops per Rider per Grocery</h2>
+              <p class="text-xs text-inkFaint">Breakdown of total drops grouped by rider and grocery store.</p>
             </div>
             <div class="relative flex-1 min-h-[240px]">
-              <canvas id="mainRiderDropsChart"></canvas>
-              <div id="mainRiderChartEmpty" class="hidden h-[240px] flex items-center justify-center text-xs text-inkFaint">
+              <canvas id="mainRiderChart"></canvas>
+              <div id="mainChartEmpty" class="hidden absolute inset-0 flex items-center justify-center rounded-md border border-dashed border-hairline bg-alabaster/60 text-xs text-inkFaint">
                 No rider drop data for this filter.
               </div>
             </div>
           </div>
 
-          <!-- Right Card: Drops per Backup Rider per Grocery -->
-          <div class="bg-surface border border-hairline rounded-xl p-4 sm:p-5 flex flex-col">
+          <div class="bg-surface border border-hairline rounded-lg p-4 flex flex-col">
             <div class="mb-3">
-              <h2 class="text-sm sm:text-base font-bold text-ink">Drops per Backup Rider per Grocery</h2>
-              <p class="text-xs text-inkFaint mt-0.5">Breakdown of total drops grouped by backup rider and grocery store.</p>
+              <h2 class="text-sm font-semibold text-ink">Drops per Backup Rider per Grocery</h2>
+              <p class="text-xs text-inkFaint">Breakdown of total drops grouped by backup rider and grocery store.</p>
             </div>
             <div class="relative flex-1 min-h-[240px]">
-              <canvas id="backupRiderDropsChart"></canvas>
-              <div id="backupRiderChartEmpty" class="hidden h-[240px] flex items-center justify-center text-xs text-inkFaint">
+              <canvas id="backupRiderChart"></canvas>
+              <div id="backupChartEmpty" class="hidden absolute inset-0 flex items-center justify-center rounded-md border border-dashed border-hairline bg-alabaster/60 text-xs text-inkFaint">
                 No backup rider drop data for this filter.
               </div>
             </div>
           </div>
         </section>
 
-        <!-- Monitoring Records Section -->
-        <section aria-label="Monitoring Records" class="bg-surface border border-hairline rounded-xl p-4 sm:p-5 space-y-4">
-          <div class="flex flex-col md:flex-row md:items-center justify-between gap-3">
+        <!-- Monitoring Records -->
+        <section class="bg-surface border border-hairline rounded-lg overflow-hidden">
+          <div class="p-4 border-b border-hairline flex flex-col md:flex-row md:items-center justify-between gap-3">
             <div>
-              <h2 class="text-base sm:text-lg font-bold text-ink">Monitoring Records</h2>
+              <h2 class="text-sm font-semibold text-ink">Monitoring Records</h2>
               <p class="text-xs text-inkFaint">Click Edit on any row to update fields or delete.</p>
             </div>
 
             <div class="flex flex-wrap items-center gap-2">
               <input
-                id="recordsSearchInput"
+                id="tableSearchInput"
                 type="text"
                 placeholder="Search JO#, rider, grocery..."
-                class="h-9 w-full sm:w-52 px-3 rounded-lg bg-surface border border-hairline focus:border-ink focus:outline-none text-xs text-ink placeholder:text-inkFaint"
+                class="h-8 w-full sm:w-56 px-2.5 rounded-md bg-subtle border border-hairline text-xs text-ink placeholder:text-inkFaint focus:outline-none focus:bg-surface focus:border-ink"
               />
               <select
-                id="recordsStatusSelect"
+                id="statusSelectFilter"
                 aria-label="Filter by status"
-                class="h-9 px-3 rounded-lg bg-surface border border-hairline focus:border-ink focus:outline-none text-xs text-ink cursor-pointer"
+                class="h-8 px-2.5 rounded-md bg-subtle border border-hairline text-xs text-ink focus:outline-none focus:border-ink"
               >
                 <option value="ALL">All Status</option>
                 <option value="Approved">Approved</option>
@@ -402,38 +357,30 @@
             </div>
           </div>
 
-          <!-- Status Filter Pills: All, Needs Action, Approved, Main Rider, Backup Rider -->
-          <div class="flex flex-wrap items-center gap-2" id="quickPillGroup">
-            <button type="button" data-pill="ALL" class="pill-btn px-3.5 py-1 rounded-full text-xs font-medium bg-ink text-white cursor-pointer transition-colors">
-              All
-            </button>
-            <button type="button" data-pill="NEEDS_ACTION" class="pill-btn px-3.5 py-1 rounded-full text-xs font-medium bg-amber-50 text-amberBtn border border-amber-200 hover:bg-amber-100 cursor-pointer transition-colors">
-              Needs Action
-            </button>
-            <button type="button" data-pill="APPROVED" class="pill-btn px-3.5 py-1 rounded-full text-xs font-medium bg-emerald-50 text-okText border border-okBorder hover:bg-emerald-100 cursor-pointer transition-colors">
-              Approved
-            </button>
-            <button type="button" data-pill="MAIN_RIDER" class="pill-btn px-3.5 py-1 rounded-full text-xs font-medium bg-blue-50 text-cobalt border border-blue-200 hover:bg-blue-100 cursor-pointer transition-colors">
-              Main Rider
-            </button>
-            <button type="button" data-pill="BACKUP_RIDER" class="pill-btn px-3.5 py-1 rounded-full text-xs font-medium bg-amber-50/70 text-amber-800 border border-amber-200 hover:bg-amber-100 cursor-pointer transition-colors">
-              Backup Rider
-            </button>
+          <div class="px-4 py-2.5 border-b border-hairline bg-alabaster/60 flex flex-wrap items-center justify-between gap-2">
+            <div class="flex flex-wrap items-center gap-1.5" id="quickPills">
+              <button type="button" data-pill="ALL" class="pill-btn px-2.5 py-1 rounded-full text-xs font-medium bg-ink text-white cursor-pointer">All</button>
+              <button type="button" data-pill="ACTION" class="pill-btn px-2.5 py-1 rounded-full text-xs font-medium bg-warnBg text-warnText border border-warnBorder cursor-pointer">Needs Action</button>
+              <button type="button" data-pill="Approved" class="pill-btn px-2.5 py-1 rounded-full text-xs font-medium bg-okBg text-okText border border-okBorder cursor-pointer">Approved</button>
+              <button type="button" data-pill="MAIN" class="pill-btn px-2.5 py-1 rounded-full text-xs font-medium bg-surface text-inkMuted hover:text-ink border border-hairline cursor-pointer">Main Rider</button>
+              <button type="button" data-pill="BACKUP" class="pill-btn px-2.5 py-1 rounded-full text-xs font-medium bg-surface text-inkMuted hover:text-ink border border-hairline cursor-pointer">Backup Rider</button>
+            </div>
+            <span id="recordsCountLabel" class="text-xs font-mono tabular-nums text-inkFaint">0 records</span>
           </div>
 
           <!-- Desktop Table -->
-          <div class="hidden md:block overflow-x-auto border border-hairline rounded-lg">
+          <div class="hidden md:block overflow-x-auto">
             <table class="w-full text-left border-collapse">
               <thead>
-                <tr class="border-b border-hairline bg-alabaster text-[11px] font-semibold uppercase tracking-wider text-inkFaint">
-                  <th class="py-2.5 px-3.5">JO #</th>
-                  <th class="py-2.5 px-3">Type</th>
-                  <th class="py-2.5 px-3">Grocery Store</th>
-                  <th class="py-2.5 px-3">Rider</th>
+                <tr class="border-b border-hairline bg-alabaster/40 text-[11px] font-medium uppercase tracking-wider text-inkFaint">
+                  <th class="py-2.5 px-4">JO ID</th>
+                  <th class="py-2.5 px-3">Grocery</th>
+                  <th class="py-2.5 px-3">Main Rider</th>
+                  <th class="py-2.5 px-3">Backup Rider</th>
                   <th class="py-2.5 px-3 text-right">Drops</th>
                   <th class="py-2.5 px-3">Approver</th>
                   <th class="py-2.5 px-3">Status</th>
-                  <th class="py-2.5 px-3.5 text-right">Actions</th>
+                  <th class="py-2.5 px-4 text-right">Actions</th>
                 </tr>
               </thead>
               <tbody id="recordsTableBody" class="divide-y divide-hairline text-xs"></tbody>
@@ -441,103 +388,101 @@
           </div>
 
           <!-- Mobile Cards -->
-          <div id="recordsMobileCards" class="md:hidden divide-y divide-hairline border border-hairline rounded-lg overflow-hidden"></div>
-
-          <!-- Empty Records State -->
-          <div id="recordsEmptyState" class="hidden py-10 px-4 text-center border border-dashed border-hairline rounded-lg bg-alabaster/60">
-            <p class="text-xs font-medium text-ink">No dispatch records match the current filter.</p>
-            <button
-              type="button"
-              onclick="resetAllFilters()"
-              class="mt-2.5 px-3 py-1.5 rounded-lg border border-hairline bg-surface hover:bg-subtle text-xs font-medium text-ink cursor-pointer"
-            >
-              Reset Filters
-            </button>
-          </div>
+          <div id="recordsMobileList" class="md:hidden divide-y divide-hairline"></div>
         </section>
       </main>
     </div>
   </div>
 
-  <!-- Create / Edit Job Order Modal -->
-  <div id="joModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-zinc-950/35 backdrop-blur-[1px]">
-    <div class="bg-surface border border-hairlineStrong rounded-xl w-full max-w-md shadow-xl overflow-hidden">
+  <!-- Create / Edit Modal -->
+  <div id="orderModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-zinc-950/35 backdrop-blur-[1px]">
+    <div class="bg-surface border border-hairlineStrong rounded-lg w-full max-w-lg shadow-lg overflow-hidden">
       <div class="px-5 py-3.5 border-b border-hairline flex items-center justify-between">
         <div>
-          <span id="modalTypeBadge" class="inline-block text-[10px] font-mono font-semibold uppercase tracking-wider px-2 py-0.5 rounded bg-blue-50 text-cobalt border border-blue-200 mb-1">
-            MAIN RIDER JO
-          </span>
-          <h3 id="joModalTitle" class="text-sm font-bold text-ink">New Main Rider Job Order</h3>
+          <h3 id="modalTitle" class="text-sm font-semibold text-ink">Encode Job Order</h3>
+          <p class="text-[11px] text-inkFaint">Format: JO-######XXXXXX</p>
         </div>
-        <button type="button" onclick="closeJoModal()" class="text-inkFaint hover:text-ink px-1.5 py-0.5 text-sm cursor-pointer">✕</button>
+        <button type="button" onclick="closeOrderModal()" class="text-inkFaint hover:text-ink text-sm px-1.5 py-0.5 cursor-pointer">✕</button>
       </div>
 
-      <form id="joForm" class="p-5 space-y-3.5">
-        <input type="hidden" id="editRecordId" />
-        <input type="hidden" id="riderModeField" value="MAIN" />
+      <form id="orderForm" class="p-5 space-y-4">
+        <input type="hidden" id="editOrderId" />
 
-        <div class="grid grid-cols-2 gap-3">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
           <div>
-            <label for="joCodeInput" class="block text-xs font-medium text-ink mb-1">JO #</label>
+            <label for="joIdInput" class="block text-xs font-medium text-ink mb-1">JO ID</label>
+            <div class="flex gap-1.5">
+              <input
+                id="joIdInput"
+                type="text"
+                required
+                placeholder="JO-263422XAWF54"
+                class="w-full h-9 px-3 rounded-md border border-hairline bg-subtle focus:bg-surface focus:border-ink text-xs font-mono text-ink focus:outline-none"
+              />
+              <button
+                type="button"
+                onclick="document.getElementById('joIdInput').value = generateJoNumber()"
+                title="Generate new JO ID"
+                class="px-2.5 h-9 rounded-md border border-hairline bg-subtle hover:bg-zinc-200/70 text-[11px] font-mono text-ink shrink-0 cursor-pointer"
+              >
+                New ID
+              </button>
+            </div>
+          </div>
+
+          <div>
+            <label for="groceryInput" class="block text-xs font-medium text-ink mb-1">Grocery</label>
             <input
-              id="joCodeInput"
+              id="groceryInput"
               type="text"
               required
-              placeholder="JO-1042"
-              class="w-full h-9 px-3 rounded-lg border border-hairline bg-alabaster focus:bg-surface focus:border-ink text-xs font-mono text-ink focus:outline-none"
+              placeholder="e.g. S&R Shaw"
+              class="w-full h-9 px-3 rounded-md border border-hairline bg-subtle focus:bg-surface focus:border-ink text-xs text-ink focus:outline-none"
             />
           </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
           <div>
-            <label for="joDropsInput" class="block text-xs font-medium text-ink mb-1">Drops</label>
+            <label for="mainRiderInput" class="block text-xs font-medium text-ink mb-1">Main Rider</label>
             <input
-              id="joDropsInput"
+              id="mainRiderInput"
+              type="text"
+              placeholder="Main rider name"
+              class="w-full h-9 px-3 rounded-md border border-hairline bg-subtle focus:bg-surface focus:border-ink text-xs text-ink focus:outline-none"
+            />
+          </div>
+
+          <div>
+            <label for="backupRiderInput" class="block text-xs font-medium text-ink mb-1">Backup Rider</label>
+            <input
+              id="backupRiderInput"
+              type="text"
+              placeholder="Backup rider name (optional)"
+              class="w-full h-9 px-3 rounded-md border border-hairline bg-subtle focus:bg-surface focus:border-ink text-xs text-ink focus:outline-none"
+            />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
+          <div>
+            <label for="dropsInput" class="block text-xs font-medium text-ink mb-1">Drops</label>
+            <input
+              id="dropsInput"
               type="number"
               min="1"
-              max="200"
+              max="999"
               required
-              value="3"
-              class="w-full h-9 px-3 rounded-lg border border-hairline bg-alabaster focus:bg-surface focus:border-ink text-xs font-mono tabular-nums text-ink focus:outline-none"
+              value="1"
+              class="w-full h-9 px-3 rounded-md border border-hairline bg-subtle focus:bg-surface focus:border-ink text-xs font-mono tabular-nums text-ink focus:outline-none"
             />
           </div>
-        </div>
 
-        <div>
-          <label for="joGroceryInput" class="block text-xs font-medium text-ink mb-1">Grocery Store</label>
-          <input
-            id="joGroceryInput"
-            type="text"
-            required
-            list="storeOptions"
-            placeholder="e.g. S&R Shaw"
-            class="w-full h-9 px-3 rounded-lg border border-hairline bg-alabaster focus:bg-surface focus:border-ink text-xs text-ink focus:outline-none"
-          />
-          <datalist id="storeOptions">
-            <option value="S&R Shaw"></option>
-            <option value="Shopwise Alabang"></option>
-            <option value="Landmark Makati"></option>
-            <option value="S&R Circuit"></option>
-            <option value="Landmark BGC"></option>
-            <option value="Robinsons Supermarket"></option>
-          </datalist>
-        </div>
-
-        <div>
-          <label id="riderNameLabel" for="joRiderInput" class="block text-xs font-medium text-ink mb-1">Main Rider Name</label>
-          <input
-            id="joRiderInput"
-            type="text"
-            required
-            placeholder="e.g. Arjay Baligod"
-            class="w-full h-9 px-3 rounded-lg border border-hairline bg-alabaster focus:bg-surface focus:border-ink text-xs text-ink focus:outline-none"
-          />
-        </div>
-
-        <div class="grid grid-cols-2 gap-3">
           <div>
-            <label for="joApproverSelect" class="block text-xs font-medium text-ink mb-1">Approver</label>
+            <label for="approverInput" class="block text-xs font-medium text-ink mb-1">Approver</label>
             <select
-              id="joApproverSelect"
-              class="w-full h-9 px-2.5 rounded-lg border border-hairline bg-alabaster focus:bg-surface focus:border-ink text-xs text-ink focus:outline-none"
+              id="approverInput"
+              class="w-full h-9 px-2.5 rounded-md border border-hairline bg-subtle focus:bg-surface focus:border-ink text-xs text-ink focus:outline-none"
             >
               <option value="Robina">Robina</option>
               <option value="Eric">Eric</option>
@@ -548,11 +493,12 @@
               <option value="Cossaine">Cossaine</option>
             </select>
           </div>
+
           <div>
-            <label for="joStatusSelect" class="block text-xs font-medium text-ink mb-1">Status</label>
+            <label for="statusInput" class="block text-xs font-medium text-ink mb-1">Status</label>
             <select
-              id="joStatusSelect"
-              class="w-full h-9 px-2.5 rounded-lg border border-hairline bg-alabaster focus:bg-surface focus:border-ink text-xs text-ink focus:outline-none"
+              id="statusInput"
+              class="w-full h-9 px-2.5 rounded-md border border-hairline bg-subtle focus:bg-surface focus:border-ink text-xs text-ink focus:outline-none"
             >
               <option value="Pending">Pending</option>
               <option value="Approved">Approved</option>
@@ -565,182 +511,206 @@
         <div class="pt-2 border-t border-hairline flex items-center justify-end gap-2">
           <button
             type="button"
-            onclick="closeJoModal()"
-            class="px-3 py-1.5 rounded-lg border border-hairline bg-subtle hover:bg-zinc-200/70 text-xs font-medium text-ink cursor-pointer"
+            onclick="closeOrderModal()"
+            class="px-3 py-1.5 rounded-md border border-hairline bg-subtle hover:bg-zinc-200/70 text-xs font-medium text-ink cursor-pointer"
           >
             Cancel
           </button>
           <button
             type="submit"
-            class="px-4 py-1.5 rounded-lg bg-ink hover:bg-zinc-800 text-xs font-medium text-white cursor-pointer"
+            class="px-4 py-1.5 rounded-md bg-ink hover:bg-zinc-800 text-xs font-medium text-white cursor-pointer"
           >
-            Save Order
+            Save Record
           </button>
         </div>
       </form>
     </div>
   </div>
 
-  <!-- Toast Notification -->
-  <div id="toastBanner" class="fixed bottom-4 right-4 z-50 hidden px-3.5 py-2 rounded-lg bg-ink text-white text-xs font-medium shadow-lg"></div>
+  <!-- Toast -->
+  <div id="toast" class="fixed bottom-4 right-4 z-50 hidden px-3.5 py-2 rounded-md bg-ink text-white text-xs font-medium shadow-md"></div>
 
   <script>
-    const SAMPLE_RECORDS = [
+    function generateJoNumber() {
+      const digits = String(Math.floor(Math.random() * 1_000_000)).padStart(6, '0');
+      const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
+      let suffix = '';
+      for (let i = 0; i < 6; i++) {
+        suffix += chars.charAt(Math.floor(Math.random() * chars.length));
+      }
+      return `JO-${digits}${suffix}`;
+    }
+
+    const INITIAL_RECORDS = [
       {
         id: 'rec-1',
-        joCode: 'JO-401',
-        riderType: 'MAIN',
-        riderName: 'Arjay Baligod',
+        joId: 'JO-263422XAWF54',
         grocery: 'S&R Shaw',
+        mainRider: 'Arjay Baligod',
+        backupRider: '',
         drops: 4,
         approver: 'Robina',
         status: 'Approved',
-        date: '2026-12-10',
-        periodBucket: 'Day'
+        date: '2026-12-10'
       },
       {
         id: 'rec-2',
-        joCode: 'JO-402',
-        riderType: 'MAIN',
-        riderName: 'Daniel Begil',
+        joId: 'JO-819405KMPQ29',
         grocery: 'Shopwise Alabang',
+        mainRider: 'Daniel Begil',
+        backupRider: '',
         drops: 3,
         approver: 'Robina',
         status: 'Pending',
-        date: '2026-12-10',
-        periodBucket: 'Day'
+        date: '2026-12-10'
       },
       {
         id: 'rec-3',
-        joCode: 'JO-403',
-        riderType: 'MAIN',
-        riderName: 'John Andrew Bernardino',
+        joId: 'JO-504812RTVN88',
         grocery: 'Landmark Makati',
+        mainRider: 'John Andrew Bernardino',
+        backupRider: '',
         drops: 3,
         approver: 'Robina',
         status: 'Approved',
-        date: '2026-12-10',
-        periodBucket: 'Day'
+        date: '2026-12-10'
       },
       {
         id: 'rec-4',
-        joCode: 'JO-404',
-        riderType: 'MAIN',
-        riderName: 'Richard Gonzales',
+        joId: 'JO-392017ZLHG61',
         grocery: 'S&R Circuit',
-        drops: 2,
-        approver: 'Robina',
-        status: 'Not Approved',
-        date: '2026-12-10',
-        periodBucket: 'Day'
-      },
-      {
-        id: 'rec-5',
-        joCode: 'JO-405',
-        riderType: 'MAIN',
-        riderName: 'Arnel Icotanim',
-        grocery: 'Landmark BGC',
+        mainRider: 'Richard Gonzales',
+        backupRider: '',
         drops: 2,
         approver: 'Robina',
         status: 'Pending',
-        date: '2026-12-10',
-        periodBucket: 'Day'
+        date: '2026-12-10'
       },
       {
-        id: 'rec-6',
-        joCode: 'JO-406',
-        riderType: 'MAIN',
-        riderName: 'Ian Louvette Iguiron',
-        grocery: 'S&R Shaw',
+        id: 'rec-5',
+        joId: 'JO-746190BWYD33',
+        grocery: 'Landmark BGC',
+        mainRider: 'Arnel Icotanim',
+        backupRider: '',
         drops: 2,
         approver: 'Robina',
         status: 'Approved',
-        date: '2026-12-10',
-        periodBucket: 'Day'
+        date: '2026-12-10'
+      },
+      {
+        id: 'rec-6',
+        joId: 'JO-615829NQJX74',
+        grocery: 'S&R Shaw',
+        mainRider: 'Ian Louvette Iguiron',
+        backupRider: '',
+        drops: 2,
+        approver: 'Robina',
+        status: 'Pending',
+        date: '2026-12-10'
       },
       {
         id: 'rec-7',
-        joCode: 'JO-407',
-        riderType: 'BACKUP',
-        riderName: 'Jun Castro',
-        grocery: 'S&R Shaw',
-        drops: 2,
+        joId: 'JO-928314CVFS19',
+        grocery: 'Robinsons Galleria',
+        mainRider: 'Carlo Mendoza',
+        backupRider: '',
+        drops: 0,
         approver: 'Robina',
         status: 'Rejected',
-        date: '2026-12-10',
-        periodBucket: 'Day'
+        date: '2026-12-10'
       }
     ];
 
     let records = loadRecords();
-    let activePeriod = 'Day';
+    let activeNav = 'DASHBOARD';
+    let activeRange = 'DAY';
     let activePill = 'ALL';
-    let mainChartInstance = null;
-    let backupChartInstance = null;
+    let mainChart = null;
+    let backupChart = null;
 
     function loadRecords() {
       try {
-        const raw = localStorage.getItem('joh_overview_v1');
+        const raw = localStorage.getItem('joh_minimal_jo_format_v1');
         if (raw) {
           const parsed = JSON.parse(raw);
           if (Array.isArray(parsed) && parsed.length > 0) return parsed;
         }
       } catch (_) {}
-      return SAMPLE_RECORDS.slice();
+      return INITIAL_RECORDS.slice();
     }
 
     function saveRecords() {
       try {
-        localStorage.setItem('joh_overview_v1', JSON.stringify(records));
+        localStorage.setItem('joh_minimal_jo_format_v1', JSON.stringify(records));
       } catch (_) {}
     }
 
-    function restoreSampleData() {
-      records = SAMPLE_RECORDS.slice();
-      saveRecords();
-      renderAll();
-      showToast('Sample dispatch records restored');
-    }
-
     function showToast(msg) {
-      const el = document.getElementById('toastBanner');
+      const el = document.getElementById('toast');
       el.textContent = msg;
       el.classList.remove('hidden');
       clearTimeout(window.__toastTimer);
       window.__toastTimer = setTimeout(() => el.classList.add('hidden'), 2300);
     }
 
-    function escapeHtml(value) {
-      return String(value || '')
-        .replace(/&/g, '&amp;')
-        .replace(/</g, '&lt;')
-        .replace(/>/g, '&gt;')
-        .replace(/"/g, '&quot;')
-        .replace(/'/g, '&#39;');
+    function updateClockAndSync() {
+      const now = new Date();
+      const timeStr = new Intl.DateTimeFormat('en-PH', {
+        timeZone: 'Asia/Manila',
+        hour: '2-digit',
+        minute: '2-digit',
+        second: '2-digit',
+        hour12: true
+      }).format(now);
+
+      const clockEl = document.getElementById('sidebarClock');
+      if (clockEl) clockEl.textContent = timeStr;
+
+      const dateVal = document.getElementById('datePicker').value || '2026-12-10';
+      document.getElementById('syncStamp').textContent =
+        `Date: ${dateVal} • Last synced: ${timeStr}`;
+    }
+
+    function toggleSidebar() {
+      document.getElementById('sidebar').classList.toggle('-translate-x-full');
     }
 
     function getScopedRecords() {
-      const topSearch = (document.getElementById('globalSearchInput')?.value || '').trim().toLowerCase();
-      const recSearch = (document.getElementById('recordsSearchInput')?.value || '').trim().toLowerCase();
-      const statusSel = document.getElementById('recordsStatusSelect')?.value || 'ALL';
-      const dateVal = document.getElementById('filterDateInput')?.value || '';
+      const selectedDate = document.getElementById('datePicker').value;
+      const topQuery = (document.getElementById('topSearchInput')?.value || '').trim().toLowerCase();
 
       return records.filter((r) => {
-        if (activePeriod === 'Day' && dateVal && r.date && r.date !== dateVal) {
+        if (activeNav === 'MAIN' && (!r.mainRider || !r.mainRider.trim())) return false;
+        if (activeNav === 'BACKUP' && (!r.backupRider || !r.backupRider.trim())) return false;
+
+        if (activeRange === 'DAY' && selectedDate && r.date && r.date !== selectedDate) {
           return false;
         }
-        if (activePill === 'NEEDS_ACTION' && r.status === 'Approved') return false;
-        if (activePill === 'APPROVED' && r.status !== 'Approved') return false;
-        if (activePill === 'MAIN_RIDER' && r.riderType !== 'MAIN') return false;
-        if (activePill === 'BACKUP_RIDER' && r.riderType !== 'BACKUP') return false;
+
+        if (topQuery) {
+          const hay = `${r.joId} ${r.grocery} ${r.mainRider} ${r.backupRider} ${r.approver} ${r.status}`.toLowerCase();
+          if (!hay.includes(topQuery)) return false;
+        }
+        return true;
+      });
+    }
+
+    function getTableRecords() {
+      const scoped = getScopedRecords();
+      const search = (document.getElementById('tableSearchInput')?.value || '').trim().toLowerCase();
+      const statusSel = document.getElementById('statusSelectFilter')?.value || 'ALL';
+
+      return scoped.filter((r) => {
+        if (activePill === 'ACTION' && r.status === 'Approved') return false;
+        if (activePill === 'Approved' && r.status !== 'Approved') return false;
+        if (activePill === 'MAIN' && (!r.mainRider || !r.mainRider.trim())) return false;
+        if (activePill === 'BACKUP' && (!r.backupRider || !r.backupRider.trim())) return false;
 
         if (statusSel !== 'ALL' && r.status !== statusSel) return false;
 
-        const combinedQuery = `${topSearch} ${recSearch}`.trim();
-        if (combinedQuery) {
-          const terms = combinedQuery.split(/\s+/);
-          const hay = `${r.joCode} ${r.riderName} ${r.grocery} ${r.approver} ${r.status} ${r.riderType}`.toLowerCase();
-          if (!terms.every((t) => hay.includes(t))) return false;
+        if (search) {
+          const hay = `${r.joId} ${r.grocery} ${r.mainRider} ${r.backupRider} ${r.approver}`.toLowerCase();
+          if (!hay.includes(search)) return false;
         }
         return true;
       });
@@ -749,48 +719,53 @@
     function renderKPIs(scoped) {
       const totalOrders = scoped.length;
       const totalDrops = scoped.reduce((sum, r) => sum + (Number(r.drops) || 0), 0);
-      const approvedCount = scoped.filter((r) => r.status === 'Approved').length;
-      const needsActionCount = scoped.filter((r) =>
-        r.status === 'Pending' || r.status === 'Rejected' || r.status === 'Not Approved'
-      ).length;
-      const approvalPct = totalOrders > 0 ? Math.round((approvedCount / totalOrders) * 100) : 0;
+      const approved = scoped.filter((r) => r.status === 'Approved').length;
+      const actionNeeded = scoped.filter((r) => r.status !== 'Approved').length;
+      const rate = totalOrders > 0 ? Math.round((approved / totalOrders) * 100) : 0;
 
+      document.getElementById('navCountAll').textContent = records.length;
       document.getElementById('kpiTotalOrders').textContent = totalOrders;
       document.getElementById('kpiTotalDrops').textContent = totalDrops;
-      document.getElementById('kpiOpsApproved').textContent = approvedCount;
-      document.getElementById('kpiApprovalPct').textContent = `${approvalPct}% approval rate`;
-      document.getElementById('kpiNeedsAction').textContent = needsActionCount;
-      document.getElementById('sidebarDashboardCount').textContent = records.length;
+      document.getElementById('kpiApproved').textContent = approved;
+      document.getElementById('kpiApprovalRate').textContent = `${rate}% approval rate`;
+      document.getElementById('kpiActionNeeded').textContent = actionNeeded;
 
-      const periodLabels = {
-        Day: 'Today (Day)',
-        Week: 'Current Week',
-        Month: 'Current Month',
-        All: 'All Records'
+      const captionMap = {
+        DAY: 'Today (Day)',
+        WEEK: 'Last 7 Days (Week)',
+        MONTH: 'Current Month',
+        ALL: 'All Records'
       };
-      document.getElementById('kpiPeriodSub').textContent = periodLabels[activePeriod] || 'Filtered';
+      document.getElementById('kpiRangeCaption').textContent = captionMap[activeRange] || 'Today (Day)';
     }
 
-    function buildBarChart(canvasId, emptyId, existingChart, rows, barColor) {
+    function renderBarChart(canvasId, emptyId, existingChart, rows, riderKey, barColor) {
       const canvas = document.getElementById(canvasId);
-      const emptyBox = document.getElementById(emptyId);
+      const emptyEl = document.getElementById(emptyId);
       if (!canvas || typeof Chart === 'undefined') return existingChart;
+
+      const grouped = {};
+      rows.forEach((r) => {
+        const rider = (r[riderKey] || '').trim();
+        const drops = Number(r.drops) || 0;
+        if (!rider || drops <= 0) return;
+        const label = `${rider} • ${r.grocery || 'Store'}`;
+        grouped[label] = (grouped[label] || 0) + drops;
+      });
+
+      const labels = Object.keys(grouped);
+      const values = labels.map((k) => grouped[k]);
 
       if (existingChart) {
         existingChart.destroy();
       }
 
-      if (!rows || rows.length === 0) {
-        canvas.classList.add('hidden');
-        emptyBox.classList.remove('hidden');
+      if (labels.length === 0) {
+        emptyEl.classList.remove('hidden');
         return null;
       }
 
-      canvas.classList.remove('hidden');
-      emptyBox.classList.add('hidden');
-
-      const labels = rows.map((item) => `${item.rider} • ${item.grocery}`);
-      const values = rows.map((item) => item.drops);
+      emptyEl.classList.add('hidden');
 
       return new Chart(canvas.getContext('2d'), {
         type: 'bar',
@@ -802,7 +777,7 @@
               data: values,
               backgroundColor: barColor,
               borderRadius: 4,
-              maxBarThickness: 54
+              maxBarThickness: 36
             }
           ]
         },
@@ -822,22 +797,22 @@
           scales: {
             x: {
               grid: { display: false },
-              border: { color: '#E5E5E0' },
+              border: { display: false },
               ticks: {
                 color: '#52525B',
-                maxRotation: 22,
+                maxRotation: 24,
                 minRotation: 0,
                 font: { size: 10.5, family: 'Inter, sans-serif' }
               }
             },
             y: {
               beginAtZero: true,
-              border: { display: false },
+              border: { display: false, dash: [3, 3] },
               grid: { color: '#E5E5E0' },
               ticks: {
                 stepSize: 1,
                 color: '#71717A',
-                font: { size: 10.5, family: 'JetBrains Mono, monospace' }
+                font: { size: 11, family: 'JetBrains Mono, monospace' }
               }
             }
           }
@@ -845,285 +820,157 @@
       });
     }
 
-    function renderCharts(scoped) {
-      const mainMap = {};
-      const backupMap = {};
-
-      scoped.forEach((r) => {
-        const key = `${r.riderName}|||${r.grocery}`;
-        const drops = Number(r.drops) || 0;
-        if (r.riderType === 'BACKUP') {
-          backupMap[key] = (backupMap[key] || 0) + drops;
-        } else {
-          mainMap[key] = (mainMap[key] || 0) + drops;
-        }
-      });
-
-      const toRows = (map) =>
-        Object.entries(map)
-          .map(([key, drops]) => {
-            const [rider, grocery] = key.split('|||');
-            return { rider, grocery, drops };
-          })
-          .sort((a, b) => b.drops - a.drops);
-
-      mainChartInstance = buildBarChart(
-        'mainRiderDropsChart',
-        'mainRiderChartEmpty',
-        mainChartInstance,
-        toRows(mainMap),
-        '#2563EB'
-      );
-
-      backupChartInstance = buildBarChart(
-        'backupRiderDropsChart',
-        'backupRiderChartEmpty',
-        backupChartInstance,
-        toRows(backupMap),
-        '#D97706'
-      );
-    }
-
-    function statusChip(status) {
+    function statusBadge(status) {
       if (status === 'Approved') {
-        return '<span class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-medium bg-okBg text-okText border border-okBorder">Approved</span>';
+        return '<span class="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-medium bg-okBg text-okText border border-okBorder">Approved</span>';
       }
       if (status === 'Rejected' || status === 'Not Approved') {
-        return `<span class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-medium bg-badBg text-badText border border-badBorder">${escapeHtml(status)}</span>`;
+        return `<span class="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-medium bg-badBg text-badText border border-badBorder">${escapeHtml(status)}</span>`;
       }
-      return '<span class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-medium bg-warnBg text-warnText border border-warnBorder">Pending</span>';
+      return '<span class="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-medium bg-warnBg text-warnText border border-warnBorder">Pending</span>';
     }
 
-    function typeChip(riderType) {
-      if (riderType === 'BACKUP') {
-        return '<span class="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-mono font-semibold bg-amber-50 text-amberBtn border border-amber-200">BACKUP</span>';
-      }
-      return '<span class="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-mono font-semibold bg-blue-50 text-cobalt border border-blue-200">MAIN</span>';
-    }
-
-    function renderRecords(scoped) {
+    function renderTable() {
+      const list = getTableRecords();
       const tbody = document.getElementById('recordsTableBody');
-      const mobileList = document.getElementById('recordsMobileCards');
-      const emptyEl = document.getElementById('recordsEmptyState');
+      const mobile = document.getElementById('recordsMobileList');
+      document.getElementById('recordsCountLabel').textContent =
+        `${list.length} ${list.length === 1 ? 'record' : 'records'}`;
 
-      if (!scoped.length) {
-        tbody.innerHTML = '';
-        mobileList.innerHTML = '';
-        emptyEl.classList.remove('hidden');
+      if (list.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="8" class="py-8 px-4 text-center text-xs text-inkFaint">No monitoring records match the current filter.</td></tr>';
+        mobile.innerHTML = '<div class="py-8 px-4 text-center text-xs text-inkFaint">No monitoring records match the current filter.</div>';
         return;
       }
 
-      emptyEl.classList.add('hidden');
-
-      tbody.innerHTML = scoped.map((r) => {
-        const nextStatus = r.status === 'Approved' ? 'Pending' : 'Approved';
-        return `
-          <tr class="hover:bg-alabaster/70 transition-colors">
-            <td class="py-3 px-3.5 font-mono font-semibold text-ink whitespace-nowrap">${escapeHtml(r.joCode)}</td>
-            <td class="py-3 px-3 whitespace-nowrap">${typeChip(r.riderType)}</td>
-            <td class="py-3 px-3 font-medium text-ink">${escapeHtml(r.grocery)}</td>
-            <td class="py-3 px-3 text-ink">${escapeHtml(r.riderName)}</td>
-            <td class="py-3 px-3 text-right font-mono tabular-nums font-semibold text-ink">${Number(r.drops) || 0}</td>
-            <td class="py-3 px-3 text-inkMuted">${escapeHtml(r.approver)}</td>
-            <td class="py-3 px-3 whitespace-nowrap">${statusChip(r.status)}</td>
-            <td class="py-3 px-3.5 text-right whitespace-nowrap">
-              <div class="inline-flex items-center gap-1">
-                <button
-                  type="button"
-                  onclick="setRecordStatus('${r.id}', '${nextStatus}')"
-                  class="px-2 py-1 rounded border border-hairline bg-surface hover:bg-subtle text-[11px] font-medium text-ink cursor-pointer"
-                >
-                  ${r.status === 'Approved' ? 'Pending' : 'Approve'}
-                </button>
-                <button
-                  type="button"
-                  onclick="editRecord('${r.id}')"
-                  class="px-2 py-1 rounded border border-hairline bg-surface hover:bg-subtle text-[11px] font-medium text-ink cursor-pointer"
-                >
-                  Edit
-                </button>
-                <button
-                  type="button"
-                  onclick="deleteRecord('${r.id}')"
-                  class="px-2 py-1 rounded border border-hairline bg-surface hover:bg-badBg hover:text-badText hover:border-badBorder text-[11px] font-medium text-inkFaint cursor-pointer"
-                >
-                  Delete
-                </button>
-              </div>
-            </td>
-          </tr>
-        `;
-      }).join('');
-
-      mobileList.innerHTML = scoped.map((r) => {
-        const nextStatus = r.status === 'Approved' ? 'Pending' : 'Approved';
-        return `
-          <div class="p-3.5 bg-surface space-y-2">
-            <div class="flex items-center justify-between gap-2">
-              <div class="flex items-center gap-2">
-                <span class="font-mono text-xs font-semibold text-ink">${escapeHtml(r.joCode)}</span>
-                ${typeChip(r.riderType)}
-              </div>
-              ${statusChip(r.status)}
-            </div>
-            <div class="flex items-baseline justify-between gap-2">
-              <div class="text-xs font-semibold text-ink">${escapeHtml(r.grocery)}</div>
-              <div class="text-xs font-mono tabular-nums text-ink">${Number(r.drops) || 0} drops</div>
-            </div>
-            <div class="text-[11px] text-inkMuted flex items-center justify-between">
-              <span>Rider: <strong class="font-medium text-ink">${escapeHtml(r.riderName)}</strong></span>
-              <span>Approver: <strong class="font-medium text-ink">${escapeHtml(r.approver)}</strong></span>
-            </div>
-            <div class="pt-1 flex items-center justify-end gap-1.5">
+      tbody.innerHTML = list.map((r) => `
+        <tr class="hover:bg-alabaster/70 transition-colors">
+          <td class="py-3 px-4 font-mono font-medium text-ink whitespace-nowrap">${escapeHtml(r.joId)}</td>
+          <td class="py-3 px-3 text-ink font-medium">${escapeHtml(r.grocery)}</td>
+          <td class="py-3 px-3 text-ink">${escapeHtml(r.mainRider || '—')}</td>
+          <td class="py-3 px-3 text-inkMuted">${escapeHtml(r.backupRider || '—')}</td>
+          <td class="py-3 px-3 text-right font-mono tabular-nums font-medium text-ink">${Number(r.drops) || 0}</td>
+          <td class="py-3 px-3 text-ink">${escapeHtml(r.approver || '—')}</td>
+          <td class="py-3 px-3 whitespace-nowrap">${statusBadge(r.status)}</td>
+          <td class="py-3 px-4 text-right whitespace-nowrap">
+            <div class="inline-flex items-center gap-1">
               <button
                 type="button"
-                onclick="setRecordStatus('${r.id}', '${nextStatus}')"
-                class="px-2.5 py-1 rounded border border-hairline bg-subtle text-[11px] font-medium text-ink cursor-pointer"
-              >
-                ${r.status === 'Approved' ? 'Pending' : 'Approve'}
-              </button>
-              <button
-                type="button"
-                onclick="editRecord('${r.id}')"
-                class="px-2.5 py-1 rounded border border-hairline bg-subtle text-[11px] font-medium text-ink cursor-pointer"
+                onclick="openEditOrderModal('${r.id}')"
+                class="px-2 py-1 rounded border border-hairline bg-surface hover:bg-subtle text-[11px] font-medium text-ink cursor-pointer"
               >
                 Edit
               </button>
               <button
                 type="button"
-                onclick="deleteRecord('${r.id}')"
-                class="px-2.5 py-1 rounded border border-badBorder bg-badBg text-[11px] font-medium text-badText cursor-pointer"
+                onclick="deleteOrder('${r.id}')"
+                class="px-2 py-1 rounded border border-hairline bg-surface hover:bg-badBg hover:text-badText hover:border-badBorder text-[11px] font-medium text-inkFaint cursor-pointer"
+              >
+                Delete
+              </button>
+            </div>
+          </td>
+        </tr>
+      `).join('');
+
+      mobile.innerHTML = list.map((r) => `
+        <div class="p-4 space-y-2">
+          <div class="flex items-start justify-between gap-2">
+            <div>
+              <div class="font-mono text-xs font-semibold text-ink">${escapeHtml(r.joId)}</div>
+              <div class="text-sm font-medium text-ink">${escapeHtml(r.grocery)}</div>
+            </div>
+            ${statusBadge(r.status)}
+          </div>
+          <div class="text-xs text-inkMuted flex flex-wrap gap-x-4 gap-y-1">
+            <span>Main: <strong class="font-medium text-ink">${escapeHtml(r.mainRider || '—')}</strong></span>
+            <span>Backup: <strong class="font-medium text-ink">${escapeHtml(r.backupRider || '—')}</strong></span>
+            <span class="font-mono tabular-nums">Drops: <strong class="text-ink">${Number(r.drops) || 0}</strong></span>
+          </div>
+          <div class="pt-1 flex items-center justify-between text-[11px] text-inkFaint">
+            <span>Approver: ${escapeHtml(r.approver || '—')}</span>
+            <div class="flex items-center gap-1.5">
+              <button
+                type="button"
+                onclick="openEditOrderModal('${r.id}')"
+                class="px-2.5 py-1 rounded border border-hairline bg-subtle text-xs font-medium text-ink cursor-pointer"
+              >
+                Edit
+              </button>
+              <button
+                type="button"
+                onclick="deleteOrder('${r.id}')"
+                class="px-2.5 py-1 rounded border border-badBorder bg-badBg text-xs font-medium text-badText cursor-pointer"
               >
                 Delete
               </button>
             </div>
           </div>
-        `;
-      }).join('');
+        </div>
+      `).join('');
     }
 
-    function renderAll() {
-      const scoped = getScopedRecords();
-      renderKPIs(scoped);
-      renderCharts(scoped);
-      renderRecords(scoped);
-    }
+    function openNewOrderModal(type = 'MAIN') {
+      document.getElementById('modalTitle').textContent =
+        type === 'BACKUP' ? 'Encode Backup Rider JO' : 'Encode Main Rider JO';
+      document.getElementById('editOrderId').value = '';
+      document.getElementById('orderForm').reset();
+      document.getElementById('joIdInput').value = generateJoNumber();
+      document.getElementById('dropsInput').value = '1';
+      document.getElementById('statusInput').value = 'Pending';
+      if (type === 'BACKUP') {
+        document.getElementById('backupRiderInput').placeholder = 'Required backup rider name';
+      } else {
+        document.getElementById('backupRiderInput').placeholder = 'Backup rider name (optional)';
+      }
 
-    function openJoModal(mode) {
-      document.getElementById('editRecordId').value = '';
-      document.getElementById('joForm').reset();
-      document.getElementById('riderModeField').value = mode;
-
-      const isBackup = mode === 'BACKUP';
-      document.getElementById('modalTypeBadge').textContent = isBackup ? 'BACKUP RIDER JO' : 'MAIN RIDER JO';
-      document.getElementById('modalTypeBadge').className = isBackup
-        ? 'inline-block text-[10px] font-mono font-semibold uppercase tracking-wider px-2 py-0.5 rounded bg-amber-50 text-amberBtn border border-amber-200 mb-1'
-        : 'inline-block text-[10px] font-mono font-semibold uppercase tracking-wider px-2 py-0.5 rounded bg-blue-50 text-cobalt border border-blue-200 mb-1';
-      document.getElementById('joModalTitle').textContent = isBackup
-        ? 'New Backup Rider Job Order'
-        : 'New Main Rider Job Order';
-      document.getElementById('riderNameLabel').textContent = isBackup
-        ? 'Backup Rider Name'
-        : 'Main Rider Name';
-      document.getElementById('joCodeInput').value = `JO-${401 + records.length}`;
-      document.getElementById('joDropsInput').value = '2';
-      document.getElementById('joApproverSelect').value = 'Robina';
-      document.getElementById('joStatusSelect').value = 'Pending';
-
-      const modal = document.getElementById('joModal');
+      const modal = document.getElementById('orderModal');
       modal.classList.remove('hidden');
       modal.classList.add('flex');
-      document.getElementById('joGroceryInput').focus();
+      document.getElementById('groceryInput').focus();
     }
 
-    function editRecord(id) {
+    function openEditOrderModal(id) {
       const target = records.find((r) => r.id === id);
       if (!target) return;
+      document.getElementById('modalTitle').textContent = `Edit ${target.joId}`;
+      document.getElementById('editOrderId').value = target.id;
+      document.getElementById('joIdInput').value = target.joId;
+      document.getElementById('groceryInput').value = target.grocery;
+      document.getElementById('mainRiderInput').value = target.mainRider || '';
+      document.getElementById('backupRiderInput').value = target.backupRider || '';
+      document.getElementById('dropsInput').value = target.drops ?? 0;
+      document.getElementById('approverInput').value = target.approver || 'Robina';
+      document.getElementById('statusInput').value = target.status || 'Pending';
 
-      const isBackup = target.riderType === 'BACKUP';
-      document.getElementById('editRecordId').value = target.id;
-      document.getElementById('riderModeField').value = target.riderType;
-      document.getElementById('modalTypeBadge').textContent = isBackup ? 'EDIT BACKUP RIDER JO' : 'EDIT MAIN RIDER JO';
-      document.getElementById('joModalTitle').textContent = `Edit ${target.joCode}`;
-      document.getElementById('riderNameLabel').textContent = isBackup ? 'Backup Rider Name' : 'Main Rider Name';
-      document.getElementById('joCodeInput').value = target.joCode;
-      document.getElementById('joDropsInput').value = target.drops;
-      document.getElementById('joGroceryInput').value = target.grocery;
-      document.getElementById('joRiderInput').value = target.riderName;
-      document.getElementById('joApproverSelect').value = target.approver;
-      document.getElementById('joStatusSelect').value = target.status;
-
-      const modal = document.getElementById('joModal');
+      const modal = document.getElementById('orderModal');
       modal.classList.remove('hidden');
       modal.classList.add('flex');
     }
 
-    function closeJoModal() {
-      const modal = document.getElementById('joModal');
+    function closeOrderModal() {
+      const modal = document.getElementById('orderModal');
       modal.classList.add('hidden');
       modal.classList.remove('flex');
     }
 
-    function setRecordStatus(id, nextStatus) {
-      records = records.map((r) => (r.id === id ? { ...r, status: nextStatus } : r));
-      saveRecords();
-      renderAll();
-      showToast(`Status updated to ${nextStatus}`);
-    }
-
-    function deleteRecord(id) {
+    function deleteOrder(id) {
       records = records.filter((r) => r.id !== id);
       saveRecords();
       renderAll();
       showToast('Record deleted');
     }
 
-    function resetAllFilters() {
-      activePeriod = 'All';
-      activePill = 'ALL';
-      document.querySelectorAll('.period-btn').forEach((btn) => {
-        const active = btn.dataset.period === 'All';
-        btn.className = active
-          ? 'period-btn px-2.5 py-1 rounded-md text-xs font-medium bg-cobalt text-white cursor-pointer'
-          : 'period-btn px-2.5 py-1 rounded-md text-xs font-medium text-inkMuted hover:text-ink cursor-pointer';
-      });
-      setActivePillButton('ALL');
-      document.getElementById('globalSearchInput').value = '';
-      document.getElementById('recordsSearchInput').value = '';
-      document.getElementById('recordsStatusSelect').value = 'ALL';
-      renderAll();
-    }
-
-    function setActivePillButton(pillKey) {
-      activePill = pillKey;
-      document.querySelectorAll('.pill-btn').forEach((btn) => {
-        const key = btn.dataset.pill;
-        if (key === pillKey) {
-          btn.className = 'pill-btn px-3.5 py-1 rounded-full text-xs font-medium bg-ink text-white cursor-pointer transition-colors';
-        } else if (key === 'NEEDS_ACTION') {
-          btn.className = 'pill-btn px-3.5 py-1 rounded-full text-xs font-medium bg-amber-50 text-amberBtn border border-amber-200 hover:bg-amber-100 cursor-pointer transition-colors';
-        } else if (key === 'APPROVED') {
-          btn.className = 'pill-btn px-3.5 py-1 rounded-full text-xs font-medium bg-emerald-50 text-okText border border-okBorder hover:bg-emerald-100 cursor-pointer transition-colors';
-        } else if (key === 'MAIN_RIDER') {
-          btn.className = 'pill-btn px-3.5 py-1 rounded-full text-xs font-medium bg-blue-50 text-cobalt border border-blue-200 hover:bg-blue-100 cursor-pointer transition-colors';
-        } else if (key === 'BACKUP_RIDER') {
-          btn.className = 'pill-btn px-3.5 py-1 rounded-full text-xs font-medium bg-amber-50/70 text-amber-800 border border-amber-200 hover:bg-amber-100 cursor-pointer transition-colors';
-        } else {
-          btn.className = 'pill-btn px-3.5 py-1 rounded-full text-xs font-medium bg-subtle text-ink border border-hairline hover:bg-zinc-200/70 cursor-pointer transition-colors';
-        }
-      });
-    }
-
-    function copyDispatchSummary() {
+    function copySummary() {
       const scoped = getScopedRecords();
       const total = scoped.length;
       const drops = scoped.reduce((sum, r) => sum + (Number(r.drops) || 0), 0);
       const approved = scoped.filter((r) => r.status === 'Approved').length;
-      const pending = scoped.filter((r) => r.status !== 'Approved').length;
+      const open = scoped.filter((r) => r.status !== 'Approved').length;
       const text = [
-        `Dispatch Overview (${activePeriod})`,
-        `Total JOs: ${total} | Total Drops: ${drops}`,
-        `Ops Approved: ${approved} | Pending/Action: ${pending}`
+        `JOB ORDER HUB (${activeRange})`,
+        `Total JOs: ${total} | Drops: ${drops}`,
+        `Approved: ${approved} | Pending/Action: ${open}`
       ].join('\n');
 
       if (navigator.clipboard && navigator.clipboard.writeText) {
@@ -1133,85 +980,106 @@
       }
     }
 
-    function exportCsvByPeriod(periodLabel) {
-      const rows = periodLabel === 'All' ? records : getScopedRecords();
-      const headers = ['JO #', 'Rider Type', 'Grocery Store', 'Rider', 'Drops', 'Approver', 'Status', 'Date'];
-      const csv = [
+    function exportCsv(scope) {
+      const headers = ['JO ID', 'Grocery', 'Main Rider', 'Backup Rider', 'Drops', 'Approver', 'Status', 'Date'];
+      const lines = [
         headers.join(','),
-        ...rows.map((r) => [
-          r.joCode,
-          r.riderType,
+        ...records.map((r) => [
+          r.joId,
           r.grocery,
-          r.riderName,
-          r.drops,
-          r.approver,
-          r.status,
-          r.date
-        ].map((v) => `"${String(v ?? '').replace(/"/g, '""')}"`).join(','))
-      ].join('\n');
-
-      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+          r.mainRider || '',
+          r.backupRider || '',
+          Number(r.drops) || 0,
+          r.approver || '',
+          r.status || '',
+          r.date || ''
+        ].map((v) => `"${String(v).replace(/"/g, '""')}"`).join(','))
+      ];
+      const blob = new Blob([lines.join('\n')], { type: 'text/csv;charset=utf-8;' });
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = `job-orders-${periodLabel.toLowerCase()}.csv`;
-      document.body.appendChild(a);
+      a.download = `job-order-hub-${scope}.csv`;
       a.click();
-      document.body.removeChild(a);
       URL.revokeObjectURL(url);
-      showToast(`Exported ${periodLabel} CSV (${rows.length} rows)`);
+      showToast(`Exported ${scope.toUpperCase()} CSV`);
     }
 
-    function toggleMobileSidebar(open) {
-      const sidebar = document.getElementById('leftSidebar');
-      const backdrop = document.getElementById('mobileSidebarBackdrop');
-      const shouldOpen = typeof open === 'boolean' ? open : sidebar.classList.contains('-translate-x-full');
-      if (shouldOpen) {
-        sidebar.classList.remove('-translate-x-full');
-        backdrop.classList.remove('hidden');
+    function escapeHtml(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function renderAll() {
+      const scoped = getScopedRecords();
+      renderKPIs(scoped);
+      mainChart = renderBarChart('mainRiderChart', 'mainChartEmpty', mainChart, scoped, 'mainRider', '#18181B');
+      backupChart = renderBarChart('backupRiderChart', 'backupChartEmpty', backupChart, scoped, 'backupRider', '#71717A');
+      renderTable();
+    }
+
+    document.getElementById('orderForm').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const editId = document.getElementById('editOrderId').value;
+      const payload = {
+        joId: document.getElementById('joIdInput').value.trim(),
+        grocery: document.getElementById('groceryInput').value.trim(),
+        mainRider: document.getElementById('mainRiderInput').value.trim(),
+        backupRider: document.getElementById('backupRiderInput').value.trim(),
+        drops: Math.max(0, Number(document.getElementById('dropsInput').value) || 0),
+        approver: document.getElementById('approverInput').value,
+        status: document.getElementById('statusInput').value,
+        date: document.getElementById('datePicker').value || '2026-12-10'
+      };
+
+      if (editId) {
+        records = records.map((r) => (r.id === editId ? { ...r, ...payload } : r));
+        showToast(`Updated ${payload.joId}`);
       } else {
-        sidebar.classList.add('-translate-x-full');
-        backdrop.classList.add('hidden');
-      }
-    }
-
-    // Event Bindings
-    document.getElementById('openMainJoBtn').addEventListener('click', () => openJoModal('MAIN'));
-    document.getElementById('openBackupJoBtn').addEventListener('click', () => openJoModal('BACKUP'));
-    document.getElementById('mobileSidebarToggle').addEventListener('click', () => toggleMobileSidebar());
-    document.getElementById('mobileSidebarBackdrop').addEventListener('click', () => toggleMobileSidebar(false));
-
-    document.querySelectorAll('.nav-item-btn').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        const nav = btn.dataset.nav;
-        document.querySelectorAll('.nav-item-btn').forEach((b) => {
-          b.className = 'nav-item-btn w-full flex items-center justify-between px-3 py-2 rounded-lg text-xs font-medium text-inkMuted hover:bg-subtle hover:text-ink cursor-pointer transition-colors';
+        records.unshift({
+          id: `rec-${Date.now()}`,
+          ...payload
         });
-        btn.className = 'nav-item-btn w-full flex items-center justify-between px-3 py-2 rounded-lg text-xs font-medium bg-cobalt/10 text-cobalt cursor-pointer transition-colors';
+        showToast(`Added ${payload.joId}`);
+      }
 
-        if (nav === 'main') {
-          setActivePillButton('MAIN_RIDER');
-        } else if (nav === 'backup') {
-          setActivePillButton('BACKUP_RIDER');
-        } else if (nav === 'coworker') {
-          showToast('Owner role active • Full dispatch access enabled');
-          setActivePillButton('ALL');
-        } else {
-          setActivePillButton('ALL');
-        }
+      saveRecords();
+      closeOrderModal();
+      renderAll();
+    });
+
+    document.querySelectorAll('.nav-item').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        activeNav = btn.dataset.nav;
+        document.querySelectorAll('.nav-item').forEach((b) => {
+          const active = b.dataset.nav === activeNav;
+          b.className = active
+            ? 'nav-item w-full flex items-center justify-between px-2.5 py-2 rounded-md text-xs font-medium bg-ink text-white cursor-pointer'
+            : 'nav-item w-full flex items-center justify-between px-2.5 py-2 rounded-md text-xs font-medium text-inkMuted hover:bg-subtle hover:text-ink cursor-pointer';
+        });
+        const titleMap = {
+          DASHBOARD: 'Dispatch Overview',
+          MAIN: 'Main Rider JO',
+          BACKUP: 'Backup Rider JO'
+        };
+        document.getElementById('pageTitle').textContent = titleMap[activeNav] || 'Dispatch Overview';
+        document.getElementById('sidebar').classList.add('-translate-x-full');
         renderAll();
-        toggleMobileSidebar(false);
       });
     });
 
-    document.querySelectorAll('.period-btn').forEach((btn) => {
+    document.querySelectorAll('.range-btn').forEach((btn) => {
       btn.addEventListener('click', () => {
-        activePeriod = btn.dataset.period;
-        document.querySelectorAll('.period-btn').forEach((b) => {
-          const active = b.dataset.period === activePeriod;
+        activeRange = btn.dataset.range;
+        document.querySelectorAll('.range-btn').forEach((b) => {
+          const active = b.dataset.range === activeRange;
           b.className = active
-            ? 'period-btn px-2.5 py-1 rounded-md text-xs font-medium bg-cobalt text-white cursor-pointer'
-            : 'period-btn px-2.5 py-1 rounded-md text-xs font-medium text-inkMuted hover:text-ink cursor-pointer';
+            ? 'range-btn px-2.5 py-1 rounded text-xs font-medium bg-ink text-white cursor-pointer'
+            : 'range-btn px-2.5 py-1 rounded text-xs font-medium text-inkMuted hover:text-ink cursor-pointer';
         });
         renderAll();
       });
@@ -1219,59 +1087,47 @@
 
     document.querySelectorAll('.pill-btn').forEach((btn) => {
       btn.addEventListener('click', () => {
-        setActivePillButton(btn.dataset.pill);
-        renderAll();
+        activePill = btn.dataset.pill;
+        document.querySelectorAll('.pill-btn').forEach((b) => {
+          const pill = b.dataset.pill;
+          const isActive = pill === activePill;
+          if (isActive) {
+            b.className = 'pill-btn px-2.5 py-1 rounded-full text-xs font-medium bg-ink text-white cursor-pointer';
+          } else if (pill === 'ACTION') {
+            b.className = 'pill-btn px-2.5 py-1 rounded-full text-xs font-medium bg-warnBg text-warnText border border-warnBorder cursor-pointer';
+          } else if (pill === 'Approved') {
+            b.className = 'pill-btn px-2.5 py-1 rounded-full text-xs font-medium bg-okBg text-okText border border-okBorder cursor-pointer';
+          } else {
+            b.className = 'pill-btn px-2.5 py-1 rounded-full text-xs font-medium bg-surface text-inkMuted hover:text-ink border border-hairline cursor-pointer';
+          }
+        });
+        renderTable();
       });
     });
 
-    document.getElementById('globalSearchInput').addEventListener('input', (e) => {
-      document.getElementById('recordsSearchInput').value = e.target.value;
+    document.getElementById('datePicker').addEventListener('change', () => {
+      updateClockAndSync();
       renderAll();
     });
-
-    document.getElementById('recordsSearchInput').addEventListener('input', (e) => {
-      document.getElementById('globalSearchInput').value = e.target.value;
+    document.getElementById('topSearchInput').addEventListener('input', (e) => {
+      document.getElementById('clearTopSearchBtn').classList.toggle('hidden', !e.target.value.trim());
       renderAll();
     });
-
-    document.getElementById('recordsStatusSelect').addEventListener('change', renderAll);
-    document.getElementById('filterDateInput').addEventListener('change', renderAll);
-
-    document.getElementById('joForm').addEventListener('submit', (e) => {
-      e.preventDefault();
-      const editId = document.getElementById('editRecordId').value;
-      const entry = {
-        joCode: document.getElementById('joCodeInput').value.trim(),
-        riderType: document.getElementById('riderModeField').value || 'MAIN',
-        grocery: document.getElementById('joGroceryInput').value.trim(),
-        riderName: document.getElementById('joRiderInput').value.trim(),
-        drops: Math.max(1, Number(document.getElementById('joDropsInput').value) || 1),
-        approver: document.getElementById('joApproverSelect').value,
-        status: document.getElementById('joStatusSelect').value,
-        date: document.getElementById('filterDateInput').value || '2026-12-10',
-        periodBucket: 'Day'
-      };
-
-      if (editId) {
-        records = records.map((r) => (r.id === editId ? { ...r, ...entry } : r));
-        showToast(`Updated ${entry.joCode}`);
-      } else {
-        records.unshift({
-          id: `rec-${Date.now()}`,
-          ...entry
-        });
-        showToast(`Added ${entry.joCode}`);
-      }
-
-      saveRecords();
-      closeJoModal();
+    document.getElementById('clearTopSearchBtn').addEventListener('click', () => {
+      const inp = document.getElementById('topSearchInput');
+      inp.value = '';
+      document.getElementById('clearTopSearchBtn').classList.add('hidden');
       renderAll();
     });
+    document.getElementById('tableSearchInput').addEventListener('input', renderTable);
+    document.getElementById('statusSelectFilter').addEventListener('change', renderTable);
 
-    document.getElementById('joModal').addEventListener('click', (e) => {
-      if (e.target.id === 'joModal') closeJoModal();
+    document.getElementById('orderModal').addEventListener('click', (e) => {
+      if (e.target.id === 'orderModal') closeOrderModal();
     });
 
+    updateClockAndSync();
+    setInterval(updateClockAndSync, 1000);
     renderAll();
   </script>
 </body>
